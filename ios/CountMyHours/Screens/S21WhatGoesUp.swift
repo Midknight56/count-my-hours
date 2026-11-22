@@ -1,3 +1,4 @@
+import CountMyHoursLogic
 import SwiftUI
 
 struct SendSheet: View {
@@ -88,7 +89,7 @@ struct PreviewScreen: View {
               Spacer()
               Text(Bytes.text(payload.contentBytes)).font(T.moneyNote)
             }
-            Text(payload.at).font(T.moneyFine)
+            if let sent = try? Display.formatStamp(payload.at) { Text(sent).font(T.moneyFine) }
             Text(payload.displayText).font(T.small).lineLimit(3)
           }
         }

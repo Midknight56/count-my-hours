@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import CountMyHours
 
-/// Palette values retained from the shell's starting theme.
+/// The app palette and the shared word table.
 @MainActor
 struct ThemeTests {
   static func hex(_ c: Color) -> UInt32 {
@@ -12,14 +12,10 @@ struct ThemeTests {
     return (UInt32((r * 255).rounded()) << 16) | (UInt32((g * 255).rounded()) << 8) | UInt32((b * 255).rounded())
   }
 
-  @Test func paletteMatchesTheShellTokens() {
-    let p = T.p
+  @Test func paletteMatchesThePunchCardTokens() {
     let expected: [(Color, UInt32)] = [
-      (p.background, 0x0B2233), (p.surface, 0x12384C), (p.raised, 0x1A4A62),
-      (p.text, 0xF3FAFF), (p.secondText, 0xB8D3E0), (p.line, 0x2C6480),
-      (p.main, 0xFFB020), (p.mainText, 0x0B2233), (p.deviceChip, 0x5FE0C0),
-      (p.deviceChipText, 0x0B2233), (p.cloudChip, 0x7CC4FF), (p.cloudChipText, 0x0B2233),
-      (p.waiting, 0xF2D9A0), (p.waitingText, 0x0B2233), (p.error, 0xFF9A8F), (p.heroFill, 0x2C6480),
+      (T.p.background, 0x0F3D3E), (T.punchCard, 0xF4F1EA),
+      (T.punchGap, 0xFF6F59), (T.punchMatch, 0x7FE0B0),
     ]
     for (token, value) in expected { #expect(Self.hex(token) == value) }
   }

@@ -11,14 +11,16 @@ struct CountMyHoursApp: App {
     let model: AppModel
     if Launch.fresh {
       let temp = FileManager.default.temporaryDirectory.appending(path: "count-my-hours-fresh-\(UUID().uuidString)")
-      model = AppModel(folder: temp, online: !Launch.offline)
+      model = AppModel(folder: temp, online: !Launch.offline, now: { HoursPickerDate.day(.now) })
     } else {
-      model = AppModel(online: !Launch.offline)
+      model = AppModel(online: !Launch.offline, now: { HoursPickerDate.day(.now) })
     }
+    model.connectHoursSync()
     #if DEBUG
     if let out = Launch.value("-renderIcon") { Icon.render(to: out); exit(0) }
     if Launch.screen == "S2" { model.prefs.tourDone = true; model.savePrefs() }
     if Launch.seed { model.startWorkspace(name: S.nameHint, fields: WorkspaceSample.fields) }
+    HoursDemo.prepare(model)
     _app = State(initialValue: ShellTestScenario.launched?.prepare(model) ?? model)
     #else
     _app = State(initialValue: model)
@@ -72,7 +74,7 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(T.p.background)
       } else if let workspace = app.workspace {
-        MainTabs(workspace: workspace)
+        MainTabs(workspace: workspace).id(workspace.createdAt)
       } else if !app.prefs.tourDone {
         TourScreen { app.finishTour(skipped: $0) }
       } else {
@@ -97,21 +99,8 @@ struct RootView: View {
 
 struct MainTabs: View {
   let workspace: Workspace
-  @Environment(Nav.self) private var nav
 
   var body: some View {
-    @Bindable var nav = nav
-    VStack(spacing: T.space.none) {
-      TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
-      ZStack {
-        switch nav.tab {
-        case .home: HomeScreen(workspace: workspace)
-        case .more: MoreScreen()
-        }
-      }
-      BottomBar(tab: $nav.tab)
-    }
-    .background(T.p.background.ignoresSafeArea())
+    HomeScreen(workspace: workspace)
   }
-
 }

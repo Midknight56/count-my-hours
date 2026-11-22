@@ -198,7 +198,7 @@ final class ScreenTests: XCTestCase {
   private func assertHome(_ app: XCUIApplication, workspace: String, file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(app.staticTexts[workspace].waitForExistence(timeout: 5), file: file, line: line)
     let home = app.buttons["tab.home"]
-    XCTAssertEqual(home.label, "Home", file: file, line: line)
+    XCTAssertEqual(home.label, "Week", file: file, line: line)
     XCTAssertTrue(home.isSelected, file: file, line: line)
   }
 

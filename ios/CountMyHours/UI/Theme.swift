@@ -24,21 +24,27 @@ struct Palette {
   /// The dark foot of a pressed or resting main button.
   var buttonShadow: Color
 
-  static let shell = Palette(
+  static var shell: Palette { punchCard }
+
+  static let punchCard = Palette(
     dark: true,
-    background: Color(hex: 0x0B2233), surface: Color(hex: 0x12384C), raised: Color(hex: 0x1A4A62),
-    text: Color(hex: 0xF3FAFF), secondText: Color(hex: 0xB8D3E0),
-    line: Color(hex: 0x2C6480), main: Color(hex: 0xFFB020), mainText: Color(hex: 0x0B2233),
-    deviceChip: Color(hex: 0x5FE0C0), deviceChipText: Color(hex: 0x0B2233),
-    cloudChip: Color(hex: 0x7CC4FF), cloudChipText: Color(hex: 0x0B2233),
-    waiting: Color(hex: 0xF2D9A0), waitingText: Color(hex: 0x0B2233),
-    error: Color(hex: 0xFF9A8F), heroFill: Color(hex: 0x2C6480),
+    background: T.punchInk, surface: Color(hex: 0x164444), raised: Color(hex: 0x1C4A48),
+    text: T.punchCard, secondText: Color(hex: 0xD7E4D8),
+    line: Color(hex: 0x50736C), main: T.punchMatch, mainText: T.punchInk,
+    deviceChip: T.punchMatch, deviceChipText: T.punchInk,
+    cloudChip: Color(hex: 0xA9DDE5), cloudChipText: T.punchInk,
+    waiting: Color(hex: 0xF5D99D), waitingText: T.punchInk,
+    error: Color(hex: 0xFFAA9B), heroFill: Color(hex: 0x1C4A48),
     buttonShadow: Color.black.opacity(0.35))
 }
 
 /// Type, shape and spacing. Atkinson Hyperlegible Next for words, JetBrains Mono for money, byte counts and dates.
 enum T {
-  static let p = Palette.shell
+  static let punchInk = Color(hex: 0x0F3D3E)
+  static let punchCard = Color(hex: 0xF4F1EA)
+  static let punchGap = Color(hex: 0xFF6F59)
+  static let punchMatch = Color(hex: 0x7FE0B0)
+  static let p = Palette.punchCard
 
   static let edge: CGFloat = 16
   static let gap: CGFloat = 12
@@ -186,5 +192,28 @@ extension T {
 extension Color {
   init(hex: UInt32) {
     self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+  }
+}
+
+
+extension T.icon {
+  static let weekTab = "calendar"
+  static let stubsTab = "doc.text"
+  static let recordTab = "list.bullet.rectangle"
+}
+
+struct WeekPunch: View {
+  let worked: Bool
+  let outline: Bool
+
+  var body: some View {
+    Circle()
+      .fill(worked && !outline ? T.punchInk : T.punchCard)
+      .overlay {
+        Circle().strokeBorder(outline ? T.punchGap : T.punchInk.opacity(worked ? 1 : T.fade.off),
+                              lineWidth: T.stroke.edge)
+      }
+      .frame(width: T.size.iconColumn, height: T.size.iconColumn)
+      .accessibilityHidden(true)
   }
 }

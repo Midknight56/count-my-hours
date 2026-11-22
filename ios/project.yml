@@ -3,6 +3,8 @@ options:
   deploymentTarget:
     iOS: "26.0"
 packages:
+  CountMyHoursLogic:
+    path: CountMyHoursLogic
   HybridKit:
     path: Kit
   GoogleSignIn:
@@ -50,6 +52,8 @@ targets:
           STRIP_STYLE: all
           COPY_PHASE_STRIP: YES
     dependencies:
+      - package: CountMyHoursLogic
+        product: CountMyHoursLogic
       - package: HybridKit
         product: HybridKit
       - package: HybridKit
@@ -73,6 +77,8 @@ targets:
       - path: CountMyHoursTests
     dependencies:
       - target: CountMyHours
+      - package: CountMyHoursLogic
+        product: CountMyHoursLogic
       - package: HybridKit
         product: HybridKitTesting
     settings:

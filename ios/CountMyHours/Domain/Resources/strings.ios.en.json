@@ -1,0 +1,10 @@
+{
+  "tab.stubs": "Stubs",
+  "s10.slot_name": "Your name",
+  "s10.slot_employer": "Employer name",
+  "s10.slot_period": "Pay period",
+  "s10.slot_hours_logged": "Hours logged",
+  "s10.slot_hours_paid": "Hours paid",
+  "s10.slot_gap_hours": "Hours difference",
+  "s10.slot_gap_money": "Pay difference"
+}
