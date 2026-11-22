@@ -1,0 +1,8 @@
+{
+  "app_name": "Count My Hours",
+  "short_name": "Hours",
+  "maker": "Midknight Entertainment Ltd.",
+  "app_id": "com.midknightltd.countmyhours",
+  "version": "0.1.0",
+  "privacy_url": "https://count-my-hours.web.app/privacy"
+}

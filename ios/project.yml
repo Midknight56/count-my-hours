@@ -1,0 +1,116 @@
+name: CountMyHours
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  HybridKit:
+    path: Kit
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    exactVersion: 10.1.0
+targets:
+  CountMyHours:
+    type: application
+    platform: iOS
+    sources:
+      - path: CountMyHours
+      # shared/ goes in whole, as a folder, so every platform reads the same rule tables, schemas and prompts.
+      - path: ../shared
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.countmyhours
+        PRODUCT_NAME: Count My Hours
+        PRODUCT_MODULE_NAME: CountMyHours
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Count My Hours
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_ENTITLEMENTS: CountMyHours/CountMyHours.entitlements
+      configs:
+        Debug:
+          APP_ATTEST_ENVIRONMENT: development
+        # A release app is stripped: the debug map (object file paths, the empty test module's names) goes to the dSYM.
+        Release:
+          APP_ATTEST_ENVIRONMENT: production
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          STRIP_STYLE: all
+          COPY_PHASE_STRIP: YES
+    dependencies:
+      - package: HybridKit
+        product: HybridKit
+      - package: HybridKit
+        product: HybridKitFirebase
+      # Only debug code imports the testing product (inside #if DEBUG); a release build has no scripted model.
+      - package: HybridKit
+        product: HybridKitTesting
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    postBuildScripts:
+      - name: Copy the Firebase config into the built app
+        script: sh "$SRCROOT/Kit/tools/copy-firebase-config.sh" count-my-hours
+        basedOnDependencyAnalysis: false
+      - name: Google sign in return address from the copied config
+        script: sh "$SRCROOT/tools/google-url-scheme.sh"
+        basedOnDependencyAnalysis: false
+  CountMyHoursTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CountMyHoursTests
+    dependencies:
+      - target: CountMyHours
+      - package: HybridKit
+        product: HybridKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.countmyhours.tests
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Count My Hours.app/Count My Hours"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  CountMyHoursUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CountMyHoursUITests
+    dependencies:
+      - target: CountMyHours
+      - package: HybridKit
+        product: HybridKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.countmyhours.uitests
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: CountMyHours
+schemes:
+  CountMyHours:
+    build:
+      targets:
+        CountMyHours: all
+        CountMyHoursTests: [test]
+        CountMyHoursUITests: [test]
+    test:
+      targets:
+        - CountMyHoursTests
+        - CountMyHoursUITests
