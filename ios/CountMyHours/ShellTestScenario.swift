@@ -6,7 +6,7 @@ import SwiftUI
 /// Launch fixtures for XCUITest. Screens and controls still use the app's views and model actions.
 enum ShellTestScenario: String {
   case savedWorkspace, finishTour, cancelledLink, blockedLink, clashCard, accountWorkspace
-  case unknownSource, deviceSource, cloudSource
+  case unknownSource, deviceSource, cloudSource, topBars
 
   static var launched: Self? {
     guard Launch.fresh else { return nil }
@@ -16,14 +16,14 @@ enum ShellTestScenario: String {
   func prepare(_ app: AppModel) -> AppModel {
     switch self {
     case .savedWorkspace:
-      app.startWorkspace(name: "Studio")
+      app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields)
       return AppModel(folder: app.folder, backend: app.ai.backend, online: app.online)
     case .cancelledLink:
       app.linker = TestGoogleLinker(result: .cancelled)
     case .blockedLink:
       app.linker = TestGoogleLinker(result: .blocked)
     case .accountWorkspace:
-      app.startWorkspace(name: "This device's studio")
+      app.startWorkspace(name: "This device's studio", fields: WorkspaceSample.fields)
       app.linker = TestGoogleLinker(result: .inUse(LinkHandle("ui-test")))
     case .unknownSource, .deviceSource, .cloudSource:
       app.ai.autoScript = false
@@ -31,7 +31,7 @@ enum ShellTestScenario: String {
       backend?.push(.answer("A short answer from the model.",
                             source: self == .deviceSource ? .onDevice : .inCloud,
                             model: self == .unknownSource ? "" : nil))
-    case .finishTour, .clashCard:
+    case .finishTour, .clashCard, .topBars:
       break
     }
     return app
@@ -48,12 +48,29 @@ enum ShellTestScenario: String {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test.clash.viewport")
+    case .topBars:
+      // The header with a long app name at iPhone SE and iPhone 17 Pro widths, and each chip alone at its ideal width.
+      VStack(alignment: .leading, spacing: T.gap) {
+        ForEach([375, 402], id: \.self) { width in
+          TopBar(title: "Count My Hours", showStatus: {}, openLedger: {})
+            .frame(width: CGFloat(width))
+            .clipped()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("test.bar.\(width)")
+        }
+        HStack(spacing: T.gap) {
+          ChipView(text: app.signalWords, kind: .waiting, icon: "wifi.slash").fixedSize().accessibilityIdentifier("test.ideal.signal")
+          ChipView(text: app.syncWords, kind: .plain, icon: T.icon.sync).fixedSize().accessibilityIdentifier("test.ideal.sync")
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
     case .finishTour:
       RootView().safeAreaInset(edge: .bottom) {
         if !app.prefs.tourDone {
           Button("Finish tour as workspace arrives") {
             // Deliver both model events in one turn, before SwiftUI removes the tour.
-            guard app.startWorkspace(name: "Studio") else { return }
+            guard app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields) else { return }
             app.finishTour()
           }
           .accessibilityIdentifier("test.finish-tour")
@@ -84,7 +101,7 @@ private final class TestGoogleLinker: GoogleLinker {
 
   func readWorkspace(workspacePath: String) async -> JSONValue? {
     let stamp = "2026-11-18T14:05:00.000Z"
-    return .object([
+    return WorkspaceSample.record([
       "id": .string(AppModel.workspaceId), "name": .string("Account studio"),
       "created_at": .string(stamp), "updated_at": .string(stamp),
       "schema_version": .number(1), "revision": .number(1),
