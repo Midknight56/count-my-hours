@@ -16,6 +16,14 @@
         "read_date": "2026-11-22",
         "quote": "As a general standard, section 7(a) of the Act provides 40 hours as the maximum number that an employee subject to its provisions may work for an employer in any workweek without receiving additional compensation at not less than the statutory rate for overtime.",
         "http_status": 200
+      },
+      {
+        "source_name": "U.S. Department of Labor, elaws, Fair Labor Standards Act Advisor",
+        "section": "When is overtime pay due? (state laws)",
+        "url": "https://webapps.dol.gov/elaws/faq/esa/flsa/011.htm",
+        "read_date": "2026-11-22",
+        "quote": "the employee is entitled to overtime according to the higher standard",
+        "http_status": 200
       }
     ],
     "http_status": 200
