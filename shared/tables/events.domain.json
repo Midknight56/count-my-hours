@@ -17,7 +17,8 @@
       "device",
       "cloud",
       "builtin",
-      "none"
+      "none",
+      "rules"
     ],
     "rows": "int",
     "result": [

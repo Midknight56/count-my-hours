@@ -71,7 +71,7 @@ Event names and their allowed values follow.
 - `job_action_start` carries action (retry, cancel), kind (task).
 - `job_action_end` carries action (retry, cancel), kind (task), result (success, failed, cancelled, blocked).
 - `hours_setup` carries period_kind (weekly, biweekly, semimonthly, monthly), rule_kind (none, weekly, daily).
-- `shift_read` carries source (device, cloud, builtin, none), rows (a whole number from 0 to 999), result (success, failed, cancelled, blocked).
+- `shift_read` carries source (device, cloud, builtin, none, rules), rows (a whole number from 0 to 999), result (success, failed, cancelled, blocked).
 - `shift_save` carries source (typed, picker, schedule).
 - `shift_change` carries action (edit, delete, worked_as_planned), result (success, failed, cancelled, blocked).
 - `schedule_read` carries source (device, none), rows (a whole number from 0 to 999), result (success, failed, cancelled, blocked).

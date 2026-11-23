@@ -8,8 +8,14 @@ import note from '@shared/prompts/f5_note.txt?raw';
 export type { FeatureSpec };
 
 export const prompts = { shift, schedule, stub, rules, note };
+// A device read should return the manual fields promptly if the model stalls.
+export const shiftReader = {
+  id: 'f1_shift', mode: 'PREFER_ON_DEVICE', modelListKey: 'cloud_models_light', output: 'json',
+  schemaId: 'ai/f1_shift.schema.json', deviceTimeoutMs: 20_000,
+} satisfies FeatureSpec;
+
 export const features: FeatureSpec[] = [
-  { id: 'f1_shift', mode: 'PREFER_ON_DEVICE', modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f1_shift.schema.json' },
+  shiftReader,
   { id: 'f2_schedule', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'],
     modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f2_schedule.schema.json' },
   { id: 'f3_stub', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'],

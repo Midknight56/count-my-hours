@@ -1,5 +1,6 @@
 import { addDays, dateMillis, resolveDayRef, weekday } from './dayRef';
 import { localStamp, shiftMinutes } from './time';
+import { readWrittenBreak } from './shiftRules';
 import { containsDeviceOnly, removeNames, type DeviceOnlyText } from './ruleCheck';
 
 export interface ShiftAnswer {
@@ -59,13 +60,20 @@ function breakAppears(quote: string, minutes: number): boolean {
 export function checkShiftLine(line: string, answer: ShiftAnswer, today: string, zone: string) {
   const lower = line.toLowerCase();
   const shifts = [];
-  for (const item of answer.shifts) {
+  let previousEnd = 0;
+  for (const [index, item] of answer.shifts.entries()) {
     const { day_ref, start, end, break_min, quotes } = item;
-    const firstQuoteEnd = timeQuoteEnd(line, quotes.start, start, 0);
-    if (firstQuoteEnd < 0 || timeQuoteEnd(line, quotes.end, end, firstQuoteEnd) < 0) return null;
+    const firstQuoteEnd = timeQuoteEnd(line, quotes.start, start, previousEnd);
+    const endQuoteEnd = firstQuoteEnd < 0 ? -1 : timeQuoteEnd(line, quotes.end, end, firstQuoteEnd);
+    if (endQuoteEnd < 0) return null;
     if (day_ref.toLowerCase() !== 'today' && !lower.includes(day_ref.toLowerCase())) return null;
     if (!Number.isSafeInteger(break_min) || break_min < 0) return null;
-    if (break_min > 0) {
+    const next = answer.shifts[index + 1];
+    const nextStart = next ? timeQuoteEnd(line, next.quotes.start, next.start, endQuoteEnd) - next.quotes.start.length : line.length;
+    const breakRegionEnd = Math.max(endQuoteEnd, nextStart);
+    const writtenBreak = readWrittenBreak(line.slice(previousEnd, breakRegionEnd));
+    previousEnd = breakRegionEnd;
+    if (writtenBreak === null && break_min > 0) {
       const evidence = quotes.break_min ?? line;
       if (!line.includes(evidence) || !breakAppears(evidence, break_min)) return null;
     }
@@ -74,7 +82,7 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     const first = localStamp(date, start, zone);
     const last = localStamp(end <= start ? addDays(date, 1) : date, end, zone);
     if (!first || !last) return null;
-    const shift = { date, start: first, end: last, unpaid_break_min: break_min };
+    const shift = { date, start: first, end: last, unpaid_break_min: writtenBreak ?? break_min };
     const minutes = shiftMinutes(shift);
     if (minutes === null || minutes <= 0 || minutes > 16 * 60) return null;
     shifts.push(shift);

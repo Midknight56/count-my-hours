@@ -47,7 +47,7 @@ const suppliedSlots = object({
 const aiFixtures: Record<string, object> = {
   'f1_lines.json': object({ cases: { ...list(object({
     name: text, line: text, today: date, zone: text, answer: ref(models[0]), expected: nullable(list(proposal)),
-  })), minItems: 40, maxItems: 40 } }),
+  })), minItems: 41, maxItems: 41 } }),
   'f3_stubs.json': object({ cases: { ...list(object({
     name: text, text, answer: ref(models[2]),
     expected: object({
@@ -160,7 +160,7 @@ const screenKeys = {
   `,
   s04: `
     title line example read date start end break
-    save manual no_times refused bad_shift no_model cloud_preview send
+    save manual no_times refused bad_shift no_model cloud_preview send source_rules could_not_read
     cancel
   `,
   s05: `
@@ -201,7 +201,7 @@ const screenKeys = {
 };
 // Keys with no screen prefix: the shells read these by name.
 const tourKeys = [1, 2, 3].flatMap((card) => [`app.tour.${card}.title`, `app.tour.${card}.line`]);
-const shellKeys = ['workspace_name_hint', 'range', ...features.map((name) => `up.feature_${name}`), ...tourKeys];
+const shellKeys = ['workspace_name_hint', 'range', 'ledger.shift_rules', ...features.map((name) => `up.feature_${name}`), ...tourKeys];
 const prohibitedCopy = /[a-z] - [a-z]|\u2014|â€”/i;
 
 it('lists every domain string and forbids dash separators in domain copy', () => {

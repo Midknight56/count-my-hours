@@ -4,9 +4,9 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class ShiftLineFixtureTest {
-    @Test fun allFortyLines() {
+    @Test fun allModelLines() {
         val rows = TestShared.fixture("ai/f1_lines.json").rows("cases")
-        assertEquals(40, rows.size)
+        assertEquals(41, rows.size)
         for (row in rows) assertEquals(
             row["expected"], checkShiftLine(row.str("line"), row.obj("answer"), row.str("today"), row.str("zone"))
                 ?.let(::JsonArray) ?: JsonNull, row.str("name"),

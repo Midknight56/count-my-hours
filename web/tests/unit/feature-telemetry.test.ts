@@ -40,3 +40,12 @@ describe('shell feature telemetry', () => {
     expect(release.app.events).toEqual([]);
   });
 });
+
+describe('shift read telemetry', () => {
+  it.each([true, false])('keeps a rules read with strict=%s', async (strict) => {
+    const { app } = await shellTelemetry(strict);
+    const params = { source: 'rules', rows: 1, result: 'success' };
+    expect(app.telemetry.log('shift_read', params)).toBe(true);
+    expect(app.events).toContainEqual({ name: 'shift_read', params });
+  });
+});

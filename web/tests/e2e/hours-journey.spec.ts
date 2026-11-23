@@ -103,6 +103,43 @@ test('two weeks of typed shifts, a short stub, a payroll note and an exported re
   expect((await readFile((await (await pdf).path())!)).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
+test('judge rules step fills the written date, times and lunch without a model', async ({ page, context }) => {
+  await setup(page, '&device=unavailable&cloud=0');
+  const screen = await open(page, 'add-shift', 'Add shift');
+  await context.setOffline(true);
+  await screen.getByLabel('Type a line about your shift').fill('Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch');
+  await screen.getByRole('button', { name: 'Read shift' }).click();
+  await expect(screen.getByLabel('Date', { exact: true })).toHaveValue('2026-11-17');
+  await expect(screen.getByLabel('Start', { exact: true })).toHaveValue('09:00');
+  await expect(screen.getByLabel('End', { exact: true })).toHaveValue('17:30');
+  await expect(screen.getByLabel('Unpaid break', { exact: false })).toHaveValue('30');
+  await expect(screen.getByText('Read by rules')).toBeVisible();
+  await expect(screen.getByText('On this device')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { __shell?: { demo: { calls: unknown[] } } }).__shell!.demo.calls)).toEqual([]);
+});
+
+test('judge device step reads a line outside the rules while offline', async ({ page, context }) => {
+  await setup(page, '&device=available&cloud=0');
+  const screen = await open(page, 'add-shift', 'Add shift');
+  const line = 'Started at 9 am and finished at 5 pm';
+  await page.evaluate((match) => {
+    const { demo } = (window as Window & { __shell?: { demo: { scripts: unknown[] } } }).__shell!;
+    demo.scripts.push({ match, steps: [{ text: JSON.stringify({
+      shifts: [{ day_ref: 'today', start: '09:00', end: '17:00', break_min: 0, quotes: { start: '9 am', end: '5 pm' } }],
+    }) }] });
+  }, line);
+  await context.setOffline(true);
+  await screen.getByLabel('Type a line about your shift').fill(line);
+  await screen.getByRole('button', { name: 'Read shift' }).click();
+  await expect(screen.getByText('On this device')).toBeVisible();
+  await expect(screen.getByText('Read by rules')).toHaveCount(0);
+  await expect(screen.getByLabel('Start', { exact: true })).toHaveValue('09:00');
+  await expect(screen.getByLabel('End', { exact: true })).toHaveValue('17:00');
+  expect(await page.evaluate(() => (window as Window & { __shell?: {
+    demo: { calls: { source: string }[] };
+  } }).__shell!.demo.calls.map(({ source }) => source))).toEqual(['device']);
+});
+
 test('manual fallbacks and the forty hour line work offline', async ({ page, context }) => {
   await setup(page, '&device=available&cloud=0');
   const add = await open(page, 'add-shift', 'Add shift');
@@ -113,7 +150,8 @@ test('manual fallbacks and the forty hour line work offline', async ({ page, con
   });
   await add.getByLabel('Type a line about your shift').fill('Worked a long shift');
   await add.getByRole('button', { name: 'Read shift' }).click();
-  await expect(add.getByText('No times found. Pick times by hand.')).toBeVisible();
+  await expect(add.getByText('Could not read that line. Pick the times by hand.')).toBeVisible();
+  await expect(add.getByLabel('Start', { exact: true })).toBeFocused();
   await page.evaluate(() => {
     (window as Window & { __shell?: { demo: { state: string } } }).__shell!.demo.state = 'unavailable';
   });

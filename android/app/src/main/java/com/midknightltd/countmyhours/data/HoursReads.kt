@@ -6,11 +6,13 @@ import com.midknightltd.countmyhours.logic.*
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.Reject
 import com.midknightltd.hybridkit.ai.RunResult
+import com.midknightltd.hybridkit.core.FailureKind
 import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
 
 private val holes = Regex("""\{([a-z_]+)\}""")
@@ -52,24 +54,31 @@ private suspend fun Core.readHoursDevice(
     id: String, prompt: KitPrompt, check: (JsonObject) -> Boolean = { true },
 ): JsonObject? = checkedHours(id, prompt, Side.DEVICE, check) { router.text(id, it, Side.DEVICE) }.data
 
-data class ShiftRead(val shifts: List<JsonObject>?, val refused: Boolean = false)
+data class ShiftRead(val shifts: List<JsonObject>?, val source: String? = null)
 
 suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftRead {
     val max = env.configValue("line_max_chars")?.toIntOrNull()?.coerceIn(1, 300) ?: 300
-    if (line.isBlank() || line.codePointCount(0, line.length) > max || calendarDay(date) == null) return ShiftRead(null, true)
+    if (line.isBlank() || line.codePointCount(0, line.length) > max || calendarDay(date) == null) return ShiftRead(null)
     val workspaceId = workspace.value.record?.id ?: return ShiftRead(null)
+    readShiftByRules(line, date, zone)?.let {
+        logShiftRead("rules", it)
+        return ShiftRead(it, "rules")
+    }
     fun context(text: String) = mapOf("line" to text, "date" to date, "weekday" to weekdays[weekday(date)])
     fun prompt(context: Map<String, String>) = KitPrompt(filledPrompt(SHIFT_READER, context))
-    var refused = false
     fun checker(text: String): (JsonObject) -> Boolean = { row ->
-        (checkShiftLine(text, row, date, zone) != null).also { if (!it) refused = true }
+        checkShiftLine(text, row, date, zone) != null
     }
-    val device = readHoursDevice(SHIFT_READER, prompt(context(line)), checker(line))
+    val device = withTimeoutOrNull(SHIFT_DEVICE_TIMEOUT_MS) {
+        checkedHours(SHIFT_READER, prompt(context(line)), Side.DEVICE, checker(line)) {
+            router.text(SHIFT_READER, it, Side.DEVICE)
+        }
+    }
     if (workspace.value.record?.id != workspaceId) return ShiftRead(null)
-    if (device != null) {
-        val checked = checkShiftLine(line, device, date, zone)
-        logShiftRead("device", checked)
-        return ShiftRead(checked)
+    if (device?.data != null) {
+        val checked = checkShiftLine(line, device.data, date, zone)?.takeIf { it.isNotEmpty() }
+        logShiftRead(if (checked == null) "none" else "device", checked)
+        return ShiftRead(checked, "device".takeIf { checked != null })
     }
 
     fun preview(): JsonObject? {
@@ -83,7 +92,7 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
         return value
     }
 
-    val offered = if (cloudOpen() && online) preview() else null
+    val offered = if (device?.failure?.kind == FailureKind.DEVICE_MISSING && cloudOpen() && online) preview() else null
     if (offered != null && approveHoursText(SHIFT_READER, offered.word("line").orEmpty()) &&
         workspace.value.record?.id == workspaceId && cloudOpen() && online && preview() == offered) {
         val clean = offered.word("line").orEmpty()
@@ -92,12 +101,12 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
             router.text(SHIFT_READER, it, Side.CLOUD)
         }.data
         if (workspace.value.record?.id != workspaceId) return ShiftRead(null)
-        val checked = cloud?.let { checkShiftLine(clean, it, date, zone) }
-        logShiftRead("cloud", checked)
-        return ShiftRead(checked, checked == null && refused)
+        val checked = cloud?.let { checkShiftLine(clean, it, date, zone) }?.takeIf { it.isNotEmpty() }
+        logShiftRead(if (checked == null) "none" else "cloud", checked)
+        return ShiftRead(checked, "cloud".takeIf { checked != null })
     }
     logShiftRead("none", null)
-    return ShiftRead(null, refused)
+    return ShiftRead(null)
 }
 
 private fun Core.logShiftRead(source: String, rows: List<JsonObject>?) =

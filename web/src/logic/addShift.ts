@@ -1,10 +1,11 @@
 import { cloudBody, cloudPreview, checkShiftLine, type ShiftAnswer } from '@shared/logic/shiftCheck';
 import { addDays, weekday } from '@shared/logic/dayRef';
 import { localStamp, shiftMinutes } from '@shared/logic/time';
+import { readShiftByRules } from '@shared/logic/shiftRules';
 import type { DeviceOnlyText } from '@shared/logic/ruleCheck';
 import type { Shift } from '@shared/logic/record';
 import { app, askUp, cloudOpen } from '../app/core';
-import { prompts } from '../ai/features';
+import { prompts, shiftReader } from '../ai/features';
 import { t } from '../app/strings';
 import { deviceSources } from '../data/hours';
 
@@ -32,10 +33,24 @@ async function checkedShift(input: CloudLine, zone: string, call: () => Promise<
   }
 }
 
-export function readShift(line: string, today: string, zone: string) {
+export async function readShift(line: string, today: string, zone: string) {
+  const shifts = readShiftByRules(line, today, zone);
+  if (shifts) return { kind: 'proposal' as const, shifts, source: 'rules' as const, reported: true };
   const input = { line, date: today, weekday: t(`s02.${weekdayKeys[weekday(today)]}`) };
-  return checkedShift(input, zone, () =>
-    app.hybrid.router.run<ShiftAnswer>('f1_shift', inputFor(input), { mode: 'ONLY_ON_DEVICE' }));
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<ReturnType<typeof pickers>>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(pickers('refused'));
+      controller.abort();
+    }, shiftReader.deviceTimeoutMs);
+  });
+  try {
+    return await Promise.race([timeout, checkedShift(input, zone, () =>
+      app.hybrid.router.run<ShiftAnswer>(shiftReader.id, inputFor(input), { mode: 'ONLY_ON_DEVICE', signal: controller.signal }))]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const previewShiftCloud = cloudPreview;

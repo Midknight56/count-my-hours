@@ -1,11 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Shift as ShiftRow } from '@shared/logic/record';
 import { todayIso } from '../app/format';
-import { app, guarded, useApp } from '../app/core';
+import { app, guarded } from '../app/core';
 import { HoursInput, HoursScreen, hoursRepo } from '../app/hoursView';
 import { go } from '../app/route';
 import type { HoursWorkspace } from '../data/hours';
-import { Button, Field, SourceChip, t, type ChipSource } from '../ui/parts';
+import { Button, SourceChip, t, type ChipSource } from '../ui/parts';
 import { offerShiftCloud, readShift, shiftFromFields, zone } from '../logic/addShift';
 
 function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_break_min'>) {
@@ -26,20 +26,25 @@ export function ShiftFields({ value, onChange, prefix, screen }: {
 }
 
 export function AddShift() {
-  const state = useApp();
   const [line, setLine] = useState('');
   const [drafts, setDrafts] = useState([blank()]);
   const [typed, setTyped] = useState(false);
   const [source, setSource] = useState<ChipSource>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const canRead = state.gate.kind === 'available' || (state.online && app.hybrid.config.cloudEnabled());
+  const form = useRef<HTMLFormElement>(null);
 
   function manual(word = '') {
     setDrafts([blank()]);
     setTyped(false);
     setSource(null);
     setMessage(word);
+  }
+
+  function couldNotRead() {
+    manual('s04.could_not_read');
+    const start = form.current?.elements.namedItem('add-shift-0-start');
+    if (start instanceof HTMLInputElement) start.focus();
   }
 
   async function read() {
@@ -49,6 +54,7 @@ export function AddShift() {
     const today = todayIso();
     setBusy(true);
     setMessage('');
+    setSource(null);
     try {
       let result = await readShift(input, today, zone());
       if (result.kind === 'pickers' && result.reason === 'no_model' && owner === app.store) {
@@ -58,14 +64,14 @@ export function AddShift() {
       if (owner !== app.store) return;
       app.telemetry.log('shift_read', { source: result.source, rows: Math.min(999, result.shifts.length),
         result: result.kind === 'proposal' ? 'success' : 'blocked' });
-      if (result.kind === 'pickers') manual('s04.' + result.reason);
+      if (result.kind === 'pickers') couldNotRead();
       else {
         setDrafts(result.shifts.map(fromShift));
         setTyped(true);
         setSource(result.reported ? result.source : 'unknown');
       }
     } catch {
-      if (owner === app.store) manual('s04.refused');
+      if (owner === app.store) couldNotRead();
     } finally {
       setBusy(false);
     }
@@ -92,16 +98,16 @@ export function AddShift() {
   }
 
   return <HoursScreen id="S4" title={t('s04.title')} back="home">
-    {canRead && <div class="stack">
+    <div class="stack">
       <HoursInput id="shift-line" label={t('s04.line')} value={line} set={setLine} placeholder={t('s04.example')} />
       <div class="row-btns">
         <Button onClick={() => void read()} disabled={busy || !line.trim()}>{t('s04.read')}</Button>
         {typed && <Button disabled={busy} onClick={() => manual()}>{t('s04.manual')}</Button>}
       </div>
-    </div>}
-    {message && <p role="status">{t(message)}</p>}
+    </div>
+    {(busy || message) && <p role="status">{t(busy ? 'common.reading' : message)}</p>}
     <SourceChip source={source} />
-    <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    <form ref={form} class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04"
         onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}
       <Button kind="main" type="submit" disabled={busy}>{t('s04.save')}</Button>

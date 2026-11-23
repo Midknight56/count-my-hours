@@ -1,0 +1,487 @@
+{
+  "cases": [
+    {
+      "name": "tour",
+      "line": "9 to 5:30, half hour lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "S04 example",
+      "line": "Worked 9 to 5:30, half hour lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "original proof",
+      "line": "Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-17",
+          "start": "2026-11-17T09:00:00-05:00",
+          "end": "2026-11-17T17:30:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "compact meridiem",
+      "line": "9am till 5pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "until",
+      "line": "09:30 until 17:30",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:30:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "digit dash",
+      "line": "9-17:30",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "from",
+      "line": "from 8 to 16",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T08:00:00-05:00",
+          "end": "2026-11-18T16:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "today",
+      "line": "today from 8 to 4",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T08:00:00-05:00",
+          "end": "2026-11-18T16:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "yesterday",
+      "line": "yesterday 8 to 4",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-17",
+          "start": "2026-11-17T08:00:00-05:00",
+          "end": "2026-11-17T16:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "weekday",
+      "line": "Monday: 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-16",
+          "start": "2026-11-16T09:00:00-05:00",
+          "end": "2026-11-16T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "same weekday",
+      "line": "Wednesday 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "month first",
+      "line": "November 17 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-17",
+          "start": "2026-11-17T09:00:00-05:00",
+          "end": "2026-11-17T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "day first",
+      "line": "17 Nov, 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-17",
+          "start": "2026-11-17T09:00:00-05:00",
+          "end": "2026-11-17T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "ISO date",
+      "line": "2026-11-17, 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-17",
+          "start": "2026-11-17T09:00:00-05:00",
+          "end": "2026-11-17T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "overnight",
+      "line": "10 pm to 6 am",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T22:00:00-05:00",
+          "end": "2026-11-19T06:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "singular minute",
+      "line": "9 to 5 with a 30 minute break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "plural mins",
+      "line": "9 to 5, lunch 30 mins",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "half an hour",
+      "line": "9 to 5, half an hour break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "one numeric hour",
+      "line": "9 to 5, 1 hour unpaid",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 60
+        }
+      ]
+    },
+    {
+      "name": "an hour",
+      "line": "9 to 5 with an hour lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 60
+        }
+      ]
+    },
+    {
+      "name": "decimal hours",
+      "line": "9 to 5, 1.5 hours lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 90
+        }
+      ]
+    },
+    {
+      "name": "short minutes",
+      "line": "9 to 5, 45m unpaid",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 45
+        }
+      ]
+    },
+    {
+      "name": "no break",
+      "line": "9 to 5, no break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "paid break",
+      "line": "9 to 5, 30 min paid break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "paid lunch",
+      "line": "9 to 5, paid lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "longest shift",
+      "line": "06:00 to 22:00",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T06:00:00-05:00",
+          "end": "2026-11-18T22:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "12 am and pm",
+      "line": "12 am to 12 pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T00:00:00-05:00",
+          "end": "2026-11-18T12:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "judge model line",
+      "line": "Started at 9 am and finished at 5 pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "no times",
+      "line": "Worked a long shift",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "over sixteen hours",
+      "line": "06:00 to 22:01, 30 min lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "weekday disagrees",
+      "line": "Monday Nov 17 from 9 am to 5 pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "invalid day",
+      "line": "November 31 from 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "invalid time",
+      "line": "9:60 am to 5 pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "competing ranges",
+      "line": "Yesterday 8 am to 12 pm, today 1 pm to 3 pm",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "unspecified lunch",
+      "line": "9 to 5, lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "break takes whole shift",
+      "line": "9 to 10, 1 hour lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "negated",
+      "line": "Did not work 9 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "two break lengths",
+      "line": "9 to 5, 30 min lunch and 15 min break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "bare ambiguous overnight",
+      "line": "17 to 9",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
+    },
+    {
+      "name": "IANA overnight",
+      "line": "Saturday 10 pm to 6 am",
+      "today": "2026-11-02",
+      "zone": "America/New_York",
+      "expected": [
+        {
+          "date": "2026-10-31",
+          "start": "2026-10-31T22:00:00-04:00",
+          "end": "2026-11-01T06:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "clock jumps over start",
+      "line": "2026-03-08 from 2:30 am to 10 am",
+      "today": "2026-03-09",
+      "zone": "America/New_York",
+      "expected": null
+    }
+  ]
+}

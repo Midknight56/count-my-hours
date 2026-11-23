@@ -270,6 +270,7 @@ fun SourceChip(
     modifier: Modifier = Modifier
 ) {
     when (side) {
+        "rules" -> ChipView(text = S("s04.source_rules"), kind = ChipKind.Plain, modifier = modifier)
         "device" -> ChipView(text = S("chip.device"), kind = ChipKind.Device, modifier = modifier)
         "cloud" -> ChipView(text = S("chip.cloud"), kind = ChipKind.Cloud, modifier = modifier)
         else -> Unit

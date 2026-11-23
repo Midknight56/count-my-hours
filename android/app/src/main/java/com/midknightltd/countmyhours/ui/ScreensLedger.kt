@@ -73,6 +73,7 @@ fun ScreensLedger(
                 }
             }
             Text(text = S("ledger.unreported"), style = AppType.small, color = AppTheme.pal.secondText)
+            Text(text = S("ledger.shift_rules"), style = AppType.small, color = AppTheme.pal.secondText)
 
             SectionTitle(S("ledger.jobs"))
             val sorted = jobs.sortedByDescending { it.createdAt }

@@ -5,6 +5,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import com.midknightltd.countmyhours.logic.*
 import java.time.ZoneId
@@ -48,11 +51,12 @@ internal fun HoursDatePicker(label: String, value: String, today: String, set: (
 }
 
 @Composable
-private fun HoursTimePicker(label: String, value: String, initialHour: Int, set: (String) -> Unit) {
+private fun HoursTimePicker(label: String, value: String, initialHour: Int, modifier: Modifier = Modifier, set: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val time = if (clockTime.matches(value)) java.time.LocalTime.parse(value) else java.time.LocalTime.of(initialHour, 0)
     FieldBox(label) {
-        QuietButton(text = value.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: label, onClick = { open = true })
+        QuietButton(text = value.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: label,
+            onClick = { open = true }, modifier = modifier)
     }
     if (open) ThemedTimePicker(label, time, { open = false }) {
         set(it.toString())
@@ -77,9 +81,10 @@ internal data class ShiftFields(val date: String, val start: String = "", val en
 }
 
 @Composable
-internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, set: (ShiftFields) -> Unit) {
+internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, startFocus: FocusRequester? = null, set: (ShiftFields) -> Unit) {
     HoursDatePicker(S("$screen.date"), fields.date, today) { set(fields.copy(date = it)) }
-    HoursTimePicker(S("$screen.start"), fields.start, 9) { set(fields.copy(start = it)) }
+    val modifier = if (startFocus == null) Modifier else Modifier.focusRequester(startFocus).focusProperties { canFocus = true }
+    HoursTimePicker(S("$screen.start"), fields.start, 9, modifier) { set(fields.copy(start = it)) }
     HoursTimePicker(S("$screen.end"), fields.end, 17) { set(fields.copy(end = it)) }
     HoursField(S("$screen.break"), fields.pause, { set(fields.copy(pause = it)) }, KeyboardType.Number)
 }

@@ -21,10 +21,11 @@ export function BottomAction({ children }: { children: ComponentChildren }) {
   return <div class="bottom-action" data-bottom-action>{children}</div>;
 }
 
-export type ChipSource = 'device' | 'cloud' | 'unknown' | null | undefined;
+export type ChipSource = 'device' | 'cloud' | 'rules' | 'unknown' | null | undefined;
 /** The source chip: set from the answer's reported source only (3a). Typed and built in values show none. */
 export function SourceChip({ source }: { source: ChipSource }) {
   if (!source) return null;
+  if (source === 'rules') return <span class="chip plain" data-chip="rules">{t('s04.source_rules')}</span>;
   if (source === 'device') return <span class="chip device" data-chip="device">{t('chip.device')}</span>;
   if (source === 'cloud') return <span class="chip cloud" data-chip="cloud">{t('chip.cloud')}</span>;
   return <span class="chip plain" data-chip="unknown">{t('chip.unknown')}</span>;

@@ -57,21 +57,30 @@ fun shiftFromTimes(date: String, start: String, end: String, pause: Int, zone: S
 
 fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String): List<JsonObject>? {
     val items = answer["shifts"] as? JsonArray ?: return null
-    return items.map { item ->
+    var previousEnd = 0
+    return items.mapIndexed { index, item ->
         val row = item as? JsonObject ?: return null
         val ref = row.word("day_ref") ?: return null
         val start = row.word("start") ?: return null
         val end = row.word("end") ?: return null
         val pause = row.integer("break_min")?.takeIf { it >= 0 } ?: return null
         val quotes = row.shape("quotes") ?: return null
-        val first = timeQuoteEnd(line, quotes.word("start").orEmpty(), start, 0)
-        if (first < 0 || timeQuoteEnd(line, quotes.word("end").orEmpty(), end, first) < 0) return null
+        val first = timeQuoteEnd(line, quotes.word("start").orEmpty(), start, previousEnd)
+        val endQuoteEnd = if (first < 0) -1 else timeQuoteEnd(line, quotes.word("end").orEmpty(), end, first)
+        if (endQuoteEnd < 0) return null
         if (!ref.equals("today", true) && !line.contains(ref, true)) return null
-        if (pause > 0) {
+        val next = items.getOrNull(index + 1) as? JsonObject
+        val nextQuote = next?.shape("quotes")?.word("start").orEmpty()
+        val nextStart = if (next == null) line.length
+            else timeQuoteEnd(line, nextQuote, next.word("start").orEmpty(), endQuoteEnd) - nextQuote.length
+        val breakRegionEnd = maxOf(endQuoteEnd, nextStart)
+        val writtenBreak = readWrittenBreak(line.substring(previousEnd, breakRegionEnd))
+        previousEnd = breakRegionEnd
+        if (writtenBreak == null && pause > 0) {
             val evidence = quotes.word("break_min") ?: line
             if (!line.contains(evidence) || !breakAppears(evidence, pause)) return null
         }
-        val shift = shiftFromTimes(resolveDayRef(ref, today) ?: return null, start, end, pause, zone) ?: return null
+        val shift = shiftFromTimes(resolveDayRef(ref, today) ?: return null, start, end, writtenBreak ?: pause, zone) ?: return null
         if ((shiftMinutes(shift) ?: 0) !in 1..(16 * 60)) return null
         shift
     }

@@ -2,57 +2,64 @@ package com.midknightltd.countmyhours.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.FocusRequester
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
-import com.midknightltd.hybridkit.gate.GateState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 
 @Composable
 fun AddShiftScreen(core: Core, nav: NavState) {
     val scope = rememberCoroutineScope()
-    val gate by core.gate.state.collectAsState()
-    val online by core.env.signal.online.collectAsState()
-    val canRead = gate is GateState.Ready || online && core.cloudOpen()
     val today = core.today()
     var line by remember { mutableStateOf("") }
     var drafts by remember { mutableStateOf(listOf(ShiftFields(today))) }
     var typed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
+    var source by remember { mutableStateOf<String?>(null) }
+    val startFocus = remember { FocusRequester() }
+    LaunchedEffect(busy, messageKey) {
+        if (!busy && messageKey == "s04.could_not_read") startFocus.requestFocus()
+    }
     ScreenFrame(title = S("s04.title"), onBack = { nav.back() }) {
-        if (canRead || busy) {
-            HintField(label = S("s04.line"), value = line, onValueChange = { line = it }, placeholder = S("s04.example"))
-            ActionButton(text = S("s04.read"), enabled = !busy && line.isNotBlank(), onClick = {
-                val input = line
-                busy = true
-                scope.launch {
-                    try {
-                        val read = core.readShiftLine(input, today, hoursZone())
-                        val rows = read.shifts.orEmpty()
-                        typed = rows.isNotEmpty()
-                        drafts = if (typed) rows.map(ShiftFields::from) else listOf(ShiftFields(today))
-                        messageKey = when {
-                            typed -> null
-                            read.shifts != null -> "s04.no_times"
-                            read.refused -> "s04.refused"
-                            else -> "s04.no_model"
-                        }
-                    } finally { busy = false }
-                }
-            })
-            if (typed) ActionButton(text = S("s04.manual"), enabled = !busy, onClick = {
-                typed = false
-                drafts = listOf(ShiftFields(today))
-                messageKey = null
-            })
-        }
+        HintField(label = S("s04.line"), value = line, onValueChange = { line = it }, placeholder = S("s04.example"))
+        ActionButton(text = S("s04.read"), enabled = !busy && line.isNotBlank(), onClick = {
+            val input = line.trim()
+            busy = true
+            messageKey = null
+            source = null
+            scope.launch {
+                try {
+                    val read = try {
+                        core.readShiftLine(input, today, hoursZone())
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        ShiftRead(null)
+                    }
+                    val rows = read.shifts.orEmpty()
+                    typed = rows.isNotEmpty()
+                    drafts = if (typed) rows.map(ShiftFields::from) else listOf(ShiftFields(today))
+                    source = read.source
+                    if (!typed) messageKey = "s04.could_not_read"
+                } finally { busy = false }
+            }
+        })
+        if (typed) ActionButton(text = S("s04.manual"), enabled = !busy, onClick = {
+            typed = false
+            drafts = listOf(ShiftFields(today))
+            messageKey = null
+            source = null
+        })
         if (busy) WaitCard(S("common.reading"))
         else {
             messageKey?.let { ErrorLine(S(it)) }
+            source?.let { SourceChip(it) }
             drafts.forEachIndexed { index, fields ->
                 key(index) {
-                    CardBox { Column { ShiftEditor(fields, "s04", today) { next ->
+                    CardBox { Column { ShiftEditor(fields, "s04", today, startFocus.takeIf { index == 0 }) { next ->
                         drafts = drafts.mapIndexed { i, row -> if (i == index) next else row }
                     } } }
                 }

@@ -13,6 +13,8 @@ import com.midknightltd.countmyhours.logic.Shared
 import kotlinx.serialization.json.*
 
 internal const val SHIFT_READER = "f1_shift"
+// A device read should return the manual fields promptly if the model stalls.
+internal const val SHIFT_DEVICE_TIMEOUT_MS = 20_000L
 internal const val SCHEDULE_READER = "f2_schedule"
 internal const val STUB_READER = "f3_stub"
 internal const val RULE_READER = "f4_rules"
@@ -39,7 +41,8 @@ private fun answerShape(id: String): String {
 
 val AppFeatures: List<Feature>
     get() = listOf(
-        Feature(SHIFT_READER, Mode.PREFER_ON_DEVICE, { emptyList() }, answerSchema = answerShape(SHIFT_READER)),
+        Feature(SHIFT_READER, Mode.PREFER_ON_DEVICE, { emptyList() }, deviceTimeoutMs = SHIFT_DEVICE_TIMEOUT_MS,
+            answerSchema = answerShape(SHIFT_READER)),
         Feature(SCHEDULE_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(SCHEDULE_READER)),
         Feature(STUB_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(STUB_READER)),
         Feature(RULE_READER, Mode.ONLY_IN_CLOUD, { emptyList() }, cloudTimeoutMs = 120_000, answerSchema = answerShape(RULE_READER)),

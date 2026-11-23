@@ -39,6 +39,7 @@ export function Ledger() {
         return <p key={c.key} class="small" data-refused={c.change.path}><strong>{name}</strong>: {t('err.cloud_refused')}</p>;
       })}
       <p class="small">{t('chip.unknown')}. {t('ledger.unreported')}</p>
+      <p class="small">{t('ledger.shift_rules')}</p>
       <div class="tablewrap">
         <table class="table" data-ledger>
           <thead><tr><th>{t('up.feature')}</th><th class="num">{t('ledger.device')}</th><th class="num">{t('ledger.cloud')}</th><th class="num">{t('ledger.waiting')}</th><th class="num">{t('ledger.rejected')}</th></tr></thead>

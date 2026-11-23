@@ -21,7 +21,7 @@ it.each(['half hour lunch', 'saturday', 'no times', 'invented', 'no model'])(
     core = await boot(available ? '&device=available' : '&device=unavailable');
     const sample = lines.cases[0]!;
     const answer = structuredClone(sample.answer);
-    let line = sample.line;
+    let line = 'Started at 9 and finished at 5:30, half hour lunch';
     if (scenario === 'saturday') {
       line = 'Saturday: ' + line;
       answer.shifts[0]!.day_ref = 'Saturday';
