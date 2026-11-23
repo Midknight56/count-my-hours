@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { measure } from './phone-layout.mjs';
+import { activity } from './judge-steps';
 
 const hourScreens = [
   'Set up your hours', 'Week', 'Add shift', 'Shift', 'Schedule photo', 'Pay stubs', 'Stub check',
@@ -127,4 +128,5 @@ test('manual fallbacks and the forty hour line work offline', async ({ page, con
   await expect(verdict.getByText('Match.', { exact: true })).toBeVisible();
   const overtime = verdict.getByRole('row').filter({ hasText: 'Overtime hours' });
   await expect(overtime).toContainText(/\b0\b/);
+  expect(await activity(page)).toEqual({ jobs: 0, cloudCalls: 0 });
 });

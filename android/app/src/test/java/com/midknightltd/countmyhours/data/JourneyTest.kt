@@ -85,6 +85,8 @@ class JourneyTest {
         val total = payTotals(core.shiftRecords().map { it.shift }, 1, OvertimeRule("weekly", 40.0, 1.5), 1500)
         assertEquals(2400, total.loggedMinutes)
         assertEquals(0, total.overtimeMinutes)
+        assertTrue(world.engine.calls.none { it.spec.mode.canUseCloud })
+        assertTrue(core.env.jobStore.all().isEmpty())
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

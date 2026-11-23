@@ -1,0 +1,29 @@
+def mode = System.getenv('JUDGE_GUARD_OFF')
+def base = 'com/midknightltd/countmyhours/'
+def approval = '!approveHoursText(RULE_READER, text)'
+def edits = [
+    shift: [base + 'logic/ShiftCheck.kt',
+        'if (first < 0 || timeQuoteEnd(line, quotes.word("end").orEmpty(), end, first) < 0) return null', ''],
+    stub: [base + 'logic/StubCheck.kt', ' && (source == null || source.contains(it))', ''],
+    offline: [base + 'data/Cards.kt', approval, 'approveHoursText(RULE_READER, text).let { false }'],
+    consent: [base + 'data/Cards.kt', approval, 'approveHoursText(RULE_READER, text).let { false }'],
+]
+if (!edits.containsKey(mode)) throw new GradleException('Set JUDGE_GUARD_OFF to shift, stub, offline, or consent.')
+if (!gradle.startParameter.taskNames.contains(':app:testDebugUnitTest')) {
+    throw new GradleException('This guard check only runs Android debug unit tests.')
+}
+
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    def (path, guard, replacement) = edits[mode]
+    def original = app.file('src/main/java/' + path).getText('UTF-8')
+    if (original.indexOf(guard) < 0 || original.indexOf(guard) != original.lastIndexOf(guard)) {
+        throw new GradleException('Expected exactly one guard to change.')
+    }
+    def sources = app.layout.buildDirectory.dir('judge-guard/' + mode).get().asFile
+    def testCopy = new File(sources, path)
+    testCopy.parentFile.mkdirs()
+    testCopy.setText(original.replace(guard, replacement), 'UTF-8')
+    // The test classpath takes this copy before the class in the app runtime.
+    app.tasks.named('compileDebugUnitTestKotlin').configure { source(testCopy) }
+}
