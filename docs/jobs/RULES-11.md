@@ -65,3 +65,11 @@ process id when done and show the ports are closed.
 - Touch `web/`, `android/`, `ios/`, `shared/` (a needed shared change: say it in your final message).
 - Deploy anything. The lane deploys the rules and reads them back.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+
+## Added 22 Nov (lane, checked against the page that day)
+
+`shared/rules/us-federal.json` must carry a second source line for the state case, quoting the elaws page
+https://webapps.dol.gov/elaws/faq/esa/flsa/011.htm (HTTP 200, re-read 22 Nov 2026) word for word, under 15 words:
+"the employee is entitled to overtime according to the higher standard". The screen that shows the preset (S02 "My
+place differs") shows it beside the preset's source line. `docs/sources/SOURCES.md` already records the page and the
+full sentence. A test checks the line is present and matches the quote exactly.
