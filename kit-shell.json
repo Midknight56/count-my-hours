@@ -1,5 +1,5 @@
 {
-  "kit_commit": "5a4ab0a1261f27be5b0d9dfa7d6b9a6613affd74",
+  "kit_commit": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
   "name": "Count My Hours",
   "short": "Hours",
   "slug": "count-my-hours",
@@ -7,5 +7,18 @@
   "class": "CountMyHours",
   "project": "count-my-hours",
   "ios": false,
-  "resolved": {}
+  "resolved": {
+    "PRIVACY.md": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "android/app/build.gradle.kts": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "android/app/src/main/java/com/midknightltd/countmyhours/ui/Components.kt": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "android/app/src/main/java/com/midknightltd/countmyhours/ui/ScreensLedger.kt": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "android/app/src/main/java/com/midknightltd/countmyhours/ui/UpSheet.kt": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "layout.routes.json": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/package.json": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/src/app/App.tsx": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/src/screens/S19More.tsx": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/src/screens/S22Ledger.tsx": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/src/ui/parts.tsx": "0d7404b40e7c6887b01ccb2c2872e2e66096701d",
+    "web/src/ui/tokens.css": "0d7404b40e7c6887b01ccb2c2872e2e66096701d"
+  }
 }

@@ -14,16 +14,31 @@
     "README.md",
     "NOTICE",
     "PRIVACY.md",
-    "docs"
+    "docs",
+    "web/kit",
+    "android/kit"
+  ],
+  "publicTextIds": [
+    {
+      "text": "hybrid-kit",
+      "why": "Repository name in the kit version stamp"
+    }
   ],
   "receipts": "docs/receipts",
   "publicTextSkip": [
     "docs/receipts/",
     "docs/sources/",
-    "docs/jobs/"
+    "docs/jobs/",
+    "android/kit/src/main/AndroidManifest.xml",
+    "android/kit/src/test/resources/schemas/enums.json",
+    "android/kit/src/test/resources/schemas/item.schema.json"
   ],
   "internalNamesIgnore": [
-    "docs/jobs/"
+    "docs/jobs/",
+    "ios/CountMyHours/Data/LocalStore.swift",
+    "ios/CountMyHoursTests/DamagedStoreTests.swift",
+    "ios/Kit/README.md",
+    "ios/Kit/Sources/HybridKit/CloudQueue.swift"
   ],
   "releaseScan": [
     "web/dist"

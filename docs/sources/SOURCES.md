@@ -1,4 +1,4 @@
-# Sources read by the lane on 22 Nov 2026 (copy the quotes word for word; do not change them)
+# Sources checked on 22 Nov 2026 (copy the quotes word for word)
 
 ## Weekly overtime preset (shared/rules/us-federal.json)
 

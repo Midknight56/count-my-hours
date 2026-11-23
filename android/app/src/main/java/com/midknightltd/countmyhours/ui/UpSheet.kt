@@ -173,9 +173,9 @@ fun UpSheetHost(core: Core) {
                     ActionButton(text = S("up.not_now"), primary = false, onClick = { answer(Decision.NOT_NOW) })
                 }
                 else -> {
-                    UpRow(S("up.feature"), featureWords(p.feature))
-                    UpRow(S("up.model"), model)
-                    UpRow(S("up.size"), bytesText(p.totalBytes.toLong()))
+                    AdaptiveTableRow(S("up.feature"), featureWords(p.feature))
+                    AdaptiveTableRow(S("up.model"), model)
+                    AdaptiveTableRow(S("up.size"), bytesText(p.totalBytes.toLong()), numeric = true)
                     p.attachments.forEach { a -> Text(text = "${a.label}, ${bytesText(a.bytes.toLong())}", style = AppType.small, color = AppTheme.pal.secondText) }
                     CardBox { Text(text = p.text, style = AppType.small, color = AppTheme.pal.text, modifier = Modifier.testTag("up-payload")) }
                     Text(text = S("up.free_line"), style = AppType.small, color = AppTheme.pal.secondText)
@@ -188,14 +188,6 @@ fun UpSheetHost(core: Core) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun UpRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-        Text(text = label, style = AppType.bodyBold, color = AppTheme.pal.text)
-        Text(text = value, style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.weight(1f))
     }
 }
 
