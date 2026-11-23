@@ -57,6 +57,8 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
     const line = '2026-11-02: Started at 09:00 and finished at 17:30';
     await script(page, line, shiftAnswer('2026-11-02', '17:30'));
     await readShiftLine(page, line, '2026-11-02', '17:30', 'On this device');
+    // The picture shows the line from its start, so the date reads whole.
+    await field(page, 'Type a line about your shift').evaluate((e: HTMLInputElement) => { e.setSelectionRange(0, 0); e.scrollLeft = 0; e.blur(); });
     await picture(page, info, 3, field(page, 'Unpaid break'));
     await saveReadShift(page, '9:00 AM to 5:30 PM');
   });
