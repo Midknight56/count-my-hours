@@ -34,11 +34,7 @@
     "android/kit/src/test/resources/schemas/item.schema.json"
   ],
   "internalNamesIgnore": [
-    "docs/jobs/",
-    "ios/CountMyHours/Data/LocalStore.swift",
-    "ios/CountMyHoursTests/DamagedStoreTests.swift",
-    "ios/Kit/README.md",
-    "ios/Kit/Sources/HybridKit/CloudQueue.swift"
+    "docs/jobs/"
   ],
   "releaseScan": [
     "web/dist"
