@@ -4,7 +4,7 @@ Count My Hours keeps a record of your shifts and checks it against your pay stub
 
 ## Open it
 
-- Web. Open [Count My Hours](https://count-my-hours.web.app) in Chrome. The [judges preview](https://count-my-hours--judges-9obuqwjs.web.app) expires November 29, 2026.
+- Web. Open [Count My Hours](https://count-my-hours.web.app) in Chrome.
 - Android. Open the supplied `app-release.apk` from **Files**, then **Downloads**. If Android asks, press **Settings** and turn on **Allow from this source**. Open the file again, then press **Install** and **Open**. The release receipt lists the file name.
 
 ## Before you start
