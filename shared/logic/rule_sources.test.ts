@@ -16,6 +16,15 @@ describe('every rule table has a primary source row', () => {
     }
   });
 
+  it('names the state case from the same elaws page, word for word', () => {
+    const state = preset[0].additional_sources.find(source => source.section === 'When is overtime pay due? (state laws)');
+    expect(state).toMatchObject({
+      url: 'https://webapps.dol.gov/elaws/faq/esa/flsa/011.htm', http_status: 200, read_date: '2026-11-22',
+      quote: 'the employee is entitled to overtime according to the higher standard',
+    });
+    expect(state!.quote.split(' ').length).toBeLessThan(15);
+  });
+
   it('sources every rounding choice from 29 CFR 785.48(b)', () => {
     expect(rounding.source).toMatchObject({
       section: '29 CFR 785.48(b)', http_status: 200, read_date: '2026-11-22',
