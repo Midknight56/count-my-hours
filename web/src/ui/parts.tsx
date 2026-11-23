@@ -22,7 +22,7 @@ export function BottomAction({ children }: { children: ComponentChildren }) {
 }
 
 export type ChipSource = 'device' | 'cloud' | 'rules' | 'unknown' | null | undefined;
-/** The source chip: set from the answer's reported source only (3a). Typed and built in values show none. */
+/** Show the source of a rules read or the reported source of a model answer. */
 export function SourceChip({ source }: { source: ChipSource }) {
   if (!source) return null;
   if (source === 'rules') return <span class="chip plain" data-chip="rules">{t('s04.source_rules')}</span>;

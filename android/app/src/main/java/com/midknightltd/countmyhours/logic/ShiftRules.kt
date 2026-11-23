@@ -10,10 +10,13 @@ private val timeRange = Regex("""\b($RULE_TIME)(?:\s+(?:to|till|until)\s+|(?<=\d
 private val clockParts = Regex("""(\d{1,2})(?::(\d\d))?(?:\s*([ap])m)?""")
 private const val DURATION = """\d+(?:\.\d+)?[ -]*(?:minutes?|mins?|m|hours?|hrs?)|half(?:[ -]an?)?[ -]hour|(?:an?|one)[ -]hour"""
 private const val MARKER = """unpaid(?:\s+(?:lunch|break))?|lunch|break"""
+private const val BEFORE_MARKER = """\s+(?:for\s+)?"""
+private const val AFTER_MARKER = """(?:\s*:\s*|\s+(?:of\s+)?)"""
 private val breakClause = Regex(
-    """\b(?:no\s+(?:unpaid\s+)?(?:lunch|break)|(?:$DURATION)\s+paid\s+(?:lunch|break)""" +
-        """|paid\s+(?:lunch|break)(?:\s+(?:of\s+)?(?:$DURATION))?""" +
-        """|($DURATION)\s+(?:$MARKER)|(?:$MARKER)\s+(?:of\s+)?($DURATION))\b""",
+    """\b(?:a\s+)?(?:no\s+(?:unpaid\s+)?(?:lunch|break)""" +
+        """|(?:$DURATION)${BEFORE_MARKER}paid\s+(?:lunch|break)""" +
+        """|paid\s+(?:lunch|break)(?:$AFTER_MARKER(?:$DURATION))?""" +
+        """|($DURATION)$BEFORE_MARKER(?:$MARKER)|(?:$MARKER)$AFTER_MARKER($DURATION))\b""",
 )
 private val durationNumber = Regex("""^\d+(?:\.\d+)?""")
 private val hoursUnit = Regex("""^[ -]*h""")
@@ -84,7 +87,10 @@ fun readShiftByRules(line: String, today: String, zone: String): List<JsonObject
         val end = clock(to) ?: continue
 
         var finish = end.minutes
-        if (!end.explicit && finish < start.minutes && start.minutes < 720 && end.hour <= 11) finish += 720
+        val afternoon = finish + 720
+        if (!end.explicit && finish < start.minutes && start.hour <= 12 && end.hour <= 11 && afternoon > start.minutes) {
+            finish = afternoon
+        }
         if (finish == start.minutes || (finish < start.minutes && !end.explicit)) continue
         val shift = shiftFromTimes(date, clockText(start.minutes), clockText(finish), pause, zone) ?: continue
         val minutes = shiftMinutes(shift) ?: continue

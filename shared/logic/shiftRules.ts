@@ -7,9 +7,13 @@ const time = '\\d{1,2}(?::[0-5]\\d)?(?:\\s*[ap]m)?';
 const range = new RegExp('\\b(' + time + ')(?:\\s+(?:to|till|until)\\s+|(?<=\\d)\\s*-\\s*(?=\\d))(' + time + ')(?![\\w:])', 'g');
 const duration = '\\d+(?:\\.\\d+)?[ -]*(?:minutes?|mins?|m|hours?|hrs?)|half(?:[ -]an?)?[ -]hour|(?:an?|one)[ -]hour';
 const marker = 'unpaid(?:\\s+(?:lunch|break))?|lunch|break';
-const breakClause = '\\b(?:no\\s+(?:unpaid\\s+)?(?:lunch|break)|(?:' + duration + ')\\s+paid\\s+(?:lunch|break)'
-  + '|paid\\s+(?:lunch|break)(?:\\s+(?:of\\s+)?(?:' + duration + '))?'
-  + '|(' + duration + ')\\s+(?:' + marker + ')|(?:' + marker + ')\\s+(?:of\\s+)?(' + duration + '))\\b';
+const beforeMarker = '\\s+(?:for\\s+)?';
+const afterMarker = '(?:\\s*:\\s*|\\s+(?:of\\s+)?)';
+const breakClause = '\\b(?:a\\s+)?(?:no\\s+(?:unpaid\\s+)?(?:lunch|break)'
+  + '|(?:' + duration + ')' + beforeMarker + 'paid\\s+(?:lunch|break)'
+  + '|paid\\s+(?:lunch|break)(?:' + afterMarker + '(?:' + duration + '))?'
+  + '|(' + duration + ')' + beforeMarker + '(?:' + marker + ')'
+  + '|(?:' + marker + ')' + afterMarker + '(' + duration + '))\\b';
 
 function breakMinutes(amount: string | undefined): number | null {
   if (!amount) return 0;
@@ -74,7 +78,10 @@ export function readShiftByRules(line: string, today: string, zone: string) {
     if (!date || pause === null || !start || !end) continue;
 
     let finish = end.minutes;
-    if (!end.explicit && finish < start.minutes && start.minutes < 720 && end.hour <= 11) finish += 720;
+    const afternoon = finish + 720;
+    if (!end.explicit && finish < start.minutes && start.hour <= 12 && end.hour <= 11 && afternoon > start.minutes) {
+      finish = afternoon;
+    }
     if (finish === start.minutes || (finish < start.minutes && !end.explicit)) continue;
     let first: string | null;
     let last: string | null;

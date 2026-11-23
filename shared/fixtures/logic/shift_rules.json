@@ -482,6 +482,83 @@
       "today": "2026-03-09",
       "zone": "America/New_York",
       "expected": null
+    },
+    {
+      "name": "duration for lunch",
+      "line": "9 to 5:30, 30 min for lunch",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "break label before duration",
+      "line": "9 to 5:30, lunch: 45m",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 45
+        }
+      ]
+    },
+    {
+      "name": "paid break label before duration",
+      "line": "9 to 5:30, paid break: 30 mins",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "article before the break",
+      "line": "9 to 5:30, a 30 min break",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T09:00:00-05:00",
+          "end": "2026-11-18T17:30:00-05:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "bare afternoon end after noon",
+      "line": "12 to 5",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": [
+        {
+          "date": "2026-11-18",
+          "start": "2026-11-18T12:00:00-05:00",
+          "end": "2026-11-18T17:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "dated judge model line",
+      "line": "2026-11-02: Started at 09:00 and finished at 17:30",
+      "today": "2026-11-18",
+      "zone": "-05:00",
+      "expected": null
     }
   ]
 }

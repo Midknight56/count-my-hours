@@ -28,7 +28,7 @@ async function checkedShift(input: CloudLine, zone: string, call: () => Promise<
     if (!shifts?.length) return pickers(shifts ? 'no_times' : 'refused');
     return { kind: 'proposal' as const, shifts, source: response.source, reported: response.sourceReported };
   } catch (error) {
-    const failure = (error as { kind?: string }).kind;
+    const failure = (error as { kind?: string } | null)?.kind;
     return pickers(failure === 'device_missing' ? 'no_model' : 'refused');
   }
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { measure } from './phone-layout.mjs';
+import shiftRules from '../../../shared/fixtures/logic/shift_rules.json' with { type: 'json' };
 
 const hourScreens = [
   'Set up your hours', 'Week', 'Add shift', 'Shift', 'Schedule photo', 'Pay stubs', 'Stub check',
@@ -62,8 +63,10 @@ test('two weeks of typed shifts, a short stub, a payroll note and an exported re
   ] as const;
   for (const [date, day, end] of shiftDays) {
     const screen = await open(page, 'add-shift', 'Add shift');
-    const line = `${date}, 09:00 to ${end}`;
-    await page.evaluate(({ date, end, line }) => {
+    const useDevice = date === '2026-11-02';
+    const line = useDevice ? shiftRules.cases.find(({ name }) => name === 'dated judge model line')!.line
+      : `${date} 09:00 to ${end}`;
+    if (useDevice) await page.evaluate(({ date, end, line }) => {
       const { demo } = (window as Window & { __shell?: { demo: { scripts: unknown[] } } }).__shell!;
       demo.scripts.push({ match: line, steps: [{ text: JSON.stringify({
         shifts: [{ day_ref: date, start: '09:00', end, break_min: 0, quotes: { start: '09:00', end } }],
@@ -71,10 +74,14 @@ test('two weeks of typed shifts, a short stub, a payroll note and an exported re
     }, { date, end, line });
     await screen.getByLabel('Type a line about your shift').fill(line);
     await screen.getByRole('button', { name: 'Read shift' }).click();
+    await expect(screen.getByText(useDevice ? 'On this device' : 'Read by rules', { exact: true })).toBeVisible();
     await screen.getByRole('button', { name: 'Save', exact: true }).click();
     const saved = await checkScreen(page, 'Shift');
     await expect(saved.getByText(day === 'Monday' && end === '17:30' ? '9:00 AM to 5:30 PM' : '9:00 AM to 6:00 PM')).toBeVisible();
   }
+  const ledger = await open(page, 'ledger', 'Ledger');
+  const answerCounts = ledger.locator('[data-feature="f1_shift"] td');
+  await expect(answerCounts).toHaveText(['1', '0', '0', '0']);
   const schedule = await open(page, 'schedule-photo', 'Schedule photo');
   await expect(schedule.getByText('My name as written')).toBeVisible();
   const stubs = await open(page, 'pay-stubs', 'Pay stubs');
@@ -116,6 +123,9 @@ test('judge rules step fills the written date, times and lunch without a model',
   await expect(screen.getByText('Read by rules')).toBeVisible();
   await expect(screen.getByText('On this device')).toHaveCount(0);
   expect(await page.evaluate(() => (window as Window & { __shell?: { demo: { calls: unknown[] } } }).__shell!.demo.calls)).toEqual([]);
+  const ledger = await open(page, 'ledger', 'Ledger');
+  await expect(ledger.getByText('Shift reads by rules use the line on this device and add no model answers to these counts.')).toBeVisible();
+  await expect(ledger.locator('[data-feature="f1_shift"] td')).toHaveText(['0', '0', '0', '0']);
 });
 
 test('judge device step reads a line outside the rules while offline', async ({ page, context }) => {

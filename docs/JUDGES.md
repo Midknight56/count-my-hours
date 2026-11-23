@@ -1,20 +1,55 @@
-# Judge walk
+# Testing Count My Hours
 
-Open the web app or the Android build for this release. Finish workspace setup. For the device read, check that **More → On device model** says **Ready. Works with no signal.** before going offline.
+Count My Hours keeps a record of your shifts and checks it against your pay stub.
 
-## Read with the device model
+## Open it
 
-1. Go offline. On Android, turn on airplane mode. On web, keep the app tab open while you disconnect.
-2. Open **Week → Add a shift**. Enter **Started at 9 am and finished at 5 pm**.
-3. Tap **Read shift**. Look for **On this device**, today's date, a 9:00 AM start and a 5:00 PM end.
+- Web. Open [Count My Hours](https://count-my-hours.web.app) in Chrome. The [judges preview](https://count-my-hours--judges-9obuqwjs.web.app) expires November 29, 2026.
+- Android. Open the supplied `app-release.apk` from **Files**, then **Downloads**. If Android asks, press **Settings** and turn on **Allow from this source**. Open the file again, then press **Install** and **Open**. The release receipt lists the file name.
 
-## Read with rules
+## Before you start
 
-1. Stay offline. Open **Add shift** and enter **Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch**. Use the year 2026 for this check.
-2. Tap **Read shift**. Look for **Read by rules**, November 17, a 9:00 AM start, a 5:30 PM end and an unpaid break of 30 minutes. This read also works on a device without a model.
-3. Open **More → Ledger**. The rules read adds no device or cloud model answer because it makes no model call.
+Start with a new workspace. You can do the shift and stub steps as a guest. Cloud help asks whether you are 18 or older and where you live. Keep sync off and use the practice data below.
 
-## Pick the times after a failed read
+For the model steps, first go to **More**, then **On device model**. Wait until it says the model is ready. If the device has no model, use the time pickers for the first practice shift and **Type** on the stub screen. The other shifts can still be read by rules.
 
-1. With cloud help off, enter **Worked a long shift** in **Add shift** and tap **Read shift**.
-2. Look for **Could not read that line. Pick the times by hand.** Focus moves to **Start**. You can enter the times and save the shift.
+## Test steps on web and Android
+
+1. Take the tour. The first card says **Your hours, kept by you.** Press **Next** twice. The third card says **Works with no signal.**
+2. Set up your hours. Press **Start**. Enter **My job** for the workspace and **15** for the pay rate. Use **USD**, **Every 2 weeks**, November 2, 2026 as the first day of the pay period, and Monday as the first day of the work week. Enter **Alex** and **Payroll** in the two name fields. Press **Start**. You should see **Week**.
+3. Read a shift with the device model. Turn off Wi Fi and mobile data, or turn on airplane mode with Wi Fi off. Look for **Offline**. Press **Add a shift**. Enter the first line below and press **Read shift**. Look for November 2, 9:00 AM, 5:30 PM, and **On this device**. Press **Save**. On web, press **Back** after the saved shift opens. On Android, saving returns you to **Week**.
+4. Read with rules. Stay offline. Open **Add a shift** and enter the second line below. Press **Read shift**. Look for November 3, 9:00 AM, 6:00 PM, and **Read by rules**. Save it, then repeat with the last two practice shifts. The app should ask to send nothing. Open **More**, then **Ledger**. Only the first shift adds to the model answer counts. Rules use the written line directly.
+5. Check a pay stub while offline. On **Week**, press **Check a pay stub**, then **Paste**. Paste the stub below and press **Paste** again. You should see 32 regular hours and **On this device**. Press **Check pay stub**. The verdict should say **Paid 32 h. You logged 35.5 h. $52.50 short.** You should see no request to send.
+6. Go online and turn on cloud help. From the verdict, return to **Week** and open **More**. Turn on **Cloud help** and press **Continue**. If eligible, answer the two questions with your own details and press **Continue**. **Cloud help** should be on. Return to **Week**.
+7. Read a rule page. Open **Rules** and press **Add an official page**. Enter **Example source** and paste the practice page below. Press **Read page**. **What goes up** should show the page. Press **Send**. Under **Rules from your pages**, look for a **Pay stub** card with the quote **list hours on the pay stub** and the source **Example source**. Look for **In the cloud**.
+8. Draft a note to payroll. Return to **Week**, open **Pay stubs**, and choose **Nov 2 to Nov 15**. Press **Write to payroll**, then **Write**. Read **What goes up** and press **Send**. Look for **In the cloud**, the subject **Hours for Nov 2 to Nov 15**, and a note that asks about the $52.50 gap. Leave the note as a draft.
+
+## Check a written break
+
+Stay offline in **Add a shift**. Enter **Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch** and press **Read shift**. In 2026, the fields show November 17, 9:00 AM, 5:30 PM and a 30 minute unpaid break. Look for **Read by rules**. This is a separate check. Leave the draft unsaved to keep the practice total.
+
+## Practice shifts
+
+```text
+2026-11-02: Started at 09:00 and finished at 17:30
+2026-11-03 09:00 to 18:00
+2026-11-09 09:00 to 18:00
+2026-11-10 09:00 to 18:00
+```
+
+## Practice pay stub
+
+```text
+Start 2026-11-02
+End 2026-11-15
+Regular 32.00
+Overtime 0.00
+Rate $15.00
+Gross pay $480.00
+```
+
+## Practice rule page
+
+```text
+This example says to list hours on the pay stub. Check the hours before paying.
+```

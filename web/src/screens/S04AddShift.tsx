@@ -30,7 +30,7 @@ export function AddShift() {
   const [drafts, setDrafts] = useState([blank()]);
   const [typed, setTyped] = useState(false);
   const [source, setSource] = useState<ChipSource>(null);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'read' | 'save' | null>(null);
   const [message, setMessage] = useState('');
   const form = useRef<HTMLFormElement>(null);
 
@@ -49,10 +49,10 @@ export function AddShift() {
 
   async function read() {
     const input = line.trim();
-    if (!input || busy) return;
+    if (!input || pending) return;
     const owner = app.store;
     const today = todayIso();
-    setBusy(true);
+    setPending('read');
     setMessage('');
     setSource(null);
     try {
@@ -73,16 +73,16 @@ export function AddShift() {
     } catch {
       if (owner === app.store) couldNotRead();
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
   async function save() {
-    if (busy) return;
+    if (pending) return;
     const timeZone = zone();
     const proposed = drafts.map((d) => shiftFromFields(d.date, d.start, d.end, Number(d.pause), timeZone));
     if (proposed.some((shift) => shift === null)) { setMessage('s04.bad_shift'); return; }
-    setBusy(true);
+    setPending('save');
     try {
       const source = typed ? 'typed' : 'picker';
       const rows = await guarded(() => hoursRepo().addShifts(proposed.map((shift) => ({
@@ -93,7 +93,7 @@ export function AddShift() {
         go('shift/' + rows[0].id);
       }
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -101,16 +101,16 @@ export function AddShift() {
     <div class="stack">
       <HoursInput id="shift-line" label={t('s04.line')} value={line} set={setLine} placeholder={t('s04.example')} />
       <div class="row-btns">
-        <Button onClick={() => void read()} disabled={busy || !line.trim()}>{t('s04.read')}</Button>
-        {typed && <Button disabled={busy} onClick={() => manual()}>{t('s04.manual')}</Button>}
+        <Button onClick={() => void read()} disabled={pending !== null || !line.trim()}>{t('s04.read')}</Button>
+        {typed && <Button disabled={pending !== null} onClick={() => manual()}>{t('s04.manual')}</Button>}
       </div>
     </div>
-    {(busy || message) && <p role="status">{t(busy ? 'common.reading' : message)}</p>}
+    {(pending === 'read' || message) && <p role="status">{t(pending === 'read' ? 'common.reading' : message)}</p>}
     <SourceChip source={source} />
     <form ref={form} class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04"
         onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}
-      <Button kind="main" type="submit" disabled={busy}>{t('s04.save')}</Button>
+      <Button kind="main" type="submit" disabled={pending !== null}>{t('s04.save')}</Button>
     </form>
   </HoursScreen>;
 }

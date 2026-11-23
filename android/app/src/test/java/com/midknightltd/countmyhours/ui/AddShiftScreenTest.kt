@@ -8,6 +8,8 @@ import com.midknightltd.countmyhours.debug.FakeDeviceControl
 import com.midknightltd.countmyhours.logic.TestShared
 import com.midknightltd.countmyhours.logic.formatDay
 import com.midknightltd.countmyhours.logic.formatTime
+import com.midknightltd.countmyhours.logic.rows
+import com.midknightltd.countmyhours.logic.str
 import com.midknightltd.hybridkit.core.Mode
 import com.midknightltd.hybridkit.fake.FakeAnswer
 import com.midknightltd.hybridkit.fake.FakeWorld
@@ -71,25 +73,32 @@ class AddShiftScreenTest {
         rule.onNodeWithText(formatTime("T17:30")).assertExists()
         rule.onNodeWithContentDescription(S("s04.break")).assertTextContains("30")
         assertTrue(world.engine.calls.isEmpty())
+        val counts = runBlocking { world.core.ledger.counts(listOf(SHIFT_READER)).single() }
+        assertEquals(0, counts.onDevice)
+        assertEquals(0, counts.inCloud)
     }
 
     @Test fun judgeLineReadsOnDeviceOffline() {
-        val world = open(answer = FakeAnswer(SHIFT_READER, match = modelLine, text = """
-            {"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":0,
-            "quotes":{"start":"9 am","end":"5 pm"}}]}
+        val line = TestShared.fixture("logic/shift_rules.json").rows("cases")
+            .single { it.str("name") == "dated judge model line" }.str("line")
+        val world = open(answer = FakeAnswer(SHIFT_READER, match = line, text = """
+            {"shifts":[{"day_ref":"2026-11-02","start":"09:00","end":"17:30","break_min":0,
+            "quotes":{"start":"09:00","end":"17:30"}}]}
         """.trimIndent()))
-        read(modelLine)
+        read(line)
         rule.onNodeWithText(S("chip.device")).assertExists()
         rule.onNodeWithText("Read by rules").assertDoesNotExist()
+        rule.onNodeWithText(formatDay("2026-11-02")).assertExists()
         assertEquals(Mode.ONLY_ON_DEVICE, world.engine.calls.single().spec.mode)
     }
 
-    @Test fun rulesEventsAreKeptInStrictAndRelease() {
-        for (strict in listOf(true, false)) {
-            val telemetry = DebugWorld(scope, strictEvents = strict).core.telemetry
-            val params = mapOf("source" to "rules", "rows" to 1, "result" to "success")
-            assertTrue(telemetry.log("shift_read", params))
-            assertEquals(params, telemetry.events.value.single().params)
-        }
+    @Test fun rulesEventIsKeptInStrictMode() = checkRulesEvent(strict = true)
+    @Test fun rulesEventIsKeptInReleaseMode() = checkRulesEvent(strict = false)
+
+    private fun checkRulesEvent(strict: Boolean) {
+        val telemetry = DebugWorld(scope, strictEvents = strict).core.telemetry
+        val params = mapOf("source" to "rules", "rows" to 1, "result" to "success")
+        assertTrue(telemetry.log("shift_read", params))
+        assertEquals(params, telemetry.events.value.single().params)
     }
 }
