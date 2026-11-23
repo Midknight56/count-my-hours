@@ -1,5 +1,5 @@
 {
-  "kit_commit": "688cdeaadc78c6a30bb073604ab3571722086e14",
+  "kit_commit": "9eedc75d9b53fb6ff7ac100cc5b6e11d87658220",
   "name": "Count My Hours",
   "short": "Hours",
   "slug": "count-my-hours",
@@ -7,7 +7,5 @@
   "class": "CountMyHours",
   "project": "count-my-hours",
   "ios": false,
-  "resolved": {
-    "PRIVACY.md": "688cdeaadc78c6a30bb073604ab3571722086e14"
-  }
+  "resolved": {}
 }
