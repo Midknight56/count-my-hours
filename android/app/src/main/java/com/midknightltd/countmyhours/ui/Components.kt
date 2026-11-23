@@ -270,10 +270,16 @@ fun SourceChip(
     modifier: Modifier = Modifier
 ) {
     when (side) {
-        "device" -> ChipView(text = S("chip.device"), kind = ChipKind.Device, modifier = modifier)
-        "cloud" -> ChipView(text = S("chip.cloud"), kind = ChipKind.Cloud, modifier = modifier)
+        "device" -> ChipView(text = sourceChipLabel(side)!!, kind = ChipKind.Device, modifier = modifier)
+        "cloud" -> ChipView(text = sourceChipLabel(side)!!, kind = ChipKind.Cloud, modifier = modifier)
         else -> Unit
     }
+}
+
+internal fun sourceChipLabel(side: String?): String? = when (side) {
+    "device" -> S("chip.device")
+    "cloud" -> S("chip.cloud")
+    else -> null
 }
 
 @Composable

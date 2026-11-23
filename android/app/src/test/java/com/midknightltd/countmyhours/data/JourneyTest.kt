@@ -125,4 +125,59 @@ class JourneyTest {
         assertEquals(fixture.rows("expected").single().str("quote"), core.ruleCards().single().str("quote"))
         assertEquals(1, world.engine.calls.size)
     }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun aDeviceReadSourceAndItsChipSurviveCoreRestart() = runTest {
+        val fixture = TestShared.fixture("ai/f4_good.json")
+        val text = fixture.str("text")
+        val world = DebugWorld(backgroundScope, online = false,
+            answers = listOf(FakeAnswer(RULE_READER, match = text, obj = fixture.obj("answer"))))
+        val core = world.core
+        core.start()
+        Seed.workspace(core)
+        core.answerEligibility(true, "US")
+        core.setCloudHelp(true)
+
+        val reading = async { core.queueRulePage(text, "Example source") }
+        runCurrent()
+        assertNotNull(core.sheetFlow.value).answer.complete(Decision.SEND)
+        assertNotNull(reading.await())
+        world.setOnline(true)
+        core.onSignal()
+        val card = core.ruleCards().single()
+        val key = "cards/${card.str("id")}"
+        assertTrue(core.savePrivate { it.copy(ruleCardSources = it.ruleCardSources + (key to "device")) })
+
+        val restarted = Core(world.env)
+        assertEquals("device", restarted.privateData.value.ruleCardSources[key])
+        assertEquals("On this device", com.midknightltd.countmyhours.ui.sourceChipLabel(
+            restarted.privateData.value.ruleCardSources[key]))
+        assertFalse(StoreJson.encodeToString(Workspace.serializer(), restarted.workspace.value).contains("ruleCardSources"))
+        assertFalse(restarted.cloudRecord("uid-test", key)?.toString()?.contains("device") == true)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun deleteMyDataRemovesSavedRuleCardSources() = runTest {
+        val fixture = TestShared.fixture("ai/f4_good.json")
+        val text = fixture.str("text")
+        val world = DebugWorld(backgroundScope, online = false,
+            answers = listOf(FakeAnswer(RULE_READER, match = text, obj = fixture.obj("answer"))))
+        val core = world.core
+        core.start()
+        Seed.workspace(core)
+        core.answerEligibility(true, "US")
+        core.setCloudHelp(true)
+
+        val reading = async { core.queueRulePage(text, "Example source") }
+        runCurrent()
+        assertNotNull(core.sheetFlow.value).answer.complete(Decision.SEND)
+        assertNotNull(reading.await())
+        world.setOnline(true)
+        core.onSignal()
+        assertTrue(core.privateData.value.ruleCardSources.isNotEmpty())
+
+        assertTrue(core.deleteMyData(cloud = false))
+        assertTrue(core.privateData.value.ruleCardSources.isEmpty())
+        assertTrue(world.env.store.loadPrivate().ruleCardSources.isEmpty())
+    }
 }

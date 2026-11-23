@@ -34,7 +34,7 @@ internal suspend fun Core.parkOwner(uid: String): Boolean {
     val private = privateData.value
     val jobs = env.jobStore.all()
     if (current.record == null && current.domainRecords.isEmpty() && current.unsynced.isEmpty() &&
-        private.consent == null && jobs.isEmpty()) return true
+        private.consent == null && private.ruleCardSources.isEmpty() && jobs.isEmpty()) return true
     return try {
         env.store.putFile("$base/workspace.json", StoreJson.encodeToString(Workspace.serializer(), current).toByteArray())
         env.store.putFile("$base/private.json", StoreJson.encodeToString(PrivateData.serializer(), private.copy(prefs = null)).toByteArray())

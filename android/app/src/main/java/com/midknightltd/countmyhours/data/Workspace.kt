@@ -57,7 +57,6 @@ data class Workspace(
     val domainRecords: Map<String, JsonObject> = emptyMap(),
     /** The cloud body each pending app edit was based on. A null body means a new record. */
     val domainBases: Map<String, JsonObject?> = emptyMap(),
-    val ruleCardSources: Map<String, String> = emptyMap(),
 )
 
 val StoreJson = Json {
@@ -264,4 +263,6 @@ data class PrivateData(
     val prefs: Prefs? = null,
     val consent: Consent? = null,
     val payloads: List<PayloadLogRec> = emptyList(),
+    /** Rule card inference sources stay on this device and never enter a synced record. */
+    val ruleCardSources: Map<String, String> = emptyMap(),
 )
