@@ -9,7 +9,16 @@ import { useBarHeight, useLoose } from '../ui/fit';
 import appInfo from '@shared/tables/app.json';
 import { Tour } from '../screens/S01Tour';
 import { Setup } from '../screens/S02Setup';
-import { Home } from '../screens/S03Home';
+import { Week } from '../screens/S03Week';
+import { AddShift } from '../screens/S04AddShift';
+import { Shift } from '../screens/S05Shift';
+import { SchedulePhoto } from '../screens/S06SchedulePhoto';
+import { PayStubs } from '../screens/S07PayStubs';
+import { StubCheck } from '../screens/S08StubCheck';
+import { Verdict } from '../screens/S09Verdict';
+import { PayrollNote } from '../screens/S10PayrollNote';
+import { RecordScreen } from '../screens/S11Record';
+import { Rules } from '../screens/S12Rules';
 import { More } from '../screens/S19More';
 import { ModelScreen } from '../screens/S20Model';
 import { WhatGoesUp, UpLog } from '../screens/S21Up';
@@ -78,14 +87,23 @@ function Screen({ r }: { r: Route }) {
   switch (r.name) {
     case 'tour': return <Tour />;
     case 'setup': return <Setup />;
-    case 'home': return <Home />;
+    case 'home': return <Week />;
+    case 'add-shift': return <AddShift />;
+    case 'shift': return <Shift key={r.id} id={r.id} edit={r.q.get('edit') === '1'} />;
+    case 'schedule-photo': return <SchedulePhoto />;
+    case 'pay-stubs': return <PayStubs />;
+    case 'stub-check': return <StubCheck />;
+    case 'verdict': return <Verdict id={r.id} />;
+    case 'payroll-note': return <PayrollNote key={r.id} id={r.id} />;
+    case 'record': return <RecordScreen />;
+    case 'rules': return <Rules />;
     case 'more': return <More sheet={r.q.get('sheet')} />;
     case 'model': return <ModelScreen />;
     case 'up': return <UpLog />;
     case 'ledger': return <Ledger />;
     case 'about': return <About />;
     case 'conflicts': return <Conflicts />;
-    default: return <Home />;
+    default: return <Week />;
   }
 }
 
@@ -105,7 +123,7 @@ export function App() {
         <ModelBar />
         {s.storageError && <div class="dlbar err" role="alert">{t('common.storage_full')}</div>}
         <main class={full ? "content full-content" : "content"}>
-          <Screen r={r} />
+          <Screen key={s.snap.workspace?.id} r={r} />
         </main>
       </div>
       {s.ask && <WhatGoesUp req={s.ask} />}

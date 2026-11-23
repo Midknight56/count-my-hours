@@ -30,8 +30,9 @@ export function useRoute(): Route {
 }
 
 /** The tab root a route belongs to. */
+const weekRoutes = new Set(['home', 'add-shift', 'shift', 'schedule-photo', 'pay-stubs', 'stub-check', 'verdict', 'payroll-note', 'record', 'rules']);
 export function tabOf(name: string): 'home' | 'more' {
-  return name === 'home' ? 'home' : 'more';
+  return weekRoutes.has(name) ? 'home' : 'more';
 }
 
 export function routeFor(o: { hasWorkspace: boolean; tourDone: boolean; route: string }): string | null {
