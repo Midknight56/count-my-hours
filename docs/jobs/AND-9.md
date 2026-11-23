@@ -112,3 +112,12 @@ node tools/gates/model_gate.mjs
 - You may edit `ui/*`, `MainActivity.kt` and the shell's `Nav`/route wiring to add the screens. Keep every shell test
   green; never weaken one. If a shell UI test assumes the shell's own setup or home screen, leave it failing and name
   it in your final message (a kit fix is coming), do not edit it.
+
+## Answers after the first stop (22 Nov, from the lane)
+
+- `shared/tables/theme.json` now holds "Punch card" as the default (main 52cc0a6); the generated palette reads it.
+  Do not edit it. The bright coral #FF6F59 is for the drawn gap hole later (job 13); `accent` is #D85E4B.
+- Fill the kit before any build or test: `HYBRID_KIT=C:/Users/adria/projects/hybrid-kit-vendor node tools/fill-kit.mjs`
+  from the worktree root. No temp validation copy is needed.
+- `shared/rules/us-federal.json` now has a third source, "When is overtime pay due? (state laws)". Setup shows it
+  under the preset's source line, as the web does after its next change.
