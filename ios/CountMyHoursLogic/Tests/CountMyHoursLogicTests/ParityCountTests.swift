@@ -77,8 +77,8 @@ struct ParityCountTests {
         replays[Fixtures.payPath] = payReplays
 
         let replayPaths = Set(replays.keys)
-        // Shell fixtures: the app target replays them (BytesFixtureTests, WorkspaceFieldsTests), not this package.
-        let shellFixtures: Set = ["logic/bytes_text.json", "workspace-fields.ts", "workspace_fields.sample.json"]
+        // Shell fixtures: the app target replays them (BytesFixtureTests, WorkspaceFieldsTests, PersonalScanTests), not this package.
+        let shellFixtures: Set = ["logic/bytes_text.json", "logic/personal_scan.json", "workspace-fields.ts", "workspace_fields.sample.json"]
         let unreplayed = fixturePaths.subtracting(replayPaths).subtracting(shellFixtures).sorted()
         let missing = replayPaths.subtracting(fixturePaths).sorted()
         #expect(unreplayed.isEmpty, "No replay for: \(unreplayed)")
