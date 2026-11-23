@@ -200,7 +200,8 @@ const screenKeys = {
   `,
 };
 // Keys with no screen prefix: the shells read these by name.
-const shellKeys = ['workspace_name_hint', 'range', ...features.map((name) => `up.feature_${name}`)];
+const tourKeys = [1, 2, 3].flatMap((card) => [`app.tour.${card}.title`, `app.tour.${card}.line`]);
+const shellKeys = ['workspace_name_hint', 'range', ...features.map((name) => `up.feature_${name}`), ...tourKeys];
 const prohibitedCopy = /[a-z] - [a-z]|\u2014|â€”/i;
 
 it('lists every domain string and forbids dash separators in domain copy', () => {
