@@ -17,8 +17,14 @@
     "docs"
   ],
   "receipts": "docs/receipts",
-  "publicTextSkip": ["docs/receipts/", "docs/sources/", "docs/jobs/"],
-  "internalNamesIgnore": ["docs/jobs/"],
+  "publicTextSkip": [
+    "docs/receipts/",
+    "docs/sources/",
+    "docs/jobs/"
+  ],
+  "internalNamesIgnore": [
+    "docs/jobs/"
+  ],
   "releaseScan": [
     "web/dist"
   ],
@@ -32,6 +38,8 @@
       "VITE_RECAPTCHA_ENTERPRISE_SITE_KEY"
     ],
     "testMode": "e2e",
-    "markers": []
+    "markers": [
+      "Test model response."
+    ]
   }
 }

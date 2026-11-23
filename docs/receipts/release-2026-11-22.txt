@@ -1,0 +1,14 @@
+Count My Hours: release builds and deploys (job 14)
+Date: 22 Nov 2026, 11:29 PM local
+Source: count-my-hours main fdcd713, kit 9eedc75
+Web: release build from the Firebase web settings (no debug token, no test model)
+  prod_guard: 1. no keys: build stops; 2. stand-in keys: exit 0, no test model; 3. control: the e2e build holds
+  "Test model response." (assets/demoBackend-*.js)
+  Judges preview: https://count-my-hours--judges-9obuqwjs.web.app (expires 2026-11-29), HTTP 200
+  Live: https://count-my-hours.web.app, HTTP 200
+  Both serve entry assets/index-DQTYqjCS.js, the same file as the local build
+Android: app-release.apk, releaseCheck PASS
+  apksigner: SHA-1 4f819f198a18b2ec3d9453e21b0a39a07a810378, SHA-256 d9fd3754...743756e
+  Both match the release fingerprints registered on the Firebase Android app com.midknightltd.countmyhours
+release_gate: PASS (web 16 built files, android 585 archive entries, ios 42 files; 18 registered tokens checked)
+billing_gate: PASS (no billing linked)
