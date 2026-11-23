@@ -1,0 +1,29 @@
+.hours-screen {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hours-screen .input,
+.hours-screen .field,
+.hours-screen .card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hours-screen .table {
+  table-layout: fixed;
+}
+
+.hours-screen .row-btns > .btn {
+  white-space: normal;
+}
+
+.hours-screen .hours-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+

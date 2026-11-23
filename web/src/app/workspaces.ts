@@ -3,7 +3,7 @@ import { activateOwner, app, copyStore, duringOwnerChange, openOwner, rememberAr
 import { createRepo, workspacePath, type Workspace } from '../data/repo';
 import { act } from './act';
 import { canonical, sha256Hex } from '../data/journal';
-import { isWorkspaceRecord } from '../data/schemas';
+import { cloudBody, isWorkspaceRecord, syncPath, validCloudRecord, type DomainRecord } from '../data/schemas';
 
 const FORMAT = 'count-my-hours-copy/1';
 export const COPY_MAX_BYTES = 1024 * 1024;
@@ -13,14 +13,23 @@ interface CopyFile {
   app: string;
   made_on: string;
   workspace: Workspace | null;
+  records?: Array<{ path: string; value: DomainRecord }>;
   sha256: string;
 }
 
 export async function buildCopy(): Promise<CopyFile> {
-  await app.repo.load();
+  const { repo, store } = app;
+  await repo.load();
+  const saved = repo.snap().workspace;
+  const root = saved && workspacePath(saved.id);
+  const rows = root ? await store.all<DomainRecord>('records') : [];
+  const records = rows.filter(({ key }) => key.startsWith(root + '/') && syncPath(key)?.domain)
+    .map(({ key, value }) => ({ path: key, value: cloudBody(key, value)! }));
   const contents = {
     format: FORMAT, app: appInfo.app_id,
-    made_on: new Date().toISOString(), workspace: app.repo.snap().workspace,
+    made_on: new Date().toISOString(),
+    workspace: root ? cloudBody(root, saved) as Workspace : null,
+    ...(records.length ? { records } : {}),
   } as const;
   return { ...contents, sha256: await sha256Hex(canonical(contents)) };
 }
@@ -32,10 +41,21 @@ async function archiveKeys() {
 function isCopy(value: unknown): value is CopyFile {
   if (!value || typeof value !== 'object') return false;
   const copy = value as CopyFile;
-  return Object.keys(copy).length === 5 && copy.format === FORMAT && copy.app === appInfo.app_id
-    && typeof copy.sha256 === 'string'
-    && typeof copy.made_on === 'string' && Number.isFinite(Date.parse(copy.made_on))
-    && (copy.workspace === null || isWorkspaceRecord(copy.workspace));
+  if (Object.keys(copy).length !== ('records' in copy ? 6 : 5) || copy.format !== FORMAT ||
+    copy.app !== appInfo.app_id || typeof copy.sha256 !== 'string' ||
+    typeof copy.made_on !== 'string' || !Number.isFinite(Date.parse(copy.made_on)) ||
+    (copy.workspace !== null && (!isWorkspaceRecord(copy.workspace) ||
+      !validCloudRecord(workspacePath(copy.workspace.id), copy.workspace)))) return false;
+  if (!('records' in copy)) return true;
+  if (!copy.workspace || !Array.isArray(copy.records)) return false;
+  const root = workspacePath(copy.workspace.id) + '/';
+  const paths = new Set<string>();
+  for (const row of copy.records) {
+    if (!row || typeof row.path !== 'string' || !row.path.startsWith(root) || !syncPath(row.path)?.domain ||
+      !row.value || !validCloudRecord(row.path, row.value) || paths.has(row.path)) return false;
+    paths.add(row.path);
+  }
+  return copy.records.every(({ path }) => path.split('/').length === 4 || paths.has(path.split('/').slice(0, 4).join('/')));
 }
 
 type RestoreResult = { ok: true; key: string; copy: CopyFile } | { ok: false; why: 'bad' | 'too_big' };
@@ -54,8 +74,11 @@ export async function restoreFromFile(file: Blob): Promise<RestoreResult> {
       const key = 'copies/' + crypto.randomUUID();
       const store = await openOwner(key);
       try {
-        if (copy.workspace) await store.put('records', workspacePath(copy.workspace.id), copy.workspace);
-        await store.put('meta', 'kept_on', copy.made_on);
+        await store.tx(['records', 'meta'], (tx) => {
+          if (copy.workspace) tx.put('records', workspacePath(copy.workspace.id), copy.workspace);
+          for (const { path, value } of copy.records ?? []) tx.put('records', path, value);
+          tx.put('meta', 'kept_on', copy.made_on);
+        });
         await rememberArchive(key);
       } finally {
         store.close();

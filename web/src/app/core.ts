@@ -2,18 +2,18 @@
 // the screens read through useApp().
 import { useEffect, useState } from 'preact/hooks';
 import { createSignalWatcher, createManualSignal, createTelemetry, createIdbStore, createMemoryStore, type GateState, type PayloadDescription, type PreviewDecision, type Job, type KeyValueStore, type SignalWatcher, type RemoteSource, type AiBackend, type Kit } from '@kit';
-import { guardCounts, eventLog, eventTable } from './telemetry';
+import { guardCounts, eventLog, kitEventTable } from './telemetry';
 import { createIdbOwnerStore, createMemoryOwnerStore, deleteOwnerDb, TABLES, type OwnerStore } from '../data/ownerStore';
 import { createRepo, workspacePath, type Repo, type Snapshot } from '../data/repo';
 import { replay, waitingCount, changes, type Change } from '../data/journal';
 import { createMemoryRemote, type TreeRemote } from '../data/syncRemote';
 import { createHybrid, type Hybrid } from '../ai/hybrid';
-import { features } from '../ai/features';
 import { traceBackend, traceRouter } from '../ai/trace';
 // Types only: the demo model loads through a dynamic import in start(), so a production build leaves it out.
 import type { DemoBackend, DeviceState } from '../ai/demoBackend';
 import { defaultConsent, cloudClosed, type Consent, type Closed } from '../ai/consent';
 import { jobHandlers, mirrorJob } from '../ai/jobs';
+import { readRuleJob } from '../screens/S12Rules';
 import { t } from './copy';
 import { logJobChanges, logReject } from './events';
 
@@ -60,7 +60,7 @@ export const app = {
   // Debug builds assert on a refused event or a count outside 0 to 999 (T32); release builds drop or cap it quietly.
   // Events go only to the local log in memory until Analytics is on (7d, PRIVACY.md).
   telemetry: guardCounts(createTelemetry({
-    events: eventTable, featureIds: () => features.map((feature) => feature.id),
+    events: kitEventTable,
     sink: localEvents.sink, strict: import.meta.env.DEV,
   }), import.meta.env.DEV),
   events: localEvents.list,
@@ -438,7 +438,7 @@ export async function start(): Promise<void> {
     backend: signedInFirst(backend!), source, kv: kvOf(app), owner: () => app.store, signal: app.signal, deviceId: app.state.prefs.device_id,
     ask: (d) => askUp(d), isCloudOn: () => !switching && !deleting && cloudOpen() && app.state.online,
     hasStandingYes: (feature) => app.state.consent.text_features.includes(feature),
-    handlers: jobHandlers(), onFinished: mirrorJob, onRecord: logReject,
+    handlers: { ...jobHandlers(), f4_rules: readRuleJob }, onFinished: mirrorJob, onRecord: logReject,
     refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined, ...(languageModel !== undefined || fake ? { languageModel } : {}),
   });
   await app.hybrid.preview.load();
@@ -460,12 +460,17 @@ export async function start(): Promise<void> {
   void fetchConfig();
   // Direct test links open shell screens with a saved workspace for the layout checks.
   const shellRoute = /^#\/(home|more|model|up|ledger|about|conflicts)(\?|$)/.test(location.hash);
-  if (TEST_BUILD && fake && (params.get('seed') === 'workspace' || shellRoute) && !app.repo.snap().workspace) {
+  const seed = params.get('seed');
+  if (TEST_BUILD && fake && (seed === 'workspace' || seed === 'hours' || shellRoute) && !app.repo.snap().workspace) {
     const stamp = nowIso();
     const workspace = { ...workspaceSample, id: crypto.randomUUID(), schema_version: 1, name: t('test.workspace'), revision: 1, created_at: stamp, updated_at: stamp };
     await app.store.put('records', workspacePath(workspace.id), workspace);
     await app.repo.load();
     await savePrefs({ tour_done: true });
+  }
+  if (TEST_BUILD && fake && seed === 'hours' && app.repo.snap().workspace?.name === t('test.workspace') &&
+    !await app.store.get('meta', 'hours-fixture')) {
+    await (await import('./testing/hours')).sampleHours(app.repo, app.store);
   }
   if (TEST_BUILD && fake && params.get('consent') === 'yes') await saveConsent({ cloud_help_on: true, adult: 'yes', current_country: 'CA' });
   if (!deletion && app.state.consent.sync_on && app.state.snap.workspace && !fake) void kickSync();

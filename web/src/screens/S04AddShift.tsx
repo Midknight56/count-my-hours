@@ -1,0 +1,110 @@
+import { useState } from 'preact/hooks';
+import type { Shift as ShiftRow } from '@shared/logic/record';
+import { todayIso } from '../app/format';
+import { app, guarded, useApp } from '../app/core';
+import { HoursInput, HoursScreen, hoursRepo } from '../app/hoursView';
+import { go } from '../app/route';
+import type { HoursWorkspace } from '../data/hours';
+import { Button, Field, SourceChip, t, type ChipSource } from '../ui/parts';
+import { offerShiftCloud, readShift, shiftFromFields, zone } from '../logic/addShift';
+
+function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_break_min'>) {
+  return { date: shift.date, start: shift.start.slice(11, 16), end: shift.end.slice(11, 16), pause: String(shift.unpaid_break_min) };
+}
+
+export type ShiftDraft = ReturnType<typeof fromShift>;
+const blank = (): ShiftDraft => ({ date: todayIso(), start: '', end: '', pause: '0' });
+
+export function ShiftFields({ value, onChange, prefix, screen }: {
+  value: ShiftDraft; onChange: (next: ShiftDraft) => void; prefix: string; screen: 's04' | 's05' | 's06';
+}) {
+  const fields = [['date', 'date', 'date'], ['start', 'start', 'time'], ['end', 'end', 'time'], ['pause', 'break', 'number']] as const;
+  return <div class="stack">{fields.map(([key, label, type]) =>
+    <HoursInput key={key} id={prefix + '-' + key} label={t((screen === 's06' ? 's04' : screen) + '.' + label)}
+      value={value[key]} set={(text) => onChange({ ...value, [key]: text })} type={type} min={type === 'number' ? 0 : undefined} required />
+  )}</div>;
+}
+
+export function AddShift() {
+  const state = useApp();
+  const [line, setLine] = useState('');
+  const [drafts, setDrafts] = useState([blank()]);
+  const [typed, setTyped] = useState(false);
+  const [source, setSource] = useState<ChipSource>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const canRead = state.gate.kind === 'available' || (state.online && app.hybrid.config.cloudEnabled());
+
+  function manual(word = '') {
+    setDrafts([blank()]);
+    setTyped(false);
+    setSource(null);
+    setMessage(word);
+  }
+
+  async function read() {
+    const input = line.trim();
+    if (!input || busy) return;
+    const owner = app.store;
+    const today = todayIso();
+    setBusy(true);
+    setMessage('');
+    try {
+      let result = await readShift(input, today, zone());
+      if (result.kind === 'pickers' && result.reason === 'no_model' && owner === app.store) {
+        const workspace = app.repo.snap().workspace as HoursWorkspace | null;
+        result = await offerShiftCloud(input, today, workspace ?? {});
+      }
+      if (owner !== app.store) return;
+      app.telemetry.log('shift_read', { source: result.source, rows: Math.min(999, result.shifts.length),
+        result: result.kind === 'proposal' ? 'success' : 'blocked' });
+      if (result.kind === 'pickers') manual('s04.' + result.reason);
+      else {
+        setDrafts(result.shifts.map(fromShift));
+        setTyped(true);
+        setSource(result.reported ? result.source : 'unknown');
+      }
+    } catch {
+      if (owner === app.store) manual('s04.refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (busy) return;
+    const timeZone = zone();
+    const proposed = drafts.map((d) => shiftFromFields(d.date, d.start, d.end, Number(d.pause), timeZone));
+    if (proposed.some((shift) => shift === null)) { setMessage('s04.bad_shift'); return; }
+    setBusy(true);
+    try {
+      const source = typed ? 'typed' : 'picker';
+      const rows = await guarded(() => hoursRepo().addShifts(proposed.map((shift) => ({
+        ...shift!, note: '', source, planned: false, struck: false,
+      }))));
+      if (rows?.length) {
+        for (const _ of rows) app.telemetry.log('shift_save', { source });
+        go('shift/' + rows[0].id);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <HoursScreen id="S4" title={t('s04.title')} back="home">
+    {canRead && <div class="stack">
+      <HoursInput id="shift-line" label={t('s04.line')} value={line} set={setLine} placeholder={t('s04.example')} />
+      <div class="row-btns">
+        <Button onClick={() => void read()} disabled={busy || !line.trim()}>{t('s04.read')}</Button>
+        {typed && <Button disabled={busy} onClick={() => manual()}>{t('s04.manual')}</Button>}
+      </div>
+    </div>}
+    {message && <p role="status">{t(message)}</p>}
+    <SourceChip source={source} />
+    <form class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04"
+        onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}
+      <Button kind="main" type="submit" disabled={busy}>{t('s04.save')}</Button>
+    </form>
+  </HoursScreen>;
+}

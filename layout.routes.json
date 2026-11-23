@@ -9,6 +9,11 @@
   "a11yReportOnly": [],
   "routes": [
     {
+      "name": "Hours setup",
+      "path": "/?fake=1#/setup",
+      "waitFor": "[data-screen=S2]"
+    },
+    {
       "name": "S1 tour step 1",
       "path": "/?fake=1#/tour"
     },
@@ -60,6 +65,59 @@
     {
       "name": "Conflicts",
       "path": "/?fake=1#/conflicts"
+    },
+    {
+      "name": "Add shift",
+      "path": "/?fake=1&seed=workspace&device=available#/add-shift",
+      "waitFor": "[data-screen=S4]"
+    },
+    {
+      "name": "Shift",
+      "path": "/?fake=1&seed=hours&device=available#/shift",
+      "waitFor": "[data-screen=S5]"
+    },
+    {
+      "name": "Schedule photo",
+      "path": "/?fake=1&seed=workspace&device=available#/schedule-photo",
+      "waitFor": "[data-screen=S6]"
+    },
+    {
+      "name": "Pay stubs",
+      "path": "/?fake=1&seed=hours&device=available#/pay-stubs",
+      "waitFor": "[data-screen=S7]"
+    },
+    {
+      "name": "Stub check",
+      "path": "/?fake=1&seed=workspace&device=available#/stub-check",
+      "waitFor": "[data-screen=S8]"
+    },
+    {
+      "name": "Verdict",
+      "path": "/?fake=1&seed=hours&device=available#/verdict",
+      "waitFor": "[data-screen=S9]"
+    },
+    {
+      "name": "Note to payroll",
+      "path": "/?fake=1&seed=hours&device=available&cloud=0#/payroll-note",
+      "waitFor": "[data-screen=S10]",
+      "steps": [
+        {
+          "click": "main button:has-text(\"Write\")"
+        },
+        {
+          "waitFor": "#payroll-subject"
+        }
+      ]
+    },
+    {
+      "name": "Record",
+      "path": "/?fake=1&seed=hours&device=available#/record",
+      "waitFor": "[data-screen=S11]"
+    },
+    {
+      "name": "Rules",
+      "path": "/?fake=1&seed=workspace&device=available#/rules",
+      "waitFor": "[data-screen=S12]"
     }
   ],
   "ignore": []

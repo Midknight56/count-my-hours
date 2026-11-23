@@ -5,8 +5,22 @@ import { capCount } from '@kit';
 import shellEvents from '@shared/tables/events.json';
 import appEvents from '@shared/tables/events.domain.json';
 import { joinTables } from '@shared/logic/domainTables';
+import { features, modelTest } from '../ai/features';
 
-export const eventTable: EventsTable = joinTables(shellEvents as EventsTable, appEvents as EventsTable, 'event name');
+export const eventTable = joinTables<Record<string, 'int' | 'feature' | string[]>>(
+  shellEvents as Record<string, Record<string, 'int' | 'feature' | string[]>>,
+  appEvents as Record<string, Record<string, 'int' | 'feature' | string[]>>, 'event name',
+);
+export const kitEventTable: EventsTable = Object.fromEntries(Object.entries(eventTable).map(([name, rules]) => {
+  const parameters = { ...rules };
+  if (rules.feature === 'feature') {
+    Object.defineProperty(parameters, 'feature', {
+      enumerable: true,
+      get: () => [modelTest.id, ...features.map((feature) => feature.id)],
+    });
+  }
+  return [name, parameters as EventsTable[string]];
+}));
 
 /** A count outside 0 to 999, or a fraction, could carry a time, an amount or an id: refused in debug builds and
  *  tests, capped to 0..999 in a release. */

@@ -1,0 +1,58 @@
+import { builtinNote, checkNote, cloudBody, fillNote, type GapKind, type Note, type SlotValues } from '@shared/logic/slots';
+import type { OwnerStore } from '../data/ownerStore';
+import { app, cloudOpen } from '../app/core';
+import { prompts } from '../ai/features';
+
+export async function writeNote(kind: GapKind, onSource?: (source: 'device' | 'cloud' | 'unknown' | 'builtin') => void): Promise<Note> {
+  const body = cloudBody(kind, 'polite');
+  try {
+    if (body) {
+      const result = await app.hybrid.router.run<Note>('f5_note', { prompt: prompts.note + '\n' + JSON.stringify(body) },
+        { mode: cloudOpen() && app.state.online ? 'PREFER_IN_CLOUD' : 'ONLY_ON_DEVICE' });
+      if (result.value && checkNote(result.value) && !/\p{L}\s*[\u2010-\u2015-]\s*\p{L}/u.test(result.value.subject + '\n' + result.value.body)) {
+        onSource?.(result.sourceReported ? result.source : 'unknown');
+        return result.value;
+      }
+    }
+  } catch {
+    // The built in note works when either side of the call is unavailable.
+  }
+  onSource?.('builtin');
+  return builtinNote();
+}
+
+export function noteActions(template: Note, values: SlotValues) {
+  const note = fillNote(template, values);
+  return { note, canCopy: !!note, canShare: !!note };
+}
+
+function pendingSent(store: OwnerStore, id: string, value?: 'pending' | 'clear') {
+  const key = 'note-sent:' + store.ownerKey + ':' + id;
+  try {
+    if (value === 'pending') sessionStorage.setItem(key, '1');
+    if (value === 'clear') sessionStorage.removeItem(key);
+    return sessionStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function markNoteSent(store: OwnerStore, id: string) {
+  // A reload can interrupt the device write after the click. Recover it on the same tab.
+  pendingSent(store, id, 'pending');
+  try {
+    await store.put('private', 'note-sent:' + id, true);
+  } finally {
+    pendingSent(store, id, 'clear');
+  }
+}
+
+export async function isNoteSent(store: OwnerStore, id: string) {
+  if (await store.get('private', 'note-sent:' + id) === true) {
+    pendingSent(store, id, 'clear');
+    return true;
+  }
+  if (!pendingSent(store, id)) return false;
+  await markNoteSent(store, id);
+  return true;
+}
