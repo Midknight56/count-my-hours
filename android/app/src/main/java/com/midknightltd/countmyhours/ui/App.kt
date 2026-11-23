@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.midknightltd.countmyhours.data.Core
+import com.midknightltd.countmyhours.data.cloudOpen
+import com.midknightltd.countmyhours.data.registerRuleJobs
 import com.midknightltd.countmyhours.data.syncChipWords
 import com.midknightltd.hybridkit.base.SignInState
 
@@ -50,7 +52,14 @@ private fun ShellContent(
     val online by core.env.signal.online.collectAsState()
     val account by core.env.account.state.collectAsState()
     val sheetOpen = core.sheetFlow.collectAsState().value != null || core.conflicts.collectAsState().value.isNotEmpty()
-    LaunchedEffect(online) { core.observeSignal(online) }
+    LaunchedEffect(core) { core.registerRuleJobs() }
+    LaunchedEffect(core, online) {
+        core.observeSignal(online)
+        if (online) {
+            core.launchStart().join()
+            if (core.cloudOpen()) core.queue.runDue(true)
+        }
+    }
     val currentScreen = nav.current.value
     // The system Back goes back one screen, as the on screen back button does (it closed the whole app before).
     androidx.activity.compose.BackHandler(enabled = !sheetOpen && nav.backTarget() != null) { nav.systemBack() }
@@ -88,7 +97,7 @@ private fun ShellContent(
                 is Screen.Setup -> SetupScreen(core = core, nav = nav)
                 is Screen.Main -> {
                     when (currentScreen.tab) {
-                        MainTab.Home -> HomeScreen(core)
+                        MainTab.Home -> HomeScreen(core, nav)
                         MainTab.More -> ScreensMore(
                             core = core,
                             onOpenGate = { nav.to(Screen.GateScreen) },
@@ -99,6 +108,15 @@ private fun ShellContent(
                         )
                     }
                 }
+                Screen.AddShift -> AddShiftScreen(core, nav)
+                is Screen.Shift -> ShiftScreen(core, nav, currentScreen.id, currentScreen.edit)
+                Screen.Schedule -> ScheduleScreen(core, nav)
+                Screen.PayStubs -> PayStubsScreen(core, nav)
+                Screen.StubCheck -> StubCheckScreen(core, nav)
+                is Screen.Verdict -> VerdictScreen(core, nav, currentScreen.id)
+                is Screen.Note -> PayrollNoteScreen(core, nav, currentScreen.id)
+                Screen.Record -> RecordScreen(core, nav)
+                Screen.Rules -> RulesScreen(core, nav)
                 is Screen.GateScreen -> ScreensModel(core = core, onBack = { nav.back() })
                 is Screen.WhatGoesUpScreen -> ScreensWhatGoesUp(core = core, onBack = { nav.back() }, ask = currentScreen.ask)
                 is Screen.LedgerScreen -> ScreensLedger(core = core, onBack = { nav.back() })
