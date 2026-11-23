@@ -28,8 +28,10 @@ final class HoursAsk {
 
 extension AppModel {
   /// True when this send may go up: the feature's saved yes logs it, else the send sheet asks (its Send logs it).
-  func askBeforeCloud(_ request: SendRequest, hasFiles: Bool = false) async -> Bool {
-    if hasFiles || consent.textFeatures.contains(request.feature) { return recordSend(request) }
+  /// A send with a picture asks every time, and the sheet holds Send until the image tick.
+  func askBeforeCloud(_ request: SendRequest) async -> Bool {
+    if !request.files.isEmpty { return await HoursAsk.shared.ask(request) }
+    if consent.textFeatures.contains(request.feature) { return recordSend(request) }
     guard await HoursAsk.shared.ask(request) else { return false }
     consent.textFeatures.append(request.feature)
     return saveConsent()
