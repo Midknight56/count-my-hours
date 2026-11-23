@@ -115,6 +115,7 @@ struct HoursAddShiftScreen: View {
       #if DEBUG
       if HoursDemo.screen == "S04-proposal" { line = S.t("s04.example"); read() }
       if HoursDemo.screen == "S04-refused" { line = "Worked a shift"; read() }
+      if HoursDemo.screen == "S04-no-model" { line = S.t("s04.example") }
       #endif
     }
   }
@@ -139,8 +140,9 @@ struct HoursAddShiftScreen: View {
       startManual()
       problem = "s04.could_not_read"
     case .noTimes:
+      // As web and Android: every failed read says the same plain words.
       startManual()
-      problem = "s04.no_times"
+      problem = "s04.could_not_read"
     case .refused:
       startManual()
       problem = "s04.could_not_read"

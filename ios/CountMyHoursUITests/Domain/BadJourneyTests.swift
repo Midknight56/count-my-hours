@@ -7,7 +7,7 @@ final class BadJourneyTests: HoursUITestCase {
     tap("s03.add_shift", in: app)
     enter("Worked a shift", in: "s04.line", using: app)
     tap("s04.read", in: app)
-    _ = text("No times found. Pick times by hand.", in: app)
+    _ = text("Could not read that line. Pick the times by hand.", in: app)
     XCTAssertTrue(app.datePickers["s04.start"].exists)
 
     app.terminate()
@@ -36,7 +36,7 @@ final class BadJourneyTests: HoursUITestCase {
     let note = launchHours("-offline", "-hoursScreen", "S10-offline")
     tap("s10.write", in: note)
     let rendered = text("s10.rendered_body", in: note)
-    XCTAssertTrue(rendered.label.hasPrefix("Hello Fable Loom, could you please check my hours"))
+    XCTAssertTrue(rendered.label.hasPrefix("Hello Payroll, could you please check my hours"))
   }
 
   func testWeeklyOvertimeStartsAfterFortyHours() {

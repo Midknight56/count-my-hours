@@ -8,8 +8,8 @@ final class HappyJourneyTests: HoursUITestCase {
     enter("15", in: "s02.rate", using: app)
     tap("s02.period", in: app)
     tap("Every 2 weeks", in: app)
-    enter("Nimble Fenn", in: "s02.own_name", using: app)
-    enter("Fable Loom", in: "s02.employer_name", using: app)
+    enter("Alex", in: "s02.own_name", using: app)
+    enter("Payroll", in: "s02.employer_name", using: app)
     tap("s02.start", in: app)
     _ = text("Week", in: app)
 

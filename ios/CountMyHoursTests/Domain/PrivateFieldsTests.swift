@@ -15,7 +15,7 @@ struct PrivateFieldsTests {
     let backend = try #require(app.ai.backend as? FakeBackend)
     let settings = HoursSettings(rate: 15, currency: "USD", periodKind: .weekly, periodAnchor: app.today(),
                                  weekStart: 1, overtime: .none, rounding: .none)
-    let names = HoursNames(ownName: "Nimble Fenn", employerName: "Fable Loom", nameOnSchedule: "Nim F")
+    let names = HoursNames(ownName: "Alex", employerName: "Payroll", nameOnSchedule: "Alex L")
     try #require(app.startHours(settings, names: names))
     app.setSync(true)
     app.remoteFresh = true

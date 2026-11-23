@@ -17,7 +17,7 @@ enum HoursDemo {
     let rounding = Launch.value("-hoursRounding").flatMap(Int.init).flatMap(RoundingMinutes.init(rawValue:)) ?? .none
     let settings = HoursSettings(rate: 15, currency: "USD", periodKind: .biweekly, periodAnchor: period.start,
                                  weekStart: 1, overtime: rule.rule, rounding: rounding)
-    let names = HoursNames(ownName: "Nimble Fenn", employerName: "Fable Loom", nameOnSchedule: "Nim F")
+    let names = HoursNames(ownName: "Alex", employerName: "Payroll", nameOnSchedule: "Alex L")
     guard app.startHours(settings, names: names) else { return }
 
     switch screen {
