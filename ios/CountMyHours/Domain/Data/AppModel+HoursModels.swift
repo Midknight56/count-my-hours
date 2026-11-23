@@ -1,5 +1,6 @@
 import CountMyHoursLogic
 import Foundation
+import FoundationModels
 import HybridKit
 
 nonisolated enum HoursFeature: String {
@@ -11,17 +12,16 @@ nonisolated enum HoursFeature: String {
 
   var promptFile: String { rawValue + ".txt" }
 
-  func spec(cloudModels: [String] = [], instructions: String? = nil, reviewed: Bool = false) -> FeatureSpec {
-    let mode: InferenceMode
+  var mode: InferenceMode {
     switch self {
-    case .shift: mode = reviewed ? .onlyInCloud : .preferOnDevice
-    case .schedule, .stub: mode = .onlyOnDevice
-    case .rules: mode = .onlyInCloud
-    case .note: mode = .preferInCloud
+    case .shift: .preferOnDevice
+    case .schedule, .stub: .onlyOnDevice
+    case .rules: .onlyInCloud
+    case .note: .preferInCloud
     }
-    return FeatureSpec(id: rawValue, mode: mode, cloudModels: cloudModels, instructions: instructions,
-                       deviceAnswerTokens: self == .stub ? 1_200 : 900, deviceAfterCloud: false)
   }
+
+  var title: String { S.t("up.feature_" + rawValue) }
 }
 
 enum ShiftReading {
@@ -30,6 +30,8 @@ enum ShiftReading {
   case noTimes
   case preview(CloudLine)
   case proposals([ProposedShift])
+  /// Read by the shared rules with no model call: not an AI answer, so the Ledger does not count it.
+  case ruled([ProposedShift])
 }
 
 extension AppModel {
@@ -45,6 +47,28 @@ extension AppModel {
     return Sentences.fill(template, values)
   }
 
+  /// One feature's spec with no cloud models yet. Callers write `hoursSpec(.stub)` so the wiring gate sees the feature.
+  func hoursSpec(_ feature: HoursFeature) -> FeatureSpec {
+    FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: [],
+                instructions: feature == .stub || feature == .note ? prompt(feature) : nil,
+                deviceTimeout: .seconds(feature == .shift ? 20 : 90),
+                deviceAnswerTokens: feature == .stub ? 1_200 : 900, deviceAfterCloud: false)
+  }
+
+  /// Every cloud capable read goes through here: when the route goes to the cloud the person is asked first (or the
+  /// caller already showed the exact text: `approved`), and Not now keeps the read on the phone.
+  func hoursAnswer<T: Generable>(_ spec: FeatureSpec, prompt: String, approved: Bool = false, generating type: T.Type,
+                                 check: @escaping @Sendable (T) -> CheckResult = { _ in .pass }) async -> RunOutcome<T> {
+    var spec = spec
+    let feature = HoursFeature(rawValue: spec.id)
+    if case let .success(route) = hoursRouter.plan(spec), let name = route.cloudModel, let feature {
+      let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: prompt)
+      let yes = approved ? alreadyLogged(request) || recordSend(request) : await askBeforeCloud(request)
+      if !yes { spec.cloudModels = [] }
+    }
+    return await hoursRouter.run(spec, prompt: prompt, generating: type, check: check)
+  }
+
   var shiftLineLimit: Int {
     let configured = config.number("line_max_chars").flatMap(Int.init(exactly:)) ?? 300
     return configured > 0 ? configured : 300
@@ -54,8 +78,12 @@ extension AppModel {
     guard !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, line.count <= shiftLineLimit,
           let weekday = try? DayRef.weekday(today()) else { return .refused }
     let date = today()
+    if let shifts = ShiftRules.readShiftByRules(line, today: date, zone: hoursZone) {
+      log("shift_read", ["source": .word("rules"), "rows": .number(shifts.count), "result": .word("success")])
+      return .ruled(shifts)
+    }
     let text = CloudLine(line: line, date: date, weekday: S.t(HoursWords.weekdays[weekday]))
-    let result = await runShift(text, spec: HoursFeature.shift.spec())
+    let result = await runShift(text, spec: hoursSpec(.shift))
     switch result {
     case .answer:
       return shiftReading(result, text: text)
@@ -76,10 +104,13 @@ extension AppModel {
           !containsHoursPrivateText(preview.line),
           let input = ShiftCheck.cloudBody(preview.line, today: today(), deviceOnly: hoursNames.privateText,
                                          shownAndApproved: preview),
-          let prompt = shiftPrompt(input),
-          recordSend(SendRequest(feature: HoursFeature.shift.rawValue, title: S.t("s04.title"),
-                                 modelName: models[0], text: prompt)) else { return .manual }
-    let result = await runShift(input, spec: HoursFeature.shift.spec(cloudModels: models, reviewed: true))
+          shiftPrompt(input) != nil else { return .manual }
+    // The person reviewed this exact line on the preview, so the send is only logged.
+    var spec = hoursSpec(.shift)
+    spec.mode = .onlyInCloud
+    spec.allowedModes = [.onlyInCloud]
+    spec.cloudModels = models
+    let result = await runShift(input, spec: spec, approved: true)
     return shiftReading(result, text: input)
   }
 
@@ -87,13 +118,13 @@ extension AppModel {
     prompt(.shift, values: ["line": input.line, "date": input.date, "weekday": input.weekday])
   }
 
-  private func runShift(_ input: CloudLine, spec: FeatureSpec) async -> RunOutcome<HoursShiftAnswer> {
+  private func runShift(_ input: CloudLine, spec: FeatureSpec, approved: Bool = false) async -> RunOutcome<HoursShiftAnswer> {
     guard let prompt = shiftPrompt(input) else { return .failed(.badRequest, detail: HoursFeature.shift.rawValue) }
     let zone = hoursZone
     #if DEBUG
     HoursDemo.scriptShift(input, on: self, reviewed: spec.mode == .onlyInCloud)
     #endif
-    return await hoursRouter.run(spec, prompt: prompt, generating: HoursShiftAnswer.self) { answer in
+    return await hoursAnswer(spec, prompt: prompt, approved: approved, generating: HoursShiftAnswer.self) { answer in
       if let _ = try? ShiftCheck.checkShiftLine(input.line, answer: answer.checkedInput, today: input.date, zone: zone) {
         return .pass
       }
@@ -115,7 +146,7 @@ extension AppModel {
       log("stub_read", ["source": .word(source), "input": .word("paste"), "result": .word(result)])
     }
     guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, ai.gate.isReady,
-          !accountSwitching, !deletingData, let instructions = prompt(.stub),
+          !accountSwitching, !deletingData, prompt(.stub) != nil,
           putHoursPrivate("hours_stub_text", Self.sha(text), HoursStubText(stubText: text)) else {
       logRead("none", "blocked")
       return nil
@@ -123,8 +154,7 @@ extension AppModel {
     #if DEBUG
     HoursDemo.scriptStub(text, on: self)
     #endif
-    let result = await hoursRouter.run(HoursFeature.stub.spec(instructions: instructions),
-                                       prompt: text, generating: HoursStubAnswer.self)
+    let result = await hoursRouter.run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
     guard let answer = result.answer else {
       logRead("none", "failed")
       return nil
@@ -134,7 +164,7 @@ extension AppModel {
   }
 
   func prepareHoursQueue() async {
-    await registerJob(kind: HoursFeature.rules.rawValue) { [weak self] job, model in
+    await registerJob(kind: "f4_rules") { [weak self] job, model in
       guard let self else { throw HybridError(.cloudOff) }
       return try await self.readRulesJob(job, model: model)
     }
@@ -180,8 +210,10 @@ extension AppModel {
     HoursDemo.scriptRules(job.payload, on: self)
     #endif
     let heavy = config.modelList(ModelLists.heavyKey)
-    let result = await hoursRouter.run(HoursFeature.rules.spec(cloudModels: heavy.isEmpty ? [model] : heavy),
-                                       prompt: prompt, generating: HoursRulesAnswer.self)
+    var spec = hoursSpec(.rules)
+    spec.cloudModels = heavy.isEmpty ? [model] : heavy
+    // The send sheet showed this exact prompt before the job was queued, so the send is only logged.
+    let result = await hoursAnswer(spec, prompt: prompt, approved: true, generating: HoursRulesAnswer.self)
     guard let answer = result.answer else { throw HybridError(result.failure ?? .other) }
     let checked = RuleCheck.checkRules(job.payload, answer: answer.value.checkedInput, data: data)
     let safe = checked.filter { !containsHoursPrivateText($0.quote) && !HoursWords.hasAccusation($0.quote) }
@@ -216,13 +248,14 @@ extension AppModel {
     let ready = flags.isCloudOn && online
     let models = ready ? config.modelList(ModelLists.lightKey) : []
     var note: Note?
-    if let instructions = prompt(.note), !models.isEmpty {
+    if prompt(.note) != nil, !models.isEmpty {
       let body = String(decoding: data, as: UTF8.self)
       #if DEBUG
       HoursDemo.scriptNote(on: self)
       #endif
-      let result = await hoursRouter.run(HoursFeature.note.spec(cloudModels: models, instructions: instructions),
-                                         prompt: body, generating: HoursNoteAnswer.self) { answer in
+      var spec = hoursSpec(.note)
+      spec.cloudModels = models
+      let result = await hoursAnswer(spec, prompt: body, generating: HoursNoteAnswer.self) { answer in
         Slots.checkNote(answer.checkedInput) ? .pass : .reject(reason: "note_slots", rule: "Keep each slot and omit all digits.")
       }
       note = result.answer?.value.checkedInput

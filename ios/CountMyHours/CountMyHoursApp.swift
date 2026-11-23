@@ -4,6 +4,7 @@ import SwiftUI
 struct CountMyHoursApp: App {
   @State private var app: AppModel
   @State private var nav = Nav()
+  @State private var ask = HoursAsk.shared
 
   init() {
     _ = S.table
@@ -36,6 +37,10 @@ struct CountMyHoursApp: App {
         .tint(T.p.accent)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
+        .sheet(item: $ask.request) { request in
+          SendSheet(request: request, queued: ask.queued, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) })
+            .environment(app)
+        }
         .sheet(isPresented: .constant(!app.syncConflicts.isEmpty)) {
           if let c = app.syncConflicts.first { ConflictSheet(change: c).environment(app) }
         }
