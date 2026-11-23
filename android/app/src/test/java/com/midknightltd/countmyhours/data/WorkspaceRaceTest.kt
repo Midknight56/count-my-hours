@@ -4,6 +4,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 import com.midknightltd.countmyhours.debug.DebugWorld
 import com.midknightltd.countmyhours.logic.TestShared
+import com.midknightltd.countmyhours.ui.Seed
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,7 @@ class WorkspaceRaceTest {
         val w = DebugWorld(backgroundScope, signedIn = true)
         w.core.start()
         w.core.setSync(false)
-        assertTrue(w.core.createWorkspace("Before"))
+        Seed.workspace(w.core, "Before")
         var edit: Thread? = null
         w.store.onSave = { next ->
             if (edit == null && next.unsynced.isEmpty()) {

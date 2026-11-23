@@ -1,13 +1,30 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 import records from './fixtures/local/records.json';
+import { withWorkspaceFields } from './fixtures/workspace-fields';
 import { joinTables, joinWorkspaceSchemas } from './logic/domainTables';
 
 const schemas = new URL('./schemas/', import.meta.url);
 const stringsFile = new URL('./tables/strings.en.json', import.meta.url);
 const json = (path: string | URL) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+
+function checkAppOwnedFolders(folder: URL) {
+  const schemas = new URL('schemas/', folder);
+  expect(existsSync(schemas), 'schema directory exists').toBe(true);
+  expect(readdirSync(schemas)).toEqual(expect.arrayContaining(
+    ['ai', 'enums.json', 'job.schema.json', 'local', 'workspace.schema.json', 'workspace_fields.schema.json'],
+  ));
+  expect(existsSync(new URL('ai/', schemas)), 'AI schema directory exists').toBe(true);
+  expect(readdirSync(new URL('local/', schemas)).sort()).toEqual(
+    ['change', 'consent', 'deletion', 'ledger_entry', 'payload', 'payload_log', 'prefs', 'work']
+      .map((name) => `${name}.schema.json`),
+  );
+  expect(existsSync(new URL('prompts/', folder)), 'prompt directory exists').toBe(true);
+}
 
 describe('shared shell files', () => {
   it('defines just the six workspace fields', () => {
@@ -24,16 +41,21 @@ describe('shared shell files', () => {
   });
 
   it('keeps the shell schemas and the app workspace field file', () => {
-    expect(existsSync(schemas), 'schema directory exists').toBe(true);
-    expect(readdirSync(schemas)).toEqual(expect.arrayContaining(
-      ['ai', 'enums.json', 'job.schema.json', 'local', 'workspace.schema.json', 'workspace_fields.schema.json'],
-    ));
-    expect(readdirSync(new URL('ai/', schemas))).toEqual(['.gitkeep']);
-    expect(readdirSync(new URL('local/', schemas)).sort()).toEqual(
-      ['change', 'consent', 'deletion', 'ledger_entry', 'payload', 'payload_log', 'prefs', 'work']
-        .map((name) => `${name}.schema.json`),
-    );
-    expect(readdirSync(new URL('./prompts/', import.meta.url))).toEqual(['.gitkeep']);
+    checkAppOwnedFolders(new URL('./', import.meta.url));
+  });
+
+  it('allows app-owned schemas and prompts', () => {
+    const folderPath = mkdtempSync(join(tmpdir(), 'shell-structure-'));
+    const folder = new URL(`file://${folderPath.replaceAll('\\', '/')}/`);
+    try {
+      cpSync(new URL('./schemas/', import.meta.url), new URL('schemas/', folder), { recursive: true });
+      cpSync(new URL('./prompts/', import.meta.url), new URL('prompts/', folder), { recursive: true });
+      writeFileSync(new URL('ai/x.schema.json', new URL('schemas/', folder)), '{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object"}');
+      writeFileSync(new URL('x.txt', new URL('prompts/', folder)), 'app prompt');
+      expect(() => checkAppOwnedFolders(folder)).not.toThrow();
+    } finally {
+      rmSync(folderPath, { recursive: true, force: true });
+    }
   });
 
   it('keeps the exact Google sign in messages', () => {
@@ -72,8 +94,10 @@ describe('shared shell files', () => {
     const definitions = files.map((file) => json(new URL(file.replaceAll('\\', '/'), schemas)));
     for (const definition of definitions) ajv.addSchema(definition);
     for (const definition of definitions) expect(ajv.getSchema(definition.$id)).toBeTypeOf('function');
+    const savedWorkspace = withWorkspaceFields(records.change.after);
     for (const [name, record] of Object.entries(records)) {
-      expect(ajv.validate(`local/${name}.schema.json`, record), JSON.stringify(ajv.errors)).toBe(true);
+      const value = name === 'change' ? { ...record, after: savedWorkspace } : record;
+      expect(ajv.validate(`local/${name}.schema.json`, value), JSON.stringify(ajv.errors)).toBe(true);
     }
     const fields = json(new URL('workspace_fields.schema.json', schemas));
     expect(fields).toMatchObject({
@@ -83,7 +107,7 @@ describe('shared shell files', () => {
     const joined = joinWorkspaceSchemas(workspace, fields);
     ajv.removeSchema(workspace.$id);
     ajv.addSchema(joined);
-    expect(ajv.getSchema(workspace.$id)).toBeTypeOf('function');
+    expect(ajv.validate(workspace.$id, savedWorkspace), JSON.stringify(ajv.errors)).toBe(true);
   });
 
   it('keeps the shell identity and cloud settings in sync', () => {

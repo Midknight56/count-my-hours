@@ -2,6 +2,7 @@ package com.midknightltd.countmyhours.data
 
 import com.midknightltd.countmyhours.debug.DebugWorld
 import com.midknightltd.countmyhours.logic.TestShared
+import com.midknightltd.countmyhours.ui.Seed
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.BeforeTest
@@ -21,7 +22,7 @@ class DeleteMyDataTest {
     private suspend fun TestScope.synced(): DebugWorld {
         val w = DebugWorld(backgroundScope, signedIn = true)
         w.core.start()
-        w.core.createWorkspace("Example workspace")
+        Seed.workspace(w.core, "Example workspace")
         w.core.syncNow()
         assertTrue(w.account.written.keys.any { "/workspaces/" in it }, "the account holds a workspace before the delete")
         w.account.written["users/uid-test/workspaces/${w.core.workspace.value.record!!.id}/jobs/example"] = kotlinx.serialization.json.JsonObject(emptyMap())
@@ -75,7 +76,7 @@ class DeleteMyDataTest {
     @Test fun withNoSignalTheCloudDeleteDoesNotStart() = runTest {
         val w = DebugWorld(backgroundScope, signedIn = true, online = false)
         w.core.start()
-        w.core.createWorkspace("Example workspace")
+        Seed.workspace(w.core, "Example workspace")
         assertFalse(w.core.deleteMyData(cloud = true))
         assertNotNull(w.core.workspace.value.record)
         assertTrue(w.core.deleteMyData(cloud = false), "Delete local copy works with no signal")

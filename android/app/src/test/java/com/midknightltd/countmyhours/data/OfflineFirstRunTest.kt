@@ -3,6 +3,7 @@ package com.midknightltd.countmyhours.data
 
 import com.midknightltd.countmyhours.debug.DebugWorld
 import com.midknightltd.countmyhours.logic.TestShared
+import com.midknightltd.countmyhours.ui.Seed
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +18,7 @@ class OfflineFirstRunTest {
     @Test fun theOfflineWorkspaceReachesTheAccountAndAReplayDoesNotDuplicateIt() = runTest {
         val w = DebugWorld(backgroundScope, online = false, signedIn = true)
         w.core.start()
-        assertTrue(w.core.createWorkspace("Offline workspace"))
+        Seed.workspace(w.core, "Offline workspace")
         assertTrue(w.account.written.isEmpty())
         val pending = w.store.workspace
         w.setOnline(true)
