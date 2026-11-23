@@ -36,6 +36,9 @@ final class WorkspaceLinker: GoogleLinker {
     return accountWorkspace
   }
 
+  var accountRows: [String: JSONValue] = [:]
+  func readAppRows(workspacePath: String, table: SyncTable) async -> [String: JSONValue]? { accountRows }
+
   func signOut() async { isGoogle = false }
 }
 
@@ -133,7 +136,7 @@ struct LinkGoogleTests {
   @Test func keepingThisWorkspaceDoesNotSwitchAccounts() async throws {
     let app = makeApp()
     defer { fixture.cleanUp() }
-    try #require(app.startWorkspace(name: "This device"))
+    try #require(app.startTestWorkspace(name: "This device"))
     linker.answer = .inUse(LinkHandle("test-credential"))
     _ = await app.linkGoogle()
 
@@ -149,7 +152,7 @@ struct LinkGoogleTests {
   @Test func anInvalidAccountWorkspaceLeavesThisWorkspaceInPlace() async throws {
     let app = makeApp()
     defer { fixture.cleanUp() }
-    try #require(app.startWorkspace(name: "This device"))
+    try #require(app.startTestWorkspace(name: "This device"))
     linker.answer = .inUse(LinkHandle("test-credential"))
     linker.accountWorkspace = .object(["id": .string("invalid")])
     _ = await app.linkGoogle()
@@ -161,7 +164,7 @@ struct LinkGoogleTests {
   @Test func aFailedAccountSwitchLeavesThisWorkspaceInPlace() async throws {
     let app = makeApp()
     defer { fixture.cleanUp() }
-    try #require(app.startWorkspace(name: "This device"))
+    try #require(app.startTestWorkspace(name: "This device"))
     linker.answer = .inUse(LinkHandle("test-credential"))
     linker.switchWorks = false
     _ = await app.linkGoogle()

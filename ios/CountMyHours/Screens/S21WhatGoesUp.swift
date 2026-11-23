@@ -1,8 +1,11 @@
+import CountMyHoursLogic
 import SwiftUI
 
 struct SendSheet: View {
   @Environment(AppModel.self) private var app
   let request: AppModel.SendRequest
+  /// A queued job waits for signal, so being offline does not hold its Send (a rule page on web does the same).
+  var queued = false
   let onSend: () -> Void
   let onNotNow: () -> Void
   @State private var saveFailed = false
@@ -20,7 +23,7 @@ struct SendSheet: View {
     } bar: {
       VStack(spacing: T.gap) {
         MainButton(title: S.t("up.send"), id: "up.send",
-                   why: app.online ? app.cloudBlock(text: request.text) : S.t("chip.offline")) {
+                   why: app.online || queued ? app.cloudBlock(text: request.text) : S.t("chip.offline")) {
           if app.recordSend(request) { onSend() } else { saveFailed = true }
         }
         Button(S.t("up.not_now"), action: onNotNow).buttonStyle(.sandbagSecond)
@@ -50,7 +53,7 @@ struct CountryMenu: View {
           Spacer()
           Image(systemName: T.icon.chevronDown).font(T.glyph.dropdown)
         }
-        .foregroundStyle(T.p.main)
+        .foregroundStyle(T.p.text)
         .frame(minHeight: T.size.touch)
       }
     }
@@ -88,7 +91,7 @@ struct PreviewScreen: View {
               Spacer()
               Text(Bytes.text(payload.contentBytes)).font(T.moneyNote)
             }
-            Text(payload.at).font(T.moneyFine)
+            if let sent = try? Display.formatStamp(payload.at) { Text(sent).font(T.moneyFine) }
             Text(payload.displayText).font(T.small).lineLimit(3)
           }
         }
@@ -100,7 +103,7 @@ struct PreviewScreen: View {
   private var sync: some View {
     VStack(alignment: .leading, spacing: T.gap) {
       Text(S.t(app.consent.syncOn ? "up.sync_on" : "up.sync_off")).font(T.body)
-      Text(S.t("up.sync_what", ["n": app.workspace == nil ? 0 : 1])).font(T.small)
+      Text(S.t("up.sync_what")).font(T.small)
       if let workspace = app.workspace { Text(workspace.name).font(T.bodyBold) }
     }
     .foregroundStyle(T.p.text)

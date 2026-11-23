@@ -1,0 +1,40 @@
+import Foundation
+
+nonisolated enum HoursWords {
+  static let weekdays = ["s02.sunday", "s02.monday", "s02.tuesday", "s02.wednesday", "s02.thursday", "s02.friday", "s02.saturday"]
+  static let topics = ["overtime", "breaks", "minimum_wage", "pay_stub", "call_in", "other"]
+
+  static func hasAccusation(_ text: String) -> Bool {
+    text.localizedCaseInsensitiveContains(["wage", "theft"].joined(separator: " "))
+  }
+
+  static let screenKeys: Set<String> = {
+    let domain = WordTable(url: AppInfo.sharedURL.appending(path: "tables/strings.domain.en.json"))
+    return Set(domain.table.keys.filter { !$0.hasPrefix("s06.") })
+      .union(["s06.name", "s06.planned", "s06.worked", "app.name", "tab.more", "common.back", "common.cancel", "common.next", "common.done", "common.reading",
+              "err.save", "export.failed", "setup.save_failed", "common.yes", "common.no",
+              "up.free_line", "up.personal", "err.cloud_help_off"])
+  }()
+}
+
+nonisolated enum HoursPlatformWord: String, CaseIterable {
+  case stubsTab = "tab.stubs"
+  case slotName = "s10.slot_name"
+  case slotEmployer = "s10.slot_employer"
+  case slotPeriod = "s10.slot_period"
+  case slotHoursLogged = "s10.slot_hours_logged"
+  case slotHoursPaid = "s10.slot_hours_paid"
+  case slotGapHours = "s10.slot_gap_hours"
+  case slotGapMoney = "s10.slot_gap_money"
+
+  static func slotKey(_ slot: String) -> String { "s10.slot_" + slot.lowercased() }
+
+  static let table = Bundle.main.url(forResource: "strings.ios.en", withExtension: "json")
+    .map(WordTable.init(url:)) ?? WordTable(table: [:])
+}
+
+extension S {
+  nonisolated static func t(_ key: HoursPlatformWord, _ vars: [String: String] = [:]) -> String {
+    HoursPlatformWord.table.text(key.rawValue, vars)
+  }
+}

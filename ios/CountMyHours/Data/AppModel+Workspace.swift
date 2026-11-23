@@ -12,11 +12,12 @@ extension AppModel {
   }
 
   @discardableResult
-  func startWorkspace(name: String) -> Bool {
+  /// fields: the app's own workspace fields, collected by the app's setup screen ([:] in the shell).
+  func startWorkspace(name: String, fields: [String: JSONValue] = [:]) -> Bool {
     guard !accountSwitching, !deletingData, !storeUnreadable else { return false }
     let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let stamp = Dates.stamp()
-    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp)
+    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp, fields: fields)
     do {
       guard try store.insert(workspace, kind: "workspace", id: workspace.id) else { return false }
       reload()

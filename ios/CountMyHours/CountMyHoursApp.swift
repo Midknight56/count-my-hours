@@ -4,6 +4,7 @@ import SwiftUI
 struct CountMyHoursApp: App {
   @State private var app: AppModel
   @State private var nav = Nav()
+  @State private var ask = HoursAsk.shared
 
   init() {
     _ = S.table
@@ -11,14 +12,16 @@ struct CountMyHoursApp: App {
     let model: AppModel
     if Launch.fresh {
       let temp = FileManager.default.temporaryDirectory.appending(path: "count-my-hours-fresh-\(UUID().uuidString)")
-      model = AppModel(folder: temp, online: !Launch.offline)
+      model = AppModel(folder: temp, online: !Launch.offline, now: { HoursPickerDate.day(.now) })
     } else {
-      model = AppModel(online: !Launch.offline)
+      model = AppModel(online: !Launch.offline, now: { HoursPickerDate.day(.now) })
     }
+    model.moveHoursRowsToTableKinds()
     #if DEBUG
     if let out = Launch.value("-renderIcon") { Icon.render(to: out); exit(0) }
     if Launch.screen == "S2" { model.prefs.tourDone = true; model.savePrefs() }
-    if Launch.seed { model.startWorkspace(name: S.t("setup.name_hint")) }
+    if Launch.seed { model.startWorkspace(name: S.nameHint, fields: WorkspaceSample.fields) }
+    HoursDemo.prepare(model)
     _app = State(initialValue: ShellTestScenario.launched?.prepare(model) ?? model)
     #else
     _app = State(initialValue: model)
@@ -30,10 +33,14 @@ struct CountMyHoursApp: App {
       root
         .environment(app)
         .environment(nav)
-        .environment(\.colorScheme, T.p.dark ? .dark : .light)
-        .tint(T.p.main)
+        .preferredColorScheme(T.p.hasDark ? nil : .light)
+        .tint(T.p.accent)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
+        .sheet(item: $ask.request) { request in
+          SendSheet(request: request, queued: ask.queued, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) })
+            .environment(app)
+        }
         .sheet(isPresented: .constant(!app.syncConflicts.isEmpty)) {
           if let c = app.syncConflicts.first { ConflictSheet(change: c).environment(app) }
         }
@@ -72,7 +79,7 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(T.p.background)
       } else if let workspace = app.workspace {
-        MainTabs(workspace: workspace)
+        MainTabs(workspace: workspace).id(workspace.createdAt)
       } else if !app.prefs.tourDone {
         TourScreen { app.finishTour(skipped: $0) }
       } else {
@@ -84,8 +91,8 @@ struct RootView: View {
     .fullScreenCover(item: $nav.sheet) { sheet in
       SheetHost(sheet: sheet)
         .environment(app).environment(nav)
-        .environment(\.colorScheme, T.p.dark ? .dark : .light)
-        .tint(T.p.main)
+        .preferredColorScheme(T.p.hasDark ? nil : .light)
+        .tint(T.p.accent)
     }
     .onAppear {
       guard !launched else { return }
@@ -97,21 +104,8 @@ struct RootView: View {
 
 struct MainTabs: View {
   let workspace: Workspace
-  @Environment(Nav.self) private var nav
 
   var body: some View {
-    @Bindable var nav = nav
-    VStack(spacing: T.space.none) {
-      TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
-      ZStack {
-        switch nav.tab {
-        case .home: HomeScreen(workspace: workspace)
-        case .more: MoreScreen()
-        }
-      }
-      BottomBar(tab: $nav.tab)
-    }
-    .background(T.p.background.ignoresSafeArea())
+    HomeScreen(workspace: workspace)
   }
-
 }

@@ -1,15 +1,19 @@
 import CoreText
+import HybridKit
 import SwiftUI
+import UIKit
 
-/// The shell palette. A redesign is a swap of the
-/// values in this file; no view holds a colour, a size, a radius, a spacing value or an icon name.
+/// The colours, by the theme roles every platform shares, read from `shared/tables/theme.json` (the default palette,
+/// its light set and an optional dark set). Each colour follows the phone's light or dark setting; with no dark set the
+/// light colour is used in both. No view holds a colour value.
 struct Palette {
-  var dark: Bool
+  var hasDark: Bool
   var background: Color
   var surface: Color
   var raised: Color
   var text: Color
   var secondText: Color
+  var secondOnRaised: Color
   var line: Color
   var main: Color
   var mainText: Color
@@ -20,25 +24,91 @@ struct Palette {
   var waiting: Color
   var waitingText: Color
   var error: Color
-  var heroFill: Color
+  var errorOnRaised: Color
+  var accent: Color
+  var focus: Color
+  var shade: Color
   /// The dark foot of a pressed or resting main button.
-  var buttonShadow: Color
+  var buttonShadow: Color { shade.opacity(0.35) }
 
-  static let shell = Palette(
-    dark: true,
-    background: Color(hex: 0x0B2233), surface: Color(hex: 0x12384C), raised: Color(hex: 0x1A4A62),
-    text: Color(hex: 0xF3FAFF), secondText: Color(hex: 0xB8D3E0),
-    line: Color(hex: 0x2C6480), main: Color(hex: 0xFFB020), mainText: Color(hex: 0x0B2233),
-    deviceChip: Color(hex: 0x5FE0C0), deviceChipText: Color(hex: 0x0B2233),
-    cloudChip: Color(hex: 0x7CC4FF), cloudChipText: Color(hex: 0x0B2233),
-    waiting: Color(hex: 0xF2D9A0), waitingText: Color(hex: 0x0B2233),
-    error: Color(hex: 0xFF9A8F), heroFill: Color(hex: 0x2C6480),
-    buttonShadow: Color.black.opacity(0.35))
+  init(light: [String: UInt32], dark: [String: UInt32]?) {
+    func c(_ role: String) -> Color {
+      let day = Theme.uiColor(light[role] ?? 0)
+      guard let night = dark?[role].map(Theme.uiColor) else { return Color(uiColor: day) }
+      return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? night : day })
+    }
+    hasDark = dark != nil
+    background = c("background"); surface = c("surface"); raised = c("raised")
+    text = c("text"); secondText = c("second_text"); secondOnRaised = c("second_on_raised"); line = c("line")
+    main = c("main"); mainText = c("main_text")
+    deviceChip = c("device"); deviceChipText = c("device_text")
+    cloudChip = c("cloud"); cloudChipText = c("cloud_text")
+    waiting = c("wait"); waitingText = c("wait_text")
+    error = c("error"); errorOnRaised = c("error_on_raised")
+    accent = c("accent"); focus = c("focus"); shade = c("shade")
+  }
+}
+
+/// The theme file: `{"default": name, "palettes": {name: {"light": {...}, "dark": {...}}}}`. With no app file the
+/// shell's own palette, bundled as `shell-theme.json`, is used.
+enum Theme {
+  static let roles = ["background", "surface", "raised", "text", "second_text", "second_on_raised", "line", "main",
+                      "main_text", "device", "device_text", "cloud", "cloud_text", "wait", "wait_text", "error",
+                      "error_on_raised", "accent", "focus", "shade"]
+
+  struct Sets { var light: [String: UInt32]; var dark: [String: UInt32]? }
+  struct File { var name: String; var palettes: [String: Sets] }
+
+  static let loaded = DomainFiles.loadForLaunch { try load(shared: AppInfo.sharedURL) }
+  /// The default palette's light set alone (the app icon).
+  static var light: Palette {
+    let f = DomainFiles.loadForLaunch { try file(shared: AppInfo.sharedURL) }
+    return Palette(light: f.palettes[f.name]!.light, dark: nil)
+  }
+
+  static func load(shared: URL) throws -> (name: String, palette: Palette) {
+    let f = try file(shared: shared)
+    let sets = f.palettes[f.name]!
+    return (f.name, Palette(light: sets.light, dark: sets.dark))
+  }
+
+  static func file(shared: URL) throws -> File {
+    let url = shared.appending(path: "tables/theme.json")
+    let fallback = Bundle.main.url(forResource: "shell-theme", withExtension: "json")
+    guard let json = try DomainFiles.read(url, decode: JSONValue.init(data:))
+            ?? fallback.flatMap({ try DomainFiles.read($0, decode: JSONValue.init(data:)) }) else {
+      throw DomainFiles.LoadError.invalid(file: "theme.json", reason: "missing")  // words-ok: a launch error for logs
+    }
+    func fail(_ why: String) -> Error { DomainFiles.LoadError.invalid(file: "theme.json", reason: why) }
+    guard let name = json["default"]?.stringValue, let all = json["palettes"]?.objectValue, all[name] != nil else {
+      throw fail("default names no palette")  // words-ok: a launch error for logs
+    }
+    var palettes: [String: Sets] = [:]
+    for (key, value) in all {
+      guard let light = value["light"] else { throw fail("\(key): no light set") }  // words-ok: a launch error for logs
+      palettes[key] = Sets(light: try set(light, "\(key).light", fail), dark: try value["dark"].map { try set($0, "\(key).dark", fail) })
+    }
+    return File(name: name, palettes: palettes)
+  }
+
+  private static func set(_ value: JSONValue, _ where_: String, _ fail: (String) -> Error) throws -> [String: UInt32] {
+    var out: [String: UInt32] = [:]
+    for role in roles {
+      guard let text = value[role]?.stringValue, text.wholeMatch(of: /#[0-9A-Fa-f]{6}/) != nil,
+            let n = UInt32(text.dropFirst(), radix: 16) else { throw fail("\(where_).\(role)") }
+      out[role] = n
+    }
+    return out
+  }
+
+  static func uiColor(_ hex: UInt32) -> UIColor {
+    UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+  }
 }
 
 /// Type, shape and spacing. Atkinson Hyperlegible Next for words, JetBrains Mono for money, byte counts and dates.
 enum T {
-  static let p = Palette.shell
+  static var p: Palette { Theme.loaded.palette }
 
   static let edge: CGFloat = 16
   static let gap: CGFloat = 12
@@ -183,8 +253,32 @@ extension T {
   static let moneyTotal = money(20, .semibold)
 }
 
-extension Color {
-  init(hex: UInt32) {
-    self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+/// Count My Hours' punch card names, read from the theme roles in shared/tables/theme.json.
+extension T {
+  static var punchInk: Color { p.text }
+  static var punchCard: Color { p.surface }
+  static var punchMatch: Color { p.deviceChip }
+  static var punchGap: Color { p.accent }
+}
+
+extension T.icon {
+  static let weekTab = "calendar"
+  static let stubsTab = "doc.text"
+  static let recordTab = "list.bullet.rectangle"
+}
+
+struct WeekPunch: View {
+  let worked: Bool
+  let outline: Bool
+
+  var body: some View {
+    Circle()
+      .fill(worked && !outline ? T.punchInk : T.punchCard)
+      .overlay {
+        Circle().strokeBorder(outline ? T.punchGap : T.punchInk.opacity(worked ? 1 : T.fade.off),
+                              lineWidth: T.stroke.edge)
+      }
+      .frame(width: T.size.iconColumn, height: T.size.iconColumn)
+      .accessibilityHidden(true)
   }
 }

@@ -1,0 +1,206 @@
+import Foundation
+
+public struct ShiftAnswer: Codable, Equatable, Sendable {
+    public let shifts: [Item]
+
+    public init(shifts: [Item]) {
+        self.shifts = shifts
+    }
+
+    public struct Item: Codable, Equatable, Sendable {
+        public let dayRef: String
+        public let start: String
+        public let end: String
+        public let breakMinutes: Int
+        public let quotes: Quotes
+
+        enum CodingKeys: String, CodingKey {
+            case start, end, quotes
+            case dayRef = "day_ref"
+            case breakMinutes = "break_min"
+        }
+
+        public init(dayRef: String, start: String, end: String, breakMinutes: Int, quotes: Quotes) {
+            self.dayRef = dayRef
+            self.start = start
+            self.end = end
+            self.breakMinutes = breakMinutes
+            self.quotes = quotes
+        }
+    }
+
+    public struct Quotes: Codable, Equatable, Sendable {
+        public let start: String
+        public let end: String
+        public let breakMinutes: String?
+
+        enum CodingKeys: String, CodingKey {
+            case start, end
+            case breakMinutes = "break_min"
+        }
+
+        public init(start: String, end: String, breakMinutes: String? = nil) {
+            self.start = start
+            self.end = end
+            self.breakMinutes = breakMinutes
+        }
+    }
+}
+
+public struct ProposedShift: Codable, Equatable, Sendable {
+    public let date: String
+    public let start: String
+    public let end: String
+    public let unpaidBreakMinutes: Int
+
+    enum CodingKeys: String, CodingKey {
+        case date, start, end
+        case unpaidBreakMinutes = "unpaid_break_min"
+    }
+}
+
+public struct CloudLine: Codable, Equatable, Sendable {
+    public let line: String
+    public let date: String
+    public let weekday: String
+
+    public init(line: String, date: String, weekday: String) {
+        self.line = line
+        self.date = date
+        self.weekday = weekday
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.line.literallyEquals(rhs.line) && lhs.date.literallyEquals(rhs.date) && lhs.weekday.literallyEquals(rhs.weekday)
+    }
+}
+
+public enum ShiftCheck {
+    private static let writtenTime = regex(
+        #"(?<![A-Za-z0-9_])([0-9]{1,2})(?::([0-5][0-9]))?(?:\#(jsSpace)*([ap])\.?m\.?)?(?![0-9:])"#,
+        options: .caseInsensitive
+    )
+    private static let timePart = regex(#"[\p{L}\p{N}:]"#)
+    private static let meridiem = regex(
+        #"\A\#(jsSpace)+([ap]\.?m\.?)(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))"#,
+        options: .caseInsensitive
+    )
+    private static let halfHour = regex(#"(?<![A-Za-z0-9_])(?:half(?:[ -]an?)?|a half)[ -]hour(?![A-Za-z0-9_])"#, options: .caseInsensitive)
+    private static let oneHour = regex(#"(?<![A-Za-z0-9_])(?:a|one)[ -]hour(?![A-Za-z0-9_])"#, options: .caseInsensitive)
+    private static let quarterHour = regex(
+        #"(?<![A-Za-z0-9_])(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour(?![A-Za-z0-9_])"#,
+        options: .caseInsensitive
+    )
+    private static let numericBreak = regex(
+        #"(?<![A-Za-z0-9_])([0-9]+(?:\.[0-9]+)?)[ -]*(minutes?|mins?|hours?|hrs?)(?![A-Za-z0-9_])"#,
+        options: .caseInsensitive
+    )
+
+    /// A rejected proposal leaves the original line available for the pickers.
+    public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String) throws -> [ProposedShift]? {
+        let lower = line.lowercased()
+        let source = line as NSString
+        var shifts: [ProposedShift] = []
+        var previousEnd = 0
+        for (index, item) in answer.shifts.enumerated() {
+            let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: previousEnd)
+            guard let firstQuoteEnd,
+                  let endQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.end, time: item.end, from: firstQuoteEnd) else { return nil }
+            let ref = item.dayRef.lowercased()
+            guard ref == "today" || lower.literallyContains(ref),
+                  (0...maxSafeInteger).contains(item.breakMinutes) else { return nil }
+
+            // The break the line writes wins over the model's number; a break of 0 no longer passes when one is written.
+            var nextStart = source.length
+            if index + 1 < answer.shifts.count {
+                let next = answer.shifts[index + 1]
+                nextStart = timeQuoteEnd(in: line, quote: next.quotes.start, time: next.start, from: endQuoteEnd)
+                    .map { $0 - (next.quotes.start as NSString).length } ?? endQuoteEnd
+            }
+            let breakRegionEnd = max(endQuoteEnd, nextStart)
+            let region = source.substring(with: NSRange(location: previousEnd, length: max(0, breakRegionEnd - previousEnd)))
+            let writtenBreak = ShiftRules.readWrittenBreak(region)
+            previousEnd = breakRegionEnd
+            if writtenBreak == nil, item.breakMinutes > 0 {
+                let evidence = item.quotes.breakMinutes ?? line
+                guard line.literallyContains(evidence), breakAppears(in: evidence, minutes: item.breakMinutes) else { return nil }
+            }
+            let pause = writtenBreak ?? item.breakMinutes
+
+            guard let date = DayRef.resolveDayRef(item.dayRef, today: today) else { return nil }
+            let endDate = item.end <= item.start ? try DayRef.addDays(date, 1) : date
+            guard let start = try Time.localStamp(date, time: item.start, zone: zone),
+                  let end = try Time.localStamp(endDate, time: item.end, zone: zone) else { return nil }
+
+            let timing = TimedShift(start: start, end: end, unpaidBreakMinutes: pause)
+            guard let minutes = Time.shiftMinutes(timing), (1...(16 * 60)).contains(minutes) else { return nil }
+            shifts.append(ProposedShift(date: date, start: start, end: end, unpaidBreakMinutes: pause))
+        }
+        return shifts
+    }
+
+    public static func cloudPreview(_ line: String, today: String, deviceOnly: DeviceOnlyText) -> CloudLine? {
+        guard let weekday = try? DayRef.weekday(today),
+              !RuleCheck.containsPrivateText(line, values: deviceOnly.documents) else { return nil }
+        let clean = RuleCheck.removeNames(line, fields: deviceOnly).jsTrimmed
+        guard !clean.isEmpty, !RuleCheck.containsDeviceOnly(clean, fields: deviceOnly) else { return nil }
+        return CloudLine(line: clean, date: today, weekday: DayRef.weekdays[weekday])
+    }
+
+    public static func cloudBody(_ line: String, today: String, deviceOnly: DeviceOnlyText, shownAndApproved: CloudLine?) -> CloudLine? {
+        guard let preview = cloudPreview(line, today: today, deviceOnly: deviceOnly), preview == shownAndApproved else { return nil }
+        return preview
+    }
+
+    private static func timeAppears(in quote: String, time: String) -> Bool {
+        guard Time.isValidTime(time) else { return false }
+        let hour = Int(time.prefix(2))!
+        let minute = Int(time.suffix(2))!
+        for match in writtenTime.all(in: quote) {
+            let sourceHour = Int(match[1]!)!
+            guard Int(match[2] ?? "0") == minute else { continue }
+            if let letter = match[3]?.lowercased() {
+                let twentyFourHour = sourceHour % 12 + (letter == "p" ? 12 : 0)
+                if (1...12).contains(sourceHour), twentyFourHour == hour { return true }
+            } else if sourceHour == hour || ((1...12).contains(sourceHour) && sourceHour == (hour + 11) % 12 + 1) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func timeQuoteEnd(in line: String, quote: String, time: String, from: Int) -> Int? {
+        guard !quote.jsTrimmed.isEmpty else { return nil }
+        let source = line as NSString
+        let quoted = quote as NSString
+        var cursor = from
+        while cursor < source.length {
+            let range = source.range(of: quote, options: .literal, range: NSRange(location: cursor, length: source.length - cursor))
+            guard range.location != NSNotFound else { break }
+            let end = NSMaxRange(range)
+            cursor = range.location + 1
+            if (isTimePart(source, at: range.location - 1) && isTimePart(quoted, at: 0)) ||
+                (isTimePart(source, at: end) && isTimePart(quoted, at: quoted.length - 1)) { continue }
+            // A quote with just the digits must still agree with adjacent AM or PM.
+            let suffix = meridiem.first(in: source.substring(from: end))?[0] ?? ""
+            if timeAppears(in: quote + suffix, time: time) { return end }
+        }
+        return nil
+    }
+
+    private static func isTimePart(_ text: NSString, at index: Int) -> Bool {
+        guard index >= 0, index < text.length else { return false }
+        return timePart.first(in: text.substring(with: NSRange(location: index, length: 1))) != nil
+    }
+
+    private static func breakAppears(in quote: String, minutes: Int) -> Bool {
+        if halfHour.first(in: quote) != nil { return minutes == 30 }
+        if oneHour.first(in: quote) != nil { return minutes == 60 }
+        if quarterHour.first(in: quote) != nil { return minutes == 15 }
+        return numericBreak.all(in: quote).contains { match in
+            let value = Double(match[1]!)!
+            let unit = match[2]!.lowercased().hasPrefix("h") ? 60.0 : 1.0
+            return value * unit == Double(minutes)
+        }
+    }
+}

@@ -1,0 +1,127 @@
+import CountMyHoursLogic
+import SwiftUI
+
+struct HoursWeekScreen: View {
+  @Environment(AppModel.self) private var app
+  let workspace: Workspace
+  let add: () -> Void
+  let check: () -> Void
+  let openShift: (String) -> Void
+  @State private var week: String?
+
+  private var firstDay: String {
+    if let week { return week }
+    let now = app.today()
+    let starts = app.hoursSettings?.weekStart ?? 1
+    let day = (try? DayRef.weekday(now)) ?? starts
+    return (try? DayRef.addDays(now, -((day - starts + 7) % 7))) ?? now
+  }
+
+  var body: some View {
+    let days = (0..<7).compactMap { try? DayRef.addDays(firstDay, $0) }
+    let shifts = app.hoursShifts
+    let weekShifts = shifts.filter { shift in
+      guard !shift.input.struck else { return false }
+      if days.contains(shift.input.date) { return true }
+      return ((try? Time.splitShiftDays(shift.input.timing)) ?? []).contains { days.contains($0.date) }
+    }
+    let dayMinutes = workedDays(shifts)
+    let period = app.hoursSettings?.period(on: app.today())
+    let weekTotal = days.reduce(0) { $0 + dayMinutes[$1, default: 0] }
+    let periodTotal = period.flatMap { period in
+      try? app.hoursSettings?.totals(shifts, in: period).loggedMinutes
+    }
+    let short = app.hoursStubs.contains { stub in
+      guard stub.verdict.state == .short, let period = stub.period, let last = days.last else { return false }
+      return period.start <= last && period.end >= firstDay
+    }
+
+    HoursPageView(title: "s03.title") {
+      if app.hoursSettings == nil { Text(workspace.name).font(T.bodyBold) }
+      VStack(alignment: .leading, spacing: T.gap) {
+        HStack {
+          Button { move(-7) } label: { Image(systemName: "chevron.left").frame(minWidth: T.size.touch, minHeight: T.size.touch) }
+            .accessibilityLabel(S.t("s03.previous_week"))
+          Spacer()
+          Text(HoursFormat.day(firstDay)).font(T.moneySmall)
+          Spacer()
+          Button { move(7) } label: { Image(systemName: "chevron.right").frame(minWidth: T.size.touch, minHeight: T.size.touch) }
+            .accessibilityLabel(S.t("s03.next_week"))
+        }
+        .buttonStyle(.plain)
+        HStack {
+          ForEach(days, id: \.self) { day in
+            let minutes = dayMinutes[day, default: 0]
+            let weekday = (try? DayRef.weekday(day)) ?? 0
+            let label = S.t(HoursWords.weekdays[weekday])
+            let outline = short && day == days.last(where: { dayMinutes[$0, default: 0] > 0 })
+            VStack(spacing: T.space.cozy) {
+              Text(label.prefix(2)).font(T.smallBold)
+              WeekPunch(worked: minutes > 0, outline: outline)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(S.t("s03.day_hours", ["day": label, "hours": HoursFormat.hours(minutes)]))
+          }
+        }
+        Divider().overlay(T.punchInk.opacity(T.fade.off))
+        Text(S.t("s03.week_hours")).font(T.smallBold)
+        Text(HoursFormat.hours(weekTotal)).font(T.hero).accessibilityIdentifier("s03.week_total")
+      }
+      .padding(T.edge)
+      .foregroundStyle(T.punchInk)
+      .background(T.punchCard, in: RoundedRectangle(cornerRadius: T.radius.card))
+
+      HoursValue(key: "s03.period_hours", value: periodTotal.map(HoursFormat.hours) ?? S.t("s08.blank"))
+      if let period, let next = try? DayRef.addDays(period.end, 1) {
+        HoursValue(key: "s03.next_payday", value: HoursFormat.day(next))
+      }
+      HoursAction(key: "s03.add_shift", primary: true, action: add)
+      HoursAction(key: "s03.check_stub", action: check).disabled(app.hoursSettings == nil)
+      if weekShifts.isEmpty {
+        Text(S.t("s03.empty")).font(T.small).foregroundStyle(T.p.secondText)
+      }
+      ForEach(weekShifts, id: \.input.id) { shift in
+        HoursShiftRow(shift: shift) { openShift(shift.input.id) }
+      }
+    }
+  }
+
+  private func move(_ days: Int) { week = try? DayRef.addDays(firstDay, days) }
+
+  private func workedDays(_ shifts: [Shift]) -> [String: Int] {
+    var result: [String: Int] = [:]
+    for shift in shifts where !shift.input.struck && !shift.input.planned {
+      let days = (try? Time.splitShiftDays(shift.input.timing)) ?? []
+      for day in days { result[day.date, default: 0] += day.minutes }
+    }
+    return result
+  }
+}
+
+struct HoursShiftRow: View {
+  let shift: Shift
+  let open: () -> Void
+
+  var body: some View {
+    Button(action: open) {
+      HStack {
+        VStack(alignment: .leading, spacing: T.space.tight) {
+          Text(HoursFormat.day(shift.input.date)).font(T.bodyBold)
+          Text(HoursFormat.timeRange(shift.input.start, shift.input.end))
+            .font(T.moneySmall)
+          if shift.input.struck { Text(S.t("s05.deleted")).font(T.smallBold).foregroundStyle(T.p.error) }
+          if shift.input.planned { Text(S.t("s06.planned")).font(T.smallBold).foregroundStyle(T.p.waiting) }
+        }
+        Spacer()
+        Image(systemName: "chevron.right")
+      }
+      .strikethrough(shift.input.struck)
+      .padding(T.gap)
+      .foregroundStyle(T.p.text)
+      .background(T.p.surface, in: RoundedRectangle(cornerRadius: T.radius.field))
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("shift." + shift.input.id)
+  }
+}
