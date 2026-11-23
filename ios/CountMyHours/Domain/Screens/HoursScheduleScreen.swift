@@ -1,0 +1,114 @@
+import CountMyHoursLogic
+import HybridKit
+import PhotosUI
+import SwiftUI
+
+/// S06: read my row from a photo of the posted schedule (device only), confirm each day as a planned shift, and mark
+/// a past planned shift as worked. With no device model that reads pictures, the shifts are typed instead.
+struct HoursScheduleScreen: View {
+  @Environment(AppModel.self) private var app
+  let back: () -> Void
+  let type: () -> Void
+  let edit: (String) -> Void
+  @State private var name: String?
+  @State private var item: PhotosPickerItem?
+  @State private var picture: FilePart?
+  @State private var rows: [Row] = []
+  @State private var busy = false
+  @State private var problem: String?
+  /// LocalStore is not observed: a save here bumps this, so the planned list draws again.
+  @State private var saves = 0
+
+  private struct Row: Identifiable {
+    let id: Int
+    var draft: HoursShiftDraft
+  }
+
+  private var writtenName: Binding<String> {
+    Binding(get: { name ?? app.hoursNames.nameOnSchedule }, set: { name = $0 })
+  }
+
+  var body: some View {
+    HoursPageView(title: "s06.title", back: back) {
+      if app.canReadSchedulePhoto {
+        HoursField(key: "s06.name", value: writtenName)
+        PhotosPicker(selection: $item, matching: .images) {
+          Text(S.t("s06.camera")).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.sandbagSecond)
+        .accessibilityIdentifier("s06.camera")
+        .onChange(of: item) { _, value in Task { await load(value) } }
+        HoursAction(key: busy ? "common.reading" : "s06.read", id: "s06.read", primary: true) { read() }
+          .disabled(busy || picture == nil || writtenName.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
+      } else {
+        Text(S.t("s06.no_model")).font(T.body).accessibilityIdentifier("s06.no_model")
+      }
+      if let problem { ErrorLine(text: S.t(problem)) }
+      ForEach($rows) { $row in
+        CardBox {
+          VStack(alignment: .leading, spacing: T.gap) {
+            HoursShiftPickers(prefix: "s04", draft: $row.draft)
+            HoursAction(key: "s06.confirm") { confirm(row) }.disabled(busy)
+          }
+        }
+      }
+      ForEach(plannedShifts(saves), id: \.input.id) { shift in
+        CardBox {
+          VStack(alignment: .leading, spacing: T.space.cozy) {
+            Text(HoursFormat.day(shift.input.date)).font(T.bodyBold)
+            HoursValue(key: "s05.start", value: HoursFormat.time(shift.input.start))
+            HoursValue(key: "s05.end", value: HoursFormat.time(shift.input.end))
+            Text(S.t("s06.planned")).font(T.small).foregroundStyle(T.p.waitingText)
+            if String(shift.input.end.prefix(10)) < app.today() {
+              HoursAction(key: "s06.worked") {
+                if app.editShift(shift.input.id, patch: ShiftPatch(planned: false), action: "worked_as_planned") { saves += 1 }
+                else { problem = "err.save" }
+              }
+            }
+            HoursAction(key: "s06.edit") { edit(shift.input.id) }
+          }
+        }
+      }
+      HoursAction(key: "s06.type", action: type)
+    } footer: {
+      EmptyView()
+    }
+  }
+
+  private func plannedShifts(_: Int) -> [Shift] {
+    app.hoursShifts.filter { $0.input.planned && !$0.input.struck }
+  }
+
+  private func load(_ item: PhotosPickerItem?) async {
+    guard let data = try? await item?.loadTransferable(type: Data.self) else { picture = nil; return }
+    let png = data.starts(with: [0x89, 0x50, 0x4E, 0x47])
+    picture = FilePart(mimeType: png ? "image/png" : "image/jpeg", data: data)
+  }
+
+  private func read() {
+    guard let picture, !busy else { return }
+    busy = true
+    problem = nil
+    rows = []
+    let written = writtenName.wrappedValue
+    Task {
+      let days = await app.readSchedule(picture, name: written) ?? []
+      let today = app.today()
+      rows = days.enumerated().map { index, day in
+        var draft = HoursShiftDraft(date: DayRef.resolveDayRef(day.day, today: today) ?? today, start: day.start, end: day.end)
+        draft.planned = true
+        return Row(id: index, draft: draft)
+      }
+      if rows.isEmpty { problem = "s06.missed" }
+      busy = false
+    }
+  }
+
+  private func confirm(_ row: Row) {
+    guard let shift = row.draft.input(Dates.newId(), source: .schedule, zone: app.hoursZone),
+          app.confirmScheduleShift(shift) else { problem = "s04.bad_shift"; return }
+    rows.removeAll { $0.id == row.id }
+    problem = nil
+    saves += 1
+  }
+}

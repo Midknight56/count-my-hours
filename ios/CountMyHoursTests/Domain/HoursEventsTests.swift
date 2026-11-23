@@ -7,8 +7,7 @@ import Testing
 
 @MainActor
 struct HoursEventsTests {
-  /// iOS has no schedule photo screen yet, so its two events have no place to fire.
-  static let notOnIOS: Set<String> = ["schedule_read", "schedule_confirm"]
+  static let notOnIOS: Set<String> = []
 
   @Test func everyDomainEventHasAPlaceInTheCode() throws {
     let url = AppInfo.sharedURL.appending(path: "tables/events.domain.json")

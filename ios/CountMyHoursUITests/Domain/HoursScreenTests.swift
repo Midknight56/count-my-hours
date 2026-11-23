@@ -79,6 +79,18 @@ final class HoursScreenTests: HoursUITestCase {
     show("S04-refused", title: "Add shift", checks: ["No times found. Pick times by hand."])
   }
 
+  /// iPhone has no device model that reads pictures and F2 never goes to the cloud, so S06 says to type the shifts
+  /// and still lists planned shifts.
+  func testS06SchedulePhoto() {
+    let planned = show("S06-planned", title: "Schedule photo",
+                       checks: ["Type the shifts on this device.", "Planned"])
+    XCTAssertTrue(planned.buttons["s06.type"].exists)
+    XCTAssertTrue(planned.buttons["s06.edit"].exists)
+    XCTAssertFalse(planned.buttons["s06.camera"].exists, "no photo pick without a model that reads it")
+    tap("s06.worked", in: planned)
+    XCTAssertTrue(planned.buttons["s06.worked"].waitForNonExistence(timeout: 4))
+  }
+
   func testS05Shift() {
     let logged = show("S05-logged", title: "Shift", checks: ["Logged", "Entered at", "No edits yet."])
     XCTAssertEqual(text("s05.date.value", in: logged).label, "Nov 9")

@@ -27,6 +27,12 @@ enum HoursDemo {
       if screen == "S05-edited" {
         _ = app.editShift("demo-shift", patch: ShiftPatch(unpaidBreakMinutes: 45), at: "2026-11-10T18:00:00.000Z")
       }
+    case "S06-planned":
+      // One planned shift from a schedule, already past, so Worked as planned shows.
+      let day = (try? DayRef.addDays(app.today(), -1)) ?? app.today()
+      _ = app.addShifts([ShiftInput(id: "demo-planned", date: day, start: "\(day)T09:00-05:00", end: "\(day)T17:00-05:00",
+                                    unpaidBreakMinutes: 0, source: .schedule, planned: true, note: "", struck: false)],
+                        at: "2026-11-01T18:00:00.000Z")
     case "S03-short", "S07-match", "S07-gap", "S09-match", "S09-short", "S09-over", "S09-cannot-tell", "S09-rounding",
          "S10-unfilled", "S10-offline", "S09-forty", "S09-forty-plus":
       let atThreshold = screen == "S09-forty" || screen == "S09-forty-plus"

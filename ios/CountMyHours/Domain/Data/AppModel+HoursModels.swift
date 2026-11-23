@@ -69,6 +69,45 @@ extension AppModel {
     return await hoursRouter.run(spec, prompt: prompt, generating: type, check: check)
   }
 
+  /// Apple's on device model takes text only (the router sends a call with files to the cloud), and a schedule photo
+  /// never goes up: F2 is device only. So an iPhone types the shifts until the kit has a device model that reads
+  /// pictures; the screen and the read stay wired for that day.
+  static let deviceReadsPictures = false
+  var canReadSchedulePhoto: Bool { Self.deviceReadsPictures && gateState == .ready }
+
+  /// Reads the row for the name as written from a schedule photo, on the device only. Rows are proposals: each one is
+  /// saved as a planned shift only when the person confirms it.
+  func readSchedule(_ picture: FilePart, name: String) async -> [ScheduleAnswer.Day]? {
+    let written = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !written.isEmpty, let prompt = prompt(.schedule, values: ["name_on_schedule": written]) else { return nil }
+    var names = hoursNames
+    if names.nameOnSchedule != written {
+      names.nameOnSchedule = written
+      guard saveHoursNames(names) else { return nil }
+    }
+    let result = await hoursRouter.run(hoursSpec(.schedule), prompt: prompt, files: [picture]) { text in
+      (try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8))) == nil
+        ? .reject(reason: "schema", rule: "Return JSON with a days list.") : .pass
+    }
+    guard let text = result.answer?.value,
+          let answer = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8)) else {
+      log("schedule_read", ["source": .word("none"), "rows": .number(0),
+                            "result": .word(result.failure == .deviceMissing ? "blocked" : "failed")])
+      return nil
+    }
+    let days = ScheduleCheck.checkSchedule(answer)
+    log("schedule_read", ["source": .word("device"), "rows": .number(min(999, days.count)),
+                          "result": .word(days.isEmpty ? "blocked" : "success")])
+    return days
+  }
+
+  /// One read row confirmed: saved as a planned shift from the schedule.
+  func confirmScheduleShift(_ shift: ShiftInput) -> Bool {
+    guard addShifts([shift]) else { return false }
+    log("schedule_confirm", ["rows": .number(1)])
+    return true
+  }
+
   var shiftLineLimit: Int {
     let configured = config.number("line_max_chars").flatMap(Int.init(exactly:)) ?? 300
     return configured > 0 ? configured : 300

@@ -7,7 +7,7 @@ struct HoursDashboard: View {
   let workspace: Workspace
 
   private enum Page: Hashable {
-    case addShift, shift(String)
+    case addShift, schedule, shift(String)
     case stubCheck(String?, String?, String?)
     case verdict(String), note(String), rules
   }
@@ -51,7 +51,7 @@ struct HoursDashboard: View {
   @ViewBuilder private var tabBody: some View {
     switch nav.tab {
     case .home:
-      HoursWeekScreen(workspace: workspace, add: { pages.append(.addShift) },
+      HoursWeekScreen(workspace: workspace, add: { pages.append(.addShift) }, schedule: { pages.append(.schedule) },
                       check: { openStub(app.hoursSettings?.period(on: app.today())) },
                       openShift: { pages.append(.shift($0)) })
     case .stubs:
@@ -71,6 +71,8 @@ struct HoursDashboard: View {
     switch page {
     case .addShift:
       HoursAddShiftScreen(back: back)
+    case .schedule:
+      HoursScheduleScreen(back: back, type: { pages[pages.count - 1] = .addShift }, edit: { pages.append(.shift($0)) })
     case let .shift(id):
       HoursShiftScreen(id: id, back: back)
     case let .stubCheck(start, end, id):
@@ -106,6 +108,8 @@ struct HoursDashboard: View {
     switch state.prefix(3) {
     case "S04":
       pages = [.addShift]
+    case "S06":
+      pages = [.schedule]
     case "S05":
       if let shift = app.hoursShifts.first { pages = [.shift(shift.input.id)] }
     case "S07":

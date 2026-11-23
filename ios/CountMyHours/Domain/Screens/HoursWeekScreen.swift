@@ -5,6 +5,7 @@ struct HoursWeekScreen: View {
   @Environment(AppModel.self) private var app
   let workspace: Workspace
   let add: () -> Void
+  let schedule: () -> Void
   let check: () -> Void
   let openShift: (String) -> Void
   @State private var week: String?
@@ -77,6 +78,7 @@ struct HoursWeekScreen: View {
         HoursValue(key: "s03.next_payday", value: HoursFormat.day(next))
       }
       HoursAction(key: "s03.add_shift", primary: true, action: add)
+      HoursAction(key: "s03.schedule", action: schedule)
       HoursAction(key: "s03.check_stub", action: check).disabled(app.hoursSettings == nil)
       if weekShifts.isEmpty {
         Text(S.t("s03.empty")).font(T.small).foregroundStyle(T.p.secondText)
