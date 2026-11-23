@@ -20,11 +20,22 @@ sealed interface Screen {
     data class WhatGoesUpScreen(val ask: Boolean = false) : Screen
     data object LedgerScreen : Screen
     data object AboutScreen : Screen
+    data object AddShift : Screen
+    data class Shift(val id: String, val edit: Boolean = false) : Screen
+    data object Schedule : Screen
+    data object PayStubs : Screen
+    data object StubCheck : Screen
+    data class Verdict(val id: String) : Screen
+    data class Note(val id: String) : Screen
+    data object Record : Screen
+    data object Rules : Screen
 }
 
 fun Screen.tab(): MainTab? = when (this) {
     is Screen.Main -> tab
     Screen.Tour, Screen.Setup -> null
+    Screen.AddShift, is Screen.Shift, Screen.Schedule, Screen.PayStubs, Screen.StubCheck,
+    is Screen.Verdict, is Screen.Note, Screen.Record, Screen.Rules -> MainTab.Home
     Screen.GateScreen, is Screen.WhatGoesUpScreen, Screen.LedgerScreen, Screen.AboutScreen -> MainTab.More
 }
 
@@ -63,6 +74,10 @@ class NavState(initial: Screen) {
         val to = backTarget() ?: return false
         replace(to)
         return true
+    }
+
+    fun replaceTop(screen: Screen) {
+        current.value = screen
     }
 
     fun replace(screen: Screen) {

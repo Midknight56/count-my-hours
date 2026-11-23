@@ -124,7 +124,9 @@ fun UpSheetHost(core: Core) {
     val isPhoto = p.attachments.any { it.kind == "image" }
     val isText = p.attachments.isEmpty()
     var ticked by remember(r) { mutableStateOf(false) }
-    val canRemember = isText && p.feature != com.midknightltd.countmyhours.data.MODEL_TEST
+    val canRemember = isText && p.feature !in setOf(com.midknightltd.countmyhours.data.MODEL_TEST,
+        com.midknightltd.countmyhours.data.SHIFT_READER, com.midknightltd.countmyhours.data.RULE_READER,
+        com.midknightltd.countmyhours.data.PAYROLL_NOTE)
     var dontAsk by remember(r) { mutableStateOf(false) }
     val model = core.config.models(core.modelKeyOf(p.feature)).firstOrNull() ?: ""
 

@@ -93,3 +93,31 @@ node tools/gates/model_gate.mjs
   or date the model wrote on screen without the code check.
 - Run `connectedDebugAndroidTest`, start an emulator, or open any window.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+
+## Answers before the first run (22 Nov, from the lane): these replace older text above
+
+- Kit 688cdea is in this repo (main 04ba6bd). Sync and journal for shifts, stubs, cards and revisions are done by the
+  shell from `shared/tables/collections.domain.json` (revisions sit under shifts and stubs). Do NOT edit the shell
+  data files (`data/Core.kt`, `Account.kt`, `Workspace.kt`, `DomainSync.kt`, `CoreActs.kt`, `MoreActs.kt`): a later kit
+  update would refuse them. Save a record with `core.recordDomainChange("workspaces/<ws>/shifts/<id>", json)` (null
+  deletes); read records from `workspace.domainRecords` (key = full path). See
+  `android/app/src/test/.../data/DomainSyncTest.kt`. Put Count My Hours' own code in new files (for example
+  `data/Shifts.kt` as thin wrappers over those two calls).
+- Fields in `shared/tables/device_only.json` never leave the device: the shell strips them. Keep a test of that.
+- Colours: use the palette from `shared/tables/theme.json` (generated into `ui/Tokens.kt` at build time), never a colour
+  literal.
+- Feature labels `up.feature_f1_shift` to `up.feature_f5_note` are in `shared/tables/strings.domain.en.json`.
+- The web side is done on branch `web8` (40194cf, not on main yet): read `web/src/logic/*.ts`, `web/src/data/hours.ts`
+  and the screens for the same behaviour, and match its tests.
+- You may edit `ui/*`, `MainActivity.kt` and the shell's `Nav`/route wiring to add the screens. Keep every shell test
+  green; never weaken one. If a shell UI test assumes the shell's own setup or home screen, leave it failing and name
+  it in your final message (a kit fix is coming), do not edit it.
+
+## Answers after the first stop (22 Nov, from the lane)
+
+- `shared/tables/theme.json` now holds "Punch card" as the default (main 52cc0a6); the generated palette reads it.
+  Do not edit it. The bright coral #FF6F59 is for the drawn gap hole later (job 13); `accent` is #D85E4B.
+- Fill the kit before any build or test: `HYBRID_KIT=C:/Users/adria/projects/hybrid-kit-vendor node tools/fill-kit.mjs`
+  from the worktree root. No temp validation copy is needed.
+- `shared/rules/us-federal.json` now has a third source, "When is overtime pay due? (state laws)". Setup shows it
+  under the preset's source line, as the web does after its next change.
