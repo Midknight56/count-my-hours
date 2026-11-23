@@ -1,27 +1,27 @@
 {
-  "default": "Shell",
+  "default": "Punch card",
   "palettes": {
-    "Shell": {
+    "Punch card": {
       "light": {
-        "background": "#F6F4EF",
-        "surface": "#FFFDFA",
-        "raised": "#E5ECF5",
-        "text": "#1F3A5F",
-        "second_text": "#465C76",
-        "second_on_raised": "#45536A",
-        "line": "#465C76",
-        "main": "#E07A3F",
-        "main_text": "#191A26",
-        "device": "#D9F1E5",
-        "device_text": "#19513E",
-        "cloud": "#DDECFB",
-        "cloud_text": "#1F3A5F",
-        "wait": "#F9E5B4",
-        "wait_text": "#693B12",
-        "error": "#9B352C",
-        "error_on_raised": "#972B2B",
-        "accent": "#E07A3F",
-        "focus": "#1F3A5F",
+        "background": "#F4F1EA",
+        "surface": "#FFFFFF",
+        "raised": "#E6E1D6",
+        "text": "#0F3D3E",
+        "second_text": "#3E5E5F",
+        "second_on_raised": "#3E5E5F",
+        "line": "#0F3D3E",
+        "main": "#0F3D3E",
+        "main_text": "#F4F1EA",
+        "device": "#7FE0B0",
+        "device_text": "#0F3D3E",
+        "cloud": "#E3ECEC",
+        "cloud_text": "#0F3D3E",
+        "wait": "#FFE1DB",
+        "wait_text": "#0F3D3E",
+        "error": "#A8321F",
+        "error_on_raised": "#A8321F",
+        "accent": "#D85E4B",
+        "focus": "#0F3D3E",
         "shade": "#000000"
       }
     }

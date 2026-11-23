@@ -219,14 +219,14 @@ it.each(features)('ships prompt %s', (name) => {
   expect(prompt).not.toMatch(prohibitedCopy);
 });
 
-it('keeps a single weekly rule with both source quotes', () => {
+it('keeps a single weekly rule with its source quotes, the state case included', () => {
   expect(preset).toHaveLength(1);
   const [rule] = preset;
   expect(rule).toMatchObject({ kind: 'weekly', threshold_hours: 40, multiplier: 1.5, read_date: '2026-11-22' });
   const sources = [rule, ...rule.additional_sources];
-  expect(sources.map(({ section }) => section)).toEqual(['When is overtime pay due?', '29 CFR 778.101']);
+  expect(sources.map(({ section }) => section)).toEqual(['When is overtime pay due?', '29 CFR 778.101', 'When is overtime pay due? (state laws)']);
   for (const source of sources) {
-    expect(source.quote).toContain('40 hours');
+    if (source.section !== 'When is overtime pay due? (state laws)') expect(source.quote).toContain('40 hours');
     expect(source.read_date).toBe('2026-11-22');
     expect(new URL(source.url).protocol).toBe('https:');
   }
