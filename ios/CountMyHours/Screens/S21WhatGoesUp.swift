@@ -4,6 +4,8 @@ import SwiftUI
 struct SendSheet: View {
   @Environment(AppModel.self) private var app
   let request: AppModel.SendRequest
+  /// A queued job waits for signal, so being offline does not hold its Send (a rule page on web does the same).
+  var queued = false
   let onSend: () -> Void
   let onNotNow: () -> Void
   @State private var saveFailed = false
@@ -21,7 +23,7 @@ struct SendSheet: View {
     } bar: {
       VStack(spacing: T.gap) {
         MainButton(title: S.t("up.send"), id: "up.send",
-                   why: app.online ? app.cloudBlock(text: request.text) : S.t("chip.offline")) {
+                   why: app.online || queued ? app.cloudBlock(text: request.text) : S.t("chip.offline")) {
           if app.recordSend(request) { onSend() } else { saveFailed = true }
         }
         Button(S.t("up.not_now"), action: onNotNow).buttonStyle(.sandbagSecond)
@@ -51,7 +53,7 @@ struct CountryMenu: View {
           Spacer()
           Image(systemName: T.icon.chevronDown).font(T.glyph.dropdown)
         }
-        .foregroundStyle(T.p.main)
+        .foregroundStyle(T.p.text)
         .frame(minHeight: T.size.touch)
       }
     }

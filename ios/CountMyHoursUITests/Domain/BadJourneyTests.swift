@@ -23,6 +23,10 @@ final class BadJourneyTests: HoursUITestCase {
     tap("s12.add", in: app)
     enter("Keep a copy of the hours you worked.", in: "s12.page", using: app)
     tap("s12.read", in: app)
+    // The send sheet shows the exact page first; a queued page may go while offline.
+    XCTAssertTrue(app.buttons["up.send"].waitForExistence(timeout: 4))
+    capture("S12-send-sheet")
+    tap("up.send", in: app)
     _ = text("Saved until you are online.", in: app)
     capture("S12-queued")
 

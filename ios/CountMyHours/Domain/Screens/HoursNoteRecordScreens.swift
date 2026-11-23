@@ -52,25 +52,31 @@ struct HoursPayrollNoteScreen: View {
           bodyText = displayed.body
           slotValues = [:]
           editing = true
+          app.log("payroll_note_action", ["action": .word("edit"), "result": .word("success")])
         }
         HStack {
           HoursAction(key: copied ? "s10.copied" : "s10.copy", id: "s10.copy") {
             UIPasteboard.general.string = displayed.subject + "\n\n" + displayed.body
             copied = true
+            app.log("payroll_note_action", ["action": .word("copy"), "result": .word("success")])
           }
           .disabled(!ready)
           ShareLink(item: displayed.body, subject: Text(displayed.subject)) { Text(S.t("s10.share")) }
             .buttonStyle(.sandbagSecond).accessibilityIdentifier("s10.share").disabled(!ready)
+            .simultaneousGesture(TapGesture().onEnded {
+              app.log("payroll_note_action", ["action": .word("share"), "result": .word("success")])
+            })
         }
         HoursAction(key: "s10.mark_sent") {
-          save(displayed, sentAt: Dates.stamp())
+          let sent = save(displayed, sentAt: Dates.stamp())
+          app.log("payroll_note_action", ["action": .word("mark_sent"), "result": .word(sent ? "success" : "failed")])
         }
         .disabled(!ready || saved.sentAt != nil)
       }
-      if failed { ErrorLine(text: S.t("common.not_saved")) }
+      if failed { ErrorLine(text: S.t("err.save")) }
     } footer: {
       if !editing {
-        HoursAction(key: writing ? "common.writing" : "s10.write", id: "s10.write", primary: true, action: write)
+        HoursAction(key: "s10.write", id: "s10.write", primary: true, action: write)
           .disabled(writing)
       }
     }
@@ -105,10 +111,12 @@ struct HoursPayrollNoteScreen: View {
     }
   }
 
-  private func save(_ note: Note, sentAt: String?) {
+  @discardableResult
+  private func save(_ note: Note, sentAt: String?) -> Bool {
     failed = !app.saveHoursNote(HoursNote(id: id, note: note, sentAt: sentAt))
     if !failed { editing = false }
     copied = false
+    return !failed
   }
 }
 

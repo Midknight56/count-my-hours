@@ -15,7 +15,7 @@ struct CountMyHoursApp: App {
     } else {
       model = AppModel(online: !Launch.offline, now: { HoursPickerDate.day(.now) })
     }
-    model.connectHoursSync()
+    model.moveHoursRowsToTableKinds()
     #if DEBUG
     if let out = Launch.value("-renderIcon") { Icon.render(to: out); exit(0) }
     if Launch.screen == "S2" { model.prefs.tourDone = true; model.savePrefs() }
@@ -32,8 +32,8 @@ struct CountMyHoursApp: App {
       root
         .environment(app)
         .environment(nav)
-        .environment(\.colorScheme, T.p.dark ? .dark : .light)
-        .tint(T.p.main)
+        .preferredColorScheme(T.p.hasDark ? nil : .light)
+        .tint(T.p.accent)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
         .sheet(isPresented: .constant(!app.syncConflicts.isEmpty)) {
@@ -86,8 +86,8 @@ struct RootView: View {
     .fullScreenCover(item: $nav.sheet) { sheet in
       SheetHost(sheet: sheet)
         .environment(app).environment(nav)
-        .environment(\.colorScheme, T.p.dark ? .dark : .light)
-        .tint(T.p.main)
+        .preferredColorScheme(T.p.hasDark ? nil : .light)
+        .tint(T.p.accent)
     }
     .onAppear {
       guard !launched else { return }

@@ -12,7 +12,7 @@ nonisolated enum HoursWords {
     let domain = WordTable(url: AppInfo.sharedURL.appending(path: "tables/strings.domain.en.json"))
     return Set(domain.table.keys.filter { !$0.hasPrefix("s06.") })
       .union(["s06.name", "s06.planned", "s06.worked", "app.name", "tab.more", "common.back", "common.cancel", "common.next", "common.done", "common.reading",
-              "common.writing", "common.not_saved", "export.failed", "setup.save_failed", "common.yes", "common.no",
+              "err.save", "export.failed", "setup.save_failed", "common.yes", "common.no",
               "up.free_line", "up.personal", "err.cloud_help_off"])
   }()
 }

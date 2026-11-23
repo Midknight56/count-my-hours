@@ -1,82 +1,66 @@
 import Foundation
 import HybridKit
 
-/// The domain uses the shell's journal and switch for the child collections of a workspace.
-nonisolated enum HoursSync {
-  static let collections = ["shift": "shifts", "stub": "stubs", "card": "cards", "revision": "revisions"]
+/// Count My Hours rows live under the kinds of shared/tables/collections.domain.json, so the shell's sync table journals,
+/// pulls and deletes them: `shifts/<id>`, `stubs/<id>`, `cards/<id>`, and a shift's history at `shifts/<id>/revisions/<id>`.
+extension AppModel {
+  static let shiftsKind = "shifts"
+  static let stubsKind = "stubs"
+  static let cardsKind = "cards"
+  static func revisionsKind(shift id: String) -> String { "\(shiftsKind)/\(id)/revisions" }
 
-  static func path(workspace: String, kind: String, id: String) -> String? {
-    guard let collection = collections[kind], !id.isEmpty, !id.contains("/") else { return nil }
-    return "\(workspace)/\(collection)/\(id)"
+  /// The rows straight under one collection kind, without the rows nested under them.
+  func hoursRows<T: Decodable>(_ kind: String, as type: T.Type) -> [T] {
+    let depth = kind.split(separator: "/").count + 1
+    return store.records.filter { $0.key.hasPrefix(kind + "/") && $0.key.split(separator: "/").count == depth }
+      .keys.compactMap { key in store.get(kind, String(key.dropFirst(kind.count + 1)), as: type) }
   }
-}
 
-/// Firestore does not cascade a document deletion to its child collections. The shell
-/// deletes the workspace after its account marker, so clear those children in that step.
-nonisolated struct HoursAccountRemote: AccountRemote {
-  let base: any AccountRemote
-
-  func signInQuietly() async -> AccountSignIn { await base.signInQuietly() }
-  func write(_ path: String, _ data: JSONValue) async -> RemoteWrite { await base.write(path, data) }
-  func read(_ path: String) async throws -> JSONValue? { try await base.read(path) }
-  func documents(_ collection: String) async throws -> [RemoteDocument] { try await base.documents(collection) }
-  func markDeletion(_ path: String) async -> RemoteWrite { await base.markDeletion(path) }
-  func refreshSession() async { await base.refreshSession() }
-  func deleteUser() async -> Bool { await base.deleteUser() }
-
-  func delete(_ path: String) async -> RemoteWrite {
-    let parts = path.split(separator: "/")
-    if parts.count == 4, parts[0] == "users", parts[2] == "workspaces" {
-      do {
-        for child in HoursSync.collections.values.sorted() {
-          let collection = path + "/" + child
-          while true {
-            let records = try await base.documents(collection)
-            if records.isEmpty { break }
-            for record in records {
-              let result = await base.delete(collection + "/" + record.id)
-              if result != .ok { return result }
-            }
-          }
-        }
-      } catch {
-        return .offline
+  /// Rows saved before the table kinds (`shift/<id>`, `revision/<id>`, ...) move once to their table kinds.
+  func moveHoursRowsToTableKinds() {
+    let old = ["shift": Self.shiftsKind, "stub": Self.stubsKind, "card": Self.cardsKind]
+    var moved: [(kind: String, id: String, value: JSONValue)] = []
+    for (key, value) in store.records {
+      let parts = key.split(separator: "/").map(String.init)
+      guard parts.count == 2 else { continue }
+      if let kind = old[parts[0]] {
+        moved.append((kind, parts[1], value))
+      } else if parts[0] == "revision", let target = value["target"]?.stringValue {
+        moved.append((Self.revisionsKind(shift: target), parts[1], value))
       }
     }
-    return await base.delete(path)
-  }
-}
-
-extension AppModel {
-  func connectHoursSync() {
-    guard let existing = syncRemote, !(existing is HoursAccountRemote), let journal = syncJournal else { return }
-    let remote = HoursAccountRemote(base: existing)
-    var schemas = Self.syncSchemas(guards)
-    for kind in HoursSync.collections.keys { schemas[kind] = guards[kind + ".schema.json"] }
-    syncRemote = remote
-    accountSync = AccountSync(remote: remote, journal: journal, schemas: schemas, signal: flags,
-                              syncOn: { [syncFlag] in syncFlag.isOn })
+    guard !moved.isEmpty else { return }
+    do {
+      try store.replace(kinds: ["shift", "stub", "card", "revision"], with: moved)
+      reload()
+      journalSync(put: moved.map { ($0.kind, $0.id) }, remove: [])
+    } catch {
+      lastError = "Rows not moved. \(error)"  // words-ok: for logs and tests, no screen shows it
+    }
   }
 
+  /// After a sign in on a phone that already keeps the workspace: the account's rows this phone does not have yet.
   func loadLinkedHours() async {
     guard let workspace, hoursSettings != nil, activeHoursScope == nil, online, consent.syncOn, signedIn,
           let accountSync, let remote = syncRemote, let uid = await accountSync.signedInUid() else { return }
     let base = "users/\(uid)/" + Self.workspacePath
-    var records: [(kind: String, id: String, value: JSONValue)] = []
+    var tree: [String: JSONValue] = [:]
     do {
-      for (kind, collection) in HoursSync.collections {
+      for collection in syncTable.top {
         for document in try await remote.documents(base + "/" + collection) {
-          guard document.data["id"]?.stringValue == document.id,
-                case var .object(fields) = document.data else { continue }
-          if kind == "stub" { fields["quotes"] = .object([:]) }
-          let value = JSONValue.object(fields)
-          if store.passes(kind + ".schema.json", value) { records.append((kind, document.id, value)) }
+          tree["\(Self.workspacePath)/\(collection)/\(document.id)"] = document.data
+          for child in syncTable.children(of: collection) {
+            let folder = "\(collection)/\(document.id)/\(child)"
+            for nested in try await remote.documents(base + "/" + folder) {
+              tree["\(Self.workspacePath)/\(folder)/\(nested.id)"] = nested.data
+            }
+          }
         }
       }
       guard await accountSync.signedInUid() == uid, self.workspace == workspace, activeHoursScope == nil,
             let scope = prepareHoursScope(), scope.uid == nil || scope.uid == uid else { return }
       // A workspace already kept on this iPhone may have local changes waiting.
-      let missing = records.filter { store.records["\($0.kind)/\($0.id)"] == nil }
+      let missing = pulledRows(tree).filter { store.records["\($0.kind)/\($0.id)"] == nil }
       try store.replace(kinds: [], with: missing)
       reload()
     } catch {
@@ -85,51 +69,10 @@ extension AppModel {
     }
   }
 
+  /// Saves rows of the hours scope; the shell journals each one under its table path.
   @discardableResult
   func commitHours(_ puts: [(kind: String, id: String, value: any Encodable)]) -> Bool {
-    connectHoursSync()
-    guard prepareHoursScope() != nil, commit(puts) else { return false }
-    let changes = puts.compactMap { put -> SyncChange? in
-      guard let path = HoursSync.path(workspace: Self.workspacePath, kind: put.kind, id: put.id),
-            let record = store.records["\(put.kind)/\(put.id)"]?.objectValue else { return nil }
-      let after = hoursCloudShape(kind: put.kind, record: record)
-      return SyncChange(id: Dates.newId(), path: path, kind: put.kind, after: after)
-    }
-    guard !changes.isEmpty else { return true }
-    syncWaiting += changes.count
-    guard let syncJournal else { return true }
-    let previous = syncChain
-    let owner = defaults.string(forKey: Self.ownerKey)
-    syncChain = Task {
-      await previous?.value
-      let journal: any SyncJournal
-      if let owner, owner != defaults.string(forKey: Self.ownerKey) {
-        journal = FileSyncJournal(url: ownerFolder(owner).appending(path: "sync-journal.json"))
-      } else {
-        journal = syncJournal
-      }
-      do {
-        for change in changes { try await journal.add(change) }
-      } catch {
-        lastError = String(describing: error)
-      }
-    }
-    if consent.syncOn { Task { await syncAccount() } }
-    return true
-  }
-
-  private func hoursCloudShape(kind: String, record: [String: JSONValue]) -> JSONValue {
-    guard let properties = guards[kind + ".schema.json"]?.schema["properties"]?.objectValue else { return .object([:]) }
-    var safe = record.filter { properties[$0.key] != nil }
-    if kind == "stub" { safe["quotes"] = .object([:]) }
-    if kind == "shift", let text = safe["note"]?.stringValue, containsHoursPrivateText(text) {
-      safe["note"] = .string("")
-    }
-    if kind == "revision", safe["field"]?.stringValue == "note" {
-      for key in ["old", "new"] {
-        if let text = safe[key]?.stringValue, containsHoursPrivateText(text) { safe[key] = .string("") }
-      }
-    }
-    return .object(safe)
+    guard prepareHoursScope() != nil else { return false }
+    return commit(puts)
   }
 }

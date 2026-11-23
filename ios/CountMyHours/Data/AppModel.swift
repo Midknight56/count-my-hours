@@ -16,6 +16,11 @@ final class AppModel {
   let shared: URL
   let folder: URL
   let guards: [String: SchemaGuard]
+  /// The app's own collections (`tables/collections.domain.json`): their rows sync beside the workspace.
+  let syncTable: SyncTable
+  /// The app hook for derived fields: given a row's path, the row and every app row of the workspace, it returns the row
+  /// with its derived fields worked out again. Runs after a pull and when the account copy is taken. Nil does nothing.
+  @ObservationIgnored var fillDerived: ((_ path: String, _ record: JSONValue, _ rows: [String: JSONValue]) -> JSONValue)?
   let store: LocalStore
   let privateStore: LocalStore
   let defaults: UserDefaults
@@ -89,7 +94,9 @@ final class AppModel {
     exportFolder = base.appending(path: "exports")
     guards = DomainFiles.loadForLaunch { try Schemas.load(shared: sharedURL) }
     events = DomainFiles.loadForLaunch { try EventTable(url: sharedURL.appending(path: "tables/events.json")) }
-    store = LocalStore(file: "workspace.json", folder: base, guards: guards)
+    let table = DomainFiles.loadForLaunch { [guards] in try DomainFiles.syncTable(shared: sharedURL, guards: guards) }
+    syncTable = table
+    store = LocalStore(file: "workspace.json", folder: base, guards: guards, schemaOf: Self.schemaOf(table))
     privateStore = LocalStore(file: "private.json", folder: base, guards: guards)
     self.defaults = defaults
     today = now
@@ -141,9 +148,11 @@ final class AppModel {
       syncJournal = journal
       syncRemote = remote
       accountSync = AccountSync(remote: remote, journal: journal,
-                                schemas: Self.syncSchemas(guards), signal: flags, syncOn: { [syncFlag] in syncFlag.isOn })
+                                schemas: Self.syncSchemas(guards, table: table), signal: flags,
+                                syncOn: { [syncFlag] in syncFlag.isOn }, table: table)
     }
     reload()
+    Task { await refreshGate() }
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.
     Task { await runQueue() }
     if privateStore.get("prefs", "self", as: Prefs.self) == nil { savePrefs() }
@@ -196,7 +205,9 @@ final class AppModel {
     refreshCloudFlag()
   }
 
-  func refreshGate() { gateState = ai.gate.state }
+  /// Reads the model's state again, bounded by the gate's 5 s limit (a check that does not answer shows as not ready),
+  /// and shows the result. Startup and the Check button use it; until it finishes the last known state shows.
+  func refreshGate() async { gateState = await ai.gate.check() }
 
   // MARK: Saving
 
@@ -286,10 +297,12 @@ final class AppModel {
   }
 
   func log(_ name: String, _ params: [String: TelemetryValue] = [:]) {
-    guard events.allows(name, params) else {
-      // A refused event sends nothing. A debug build notes it here.
+    if let reason = events.refusal(name, params, features: ai.featureIds) {
+      // A refused event sends nothing. A debug build notes why here.
       #if DEBUG
-      os_log("event refused: %{public}@", name)
+      os_log("event refused: %{public}@", reason)
+      #else
+      _ = reason
       #endif
       return
     }
@@ -322,17 +335,31 @@ struct EventTable {
   /// The name is in the table.
   func knows(_ name: String) -> Bool { table[name] != nil }
 
-  func allows(_ name: String, _ params: [String: TelemetryValue]) -> Bool {
-    guard let spec = table[name] else { return false }
-    for (key, value) in params {
-      guard let rule = spec[key] else { return false }
+  /// Why an event is refused, or nil when it may be logged. A "feature" rule takes one of the app's registered feature
+  /// ids (`features`) or model_test; an "int" rule takes a whole number; a list takes one of its words.
+  func refusal(_ name: String, _ params: [String: TelemetryValue], features: Set<String> = []) -> String? {
+    guard let spec = table[name] else { return "\"\(name)\" is not an event" }
+    for (key, value) in params.sorted(by: { $0.key < $1.key }) {
+      let field = "\"\(name).\(key)\""
+      guard let rule = spec[key] else { return "\(field) is not a value of this event" } // words-ok: debug log only
       switch (rule, value) {
-      case let (allowed as [String], .word(w)): if !allowed.contains(w) { return false }
-      case let (kind as String, .number): if kind != "int" { return false }
-      case let (kind as String, .word(w)): if kind == "int" || w.isEmpty { return false }
-      default: return false
+      case let (allowed as [String], .word(w)):
+        if !allowed.contains(w) { return "\(field) must be one of \(allowed.joined(separator: ", "))" }
+      case let (kind as String, .number) where kind == "int":
+        continue
+      case let (kind as String, .word(w)) where kind == "feature":
+        if w != Self.builtInFeature && !features.contains(w) { return "\(field) must be a registered feature" } // words-ok: debug log only
+      default:
+        return "\(field) has the wrong kind of value" // words-ok: debug log only
       }
     }
-    return true
+    return nil
+  }
+
+  /// The model check's feature name, allowed in every app.
+  static let builtInFeature = "model_test"
+
+  func allows(_ name: String, _ params: [String: TelemetryValue], features: Set<String> = []) -> Bool {
+    refusal(name, params, features: features) == nil
   }
 }

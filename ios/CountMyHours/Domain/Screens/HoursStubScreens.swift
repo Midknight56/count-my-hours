@@ -107,7 +107,7 @@ struct HoursStubCheckScreen: View {
       if !pasting {
         HoursAction(key: "s08.check", primary: true) {
           if let stub = app.saveStub(draft) { checked(stub.id) }
-          else { problem = "common.not_saved" }
+          else { problem = "err.save" }
         }
       }
     }

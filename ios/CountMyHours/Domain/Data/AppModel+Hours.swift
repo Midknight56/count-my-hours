@@ -8,15 +8,15 @@ extension AppModel {
   var hoursNames: HoursNames { getHoursPrivate("hours_names", "self", as: HoursNames.self) ?? HoursNames() }
   var hoursShifts: [Shift] {
     guard activeHoursScope != nil else { return [] }
-    return store.all("shift", as: Shift.self).sorted { $0.input.start < $1.input.start }
+    return hoursRows(Self.shiftsKind, as: Shift.self).sorted { $0.input.start < $1.input.start }
   }
   var hoursStubs: [HoursStub] {
     guard activeHoursScope != nil else { return [] }
-    return store.all("stub", as: HoursStub.self).sorted { $0.at > $1.at }
+    return hoursRows(Self.stubsKind, as: HoursStub.self).sorted { $0.at > $1.at }
   }
   var hoursCards: [HoursRuleCard] {
     guard activeHoursScope != nil else { return [] }
-    return store.all("card", as: HoursRuleCard.self).sorted { $0.id < $1.id }
+    return hoursRows(Self.cardsKind, as: HoursRuleCard.self).sorted { $0.id < $1.id }
   }
 
   func startHours(_ settings: HoursSettings, names: HoursNames) -> Bool {
@@ -34,6 +34,8 @@ extension AppModel {
       reload()
       journalSync(put: [("workspace", workspace.id)], remove: [])
       setSync(true)
+      log("hours_setup", ["period_kind": .word(settings.periodKind.rawValue), "rule_kind": .word(settings.overtime.kindWord)])
+      log("hours_rule_change", ["kind": .word(settings.overtime.kindWord)])
       return true
     } catch {
       try? privateStore.remove(privateKind, "self")
@@ -58,8 +60,8 @@ extension AppModel {
   }
 
   func recordForShift(_ id: String) -> ShiftRecord? {
-    guard activeHoursScope != nil, let shift = store.get("shift", id, as: Shift.self) else { return nil }
-    let revisions = store.all("revision", as: Revision.self).filter { $0.target == id }
+    guard activeHoursScope != nil, let shift = store.get(Self.shiftsKind, id, as: Shift.self) else { return nil }
+    let revisions = hoursRows(Self.revisionsKind(shift: id), as: Revision.self).filter { $0.target == id }
     // Codable is the shared representation for the package's shift and its revision list.
     struct Snapshot: Encodable { let shift: Shift; let revisions: [Revision] }
     let sorted = revisions.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
@@ -78,7 +80,7 @@ extension AppModel {
   func addShifts(_ shifts: [ShiftInput], at: String = Dates.stamp()) -> Bool {
     guard workspace != nil, !storeUnreadable, !accountSwitching, !deletingData, !shifts.isEmpty,
           prepareHoursScope() != nil, Set(shifts.map(\.id)).count == shifts.count,
-          shifts.allSatisfy({ store.records["shift/\($0.id)"] == nil }) else { return false }
+          shifts.allSatisfy({ store.records["\(Self.shiftsKind)/\($0.id)"] == nil }) else { return false }
     do {
       let records = try shifts.map { input in
         var input = input
@@ -86,13 +88,22 @@ extension AppModel {
         input.end = HoursFormat.wireStamp(input.end)
         return try Record.addShift(input, enteredAt: at)
       }
-      return persistShifts(records)
+      guard persistShifts(records) else { return false }
+      log("shift_save", ["source": .word(shifts[0].source.rawValue)])
+      return true
     } catch {
       return false
     }
   }
 
-  func editShift(_ id: String, patch: ShiftPatch, at: String = Dates.stamp()) -> Bool {
+  /// `action` is the event's word: edit, or worked_as_planned for the one tap that confirms a planned shift.
+  func editShift(_ id: String, patch: ShiftPatch, at: String = Dates.stamp(), action: String = "edit") -> Bool {
+    let saved = changeShift(id, patch: patch, at: at)
+    log("shift_change", ["action": .word(action), "result": .word(saved ? "success" : "failed")])
+    return saved
+  }
+
+  private func changeShift(_ id: String, patch: ShiftPatch, at: String) -> Bool {
     guard let prior = recordForShift(id), !prior.shift.input.struck else { return false }
     let normalized = ShiftPatch(date: patch.date, start: patch.start.map(HoursFormat.wireStamp),
                                 end: patch.end.map(HoursFormat.wireStamp), unpaidBreakMinutes: patch.unpaidBreakMinutes,
@@ -103,18 +114,23 @@ extension AppModel {
   }
 
   func strikeShift(_ id: String, at: String = Dates.stamp()) -> Bool {
-    guard let prior = recordForShift(id), !prior.shift.input.struck,
-          let next = try? Record.strikeShift(prior, at: at, id: Dates.newId()) else { return false }
-    return persistShifts([next])
+    var saved = false
+    if let prior = recordForShift(id), !prior.shift.input.struck,
+       let next = try? Record.strikeShift(prior, at: at, id: Dates.newId()) {
+      saved = persistShifts([next])
+    }
+    log("shift_change", ["action": .word("delete"), "result": .word(saved ? "success" : "failed")])
+    return saved
   }
 
   private func persistShifts(_ records: [ShiftRecord]) -> Bool {
     guard !storeUnreadable, !accountSwitching, !deletingData else { return false }
     var puts: [(kind: String, id: String, value: any Encodable)] = []
     for record in records {
-      puts.append(("shift", record.shift.input.id, record.shift))
-      for revision in record.revisions where store.records["revision/\(revision.id)"] == nil {
-        puts.append(("revision", revision.id, revision))
+      puts.append((Self.shiftsKind, record.shift.input.id, record.shift))
+      let revisions = Self.revisionsKind(shift: record.shift.input.id)
+      for revision in record.revisions where store.records["\(revisions)/\(revision.id)"] == nil {
+        puts.append((revisions, revision.id, revision))
       }
     }
     let changedIDs = Set(records.map(\.shift.input.id))
@@ -124,7 +140,7 @@ extension AppModel {
       let next = HoursVerdict.Saved(review.gap)
       if next != stub.verdict {
         stub.verdict = next
-        puts.append(("stub", stub.id, stub))
+        puts.append((Self.stubsKind, stub.id, stub))
       }
     }
     return commitHours(puts)
@@ -156,10 +172,11 @@ extension AppModel {
     let quotes = Dictionary(uniqueKeysWithValues: draft.quotes.map { ($0.key.rawValue, $0.value) })
     let previous = stubQuotes(stub.id)
     guard putHoursPrivate("hours_stub_quotes", stub.id, quotes) else { return nil }
-    guard commitHours([("stub", stub.id, stub)]) else {
+    guard commitHours([(Self.stubsKind, stub.id, stub)]) else {
       _ = putHoursPrivate("hours_stub_quotes", stub.id, previous)
       return nil
     }
+    log("stub_check", ["state": .word(stub.verdict.state.rawValue)])
     return stub
   }
 
@@ -184,5 +201,16 @@ extension AppModel {
       roundingLine = nil
     }
     return HoursReview(period: period, gap: gap, totals: totals, roundingLine: roundingLine)
+  }
+}
+
+extension OvertimeRule {
+  /// The event word of the rule: none, weekly or daily.
+  var kindWord: String {
+    switch self {
+    case .none: "none"
+    case .weekly: "weekly"
+    case .daily: "daily"
+    }
   }
 }

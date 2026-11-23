@@ -10,6 +10,8 @@ struct HoursRulesScreen: View {
   @State private var page = ""
   @State private var reading = false
   @State private var message: String?
+  /// The send sheet: a rule page goes up only after Send, as on web and Android.
+  @State private var sending: AppModel.SendRequest?
   @FocusState private var entering: Bool
 
   var body: some View {
@@ -64,6 +66,9 @@ struct HoursRulesScreen: View {
         }
       }
     }
+    .sheet(item: $sending) { request in
+      SendSheet(request: request, queued: true, onSend: { send(request) }, onNotNow: { sending = nil; reading = false })
+    }
     .fileImporter(isPresented: $showFile, allowedContentTypes: [.plainText]) { result in
       guard let url = try? result.get() else { return }
       let scoped = url.startAccessingSecurityScopedResource()
@@ -80,19 +85,28 @@ struct HoursRulesScreen: View {
 
   private func read() {
     entering = false
-    reading = true
     message = nil
+    if app.containsHoursPrivateText(page) {
+      message = "up.personal"
+    } else if let request = app.rulesSendRequest(page) {
+      reading = true
+      sending = request
+    } else {
+      message = "err.save"
+    }
+  }
+
+  private func send(_ request: AppModel.SendRequest) {
+    sending = nil
     let before = app.hoursCards.count
     let input = page
     Task {
-      if app.containsHoursPrivateText(input) {
-        message = "up.personal"
-      } else if await app.queueRules(input) {
+      if await app.sendRules(request, page: input) {
         adding = false
         page = ""
         if app.online && app.flags.isCloudOn && app.hoursCards.count == before { message = "s12.no_cards" }
       } else {
-        message = "common.not_saved"
+        message = "err.save"
       }
       reading = false
     }

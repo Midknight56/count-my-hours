@@ -25,14 +25,15 @@ struct ShiftStoreTests {
     let changes = try await journal.all()
     let path = "workspaces/\(AppModel.workspaceId)"
     #expect(changes.filter { $0.path == "\(path)/shifts/\(shift.id)" }.count == 3)
-    #expect(changes.filter { $0.path.hasPrefix("\(path)/revisions/") }.count == 2)
+    #expect(changes.filter { $0.path.hasPrefix("\(path)/shifts/\(shift.id)/revisions/") }.count == 2, "revisions sit under their shift, as the rules and web")
+    #expect(changes.filter { $0.path.hasPrefix("\(path)/revisions/") }.isEmpty)
 
     let reopened = wire.fixture.makeApp()
-    let stored = try #require(reopened.store.get("shift", shift.id, as: Shift.self))
+    let stored = try #require(reopened.store.get("shifts", shift.id, as: Shift.self))
     #expect(stored.enteredAt == entered)
     #expect(stored.input.unpaidBreakMinutes == 45)
     #expect(stored.input.struck)
-    let revisions = reopened.store.all("revision", as: Revision.self).sorted { $0.at < $1.at }
+    let revisions = reopened.store.all("shifts/\(shift.id)/revisions", as: Revision.self).sorted { $0.at < $1.at }
     #expect(revisions.map(\.target) == [shift.id, shift.id])
     #expect(revisions.map(\.field) == [.unpaidBreakMinutes, .struck])
     #expect(revisions.map(\.at) == [edited, struck])

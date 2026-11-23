@@ -65,7 +65,7 @@ extension AppModel {
       }
     }
 
-    let kinds = Set(HoursSync.collections.keys)
+    let kinds = Set(syncTable.top)
     let archive = store.records.filter { $0.key.hasPrefix("hours_parked/") }
     let prior = archive.sorted { $0.key < $1.key }.first { _, item in
       HoursScope(item["scope"])?.matches(workspace: workspace, uid: owner) == true
@@ -75,9 +75,10 @@ extension AppModel {
 
     var rows: [(kind: String, id: String, value: JSONValue)] = [("hours_scope", "self", incoming.json)]
     for (key, value) in prior?.value["records"]?.objectValue ?? [:] {
-      let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
-      guard parts.count == 2, kinds.contains(parts[0]) else { continue }
-      rows.append((parts[0], parts[1], value))
+      // A nested row's kind is everything before its id: shifts/<id>/revisions.
+      guard let cut = key.lastIndex(of: "/"), let top = key.split(separator: "/").first,
+            kinds.contains(String(top)) else { continue }
+      rows.append((String(key[..<cut]), String(key[key.index(after: cut)...]), value))
     }
     for (path, records) in archive where path != prior?.key {
       rows.append(("hours_parked", String(path.dropFirst("hours_parked/".count)), records))

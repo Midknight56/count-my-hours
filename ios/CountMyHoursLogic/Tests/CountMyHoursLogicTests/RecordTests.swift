@@ -1,4 +1,4 @@
-import CountMyHoursLogic
+@testable import CountMyHoursLogic
 import Foundation
 import Testing
 
@@ -20,5 +20,10 @@ struct RecordTests {
         #expect(struck.revisions == fixture.revisions)
         let expected = Data((fixture.csv.joined(separator: "\r\n") + "\r\n").utf8)
         #expect(try Record.buildCSV([struck], data: Fixtures.domain()) == expected)
+    }
+
+    @Test func theFourDigitCalendarLimitsAreThoseDays() {
+        #expect(Time.firstEpochDay == DayRef.epochDay("1000-01-01"))
+        #expect(Time.lastEpochDay == DayRef.epochDay("9999-12-31"))
     }
 }

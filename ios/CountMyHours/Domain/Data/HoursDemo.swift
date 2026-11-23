@@ -54,9 +54,14 @@ enum HoursDemo {
          let template = try? HoursNote.template(model: nil, shared: app.shared) {
         _ = app.saveHoursNote(HoursNote(id: saved.id, note: template, sentAt: nil))
       }
+    case "S12-pack":
+      // Cloud help was turned on earlier, so a page can wait offline with its consent record.
+      app.remoteFresh = true
+      app.answerEligibility(adult: true, country: app.cloudCountries.first)
+      app.setCloudHelp(true)
     case "S12-cards":
       let card = HoursRuleCard(id: "demo-rule", topic: "pay_stub", quote: publicPage, sourceName: S.t("s12.page"))
-      _ = app.commit([("card", card.id, card)])
+      _ = app.commit([(AppModel.cardsKind, card.id, card)])
     default:
       break
     }

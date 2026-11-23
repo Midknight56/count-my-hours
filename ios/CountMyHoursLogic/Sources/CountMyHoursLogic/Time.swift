@@ -58,8 +58,8 @@ public enum Time {
             TimeZone.knownTimeZoneIdentifiers.map { ($0.lowercased(), $0) } + [("utc", "UTC"), ("gmt", "GMT")],
             uniquingKeysWith: { first, _ in first }
         )
-        private static let firstFourDigitYear = DayRef.epochDay("1000-01-01")! * minutesPerDay
-        private static let endOfFourDigitYears = (DayRef.epochDay("9999-12-31")! + 1) * minutesPerDay
+        private static let firstFourDigitYear = Time.firstEpochDay * minutesPerDay
+        private static let endOfFourDigitYears = (Time.lastEpochDay + 1) * minutesPerDay
 
         init?(_ zone: String) {
             if let match = Self.offsetIdentifier.first(in: zone) {
@@ -178,12 +178,16 @@ public enum Time {
     }
 
     static func isValidTime(_ time: String) -> Bool { timeOfDay.first(in: time) != nil }
+    /// The epoch days of the first day of year 1000 and the last day of year 9999 (the four digit calendar).
+    static let firstEpochDay = -354_285
+    static let lastEpochDay = 2_932_896
+
     static func epochMinute(_ text: String) -> Int? {
         if let minute = stamp(text)?.minute { return minute }
         // Rounding can cross the end of year 9999. JavaScript's Date.parse still
         // recognizes the extended timestamp, so payTotals can reject it as a shift.
         guard let match = extendedRoundedStamp.first(in: text) else { return nil }
-        let day = DayRef.epochDay("9999-12-31")! + 1
+        let day = lastEpochDay + 1
         return day * minutesPerDay + clockMinute(match[1]!) - offsetMinutes(match[2]!)
     }
 

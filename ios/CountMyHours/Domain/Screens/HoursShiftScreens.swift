@@ -201,8 +201,8 @@ struct HoursShiftScreen: View {
             }
             if shift.planned && shift.date <= app.today() {
               HoursAction(key: "s06.worked") {
-                if app.editShift(id, patch: ShiftPatch(planned: false)) { draft = nil }
-                else { problem = "common.not_saved" }
+                if app.editShift(id, patch: ShiftPatch(planned: false), action: "worked_as_planned") { draft = nil }
+                else { problem = "err.save" }
               }
             }
           }
@@ -225,7 +225,7 @@ struct HoursShiftScreen: View {
     .alert(S.t("s05.delete_prompt"), isPresented: $confirm) {
       Button(S.t("s05.keep"), role: .cancel) {}
       Button(S.t("s05.delete"), role: .destructive) {
-        if !app.strikeShift(id) { problem = "common.not_saved" }
+        if !app.strikeShift(id) { problem = "err.save" }
       }
     }
   }

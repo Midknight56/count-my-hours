@@ -3,13 +3,13 @@ import Foundation
 import HybridKit
 
 nonisolated enum HoursFeature: String {
-  case shift = "F1_shift"
-  case schedule = "F2_schedule"
-  case stub = "F3_stub"
-  case rules = "F4_rules"
-  case note = "F5_note"
+  case shift = "f1_shift"
+  case schedule = "f2_schedule"
+  case stub = "f3_stub"
+  case rules = "f4_rules"
+  case note = "f5_note"
 
-  var promptFile: String { rawValue.lowercased() + ".txt" }
+  var promptFile: String { rawValue + ".txt" }
 
   func spec(cloudModels: [String] = [], instructions: String? = nil, reviewed: Bool = false) -> FeatureSpec {
     let mode: InferenceMode
@@ -111,41 +111,64 @@ extension AppModel {
   }
 
   func readStub(_ text: String) async -> CheckedStub? {
+    func logRead(_ source: String, _ result: String) {
+      log("stub_read", ["source": .word(source), "input": .word("paste"), "result": .word(result)])
+    }
     guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, ai.gate.isReady,
           !accountSwitching, !deletingData, let instructions = prompt(.stub),
-          putHoursPrivate("hours_stub_text", Self.sha(text), HoursStubText(stubText: text)) else { return nil }
+          putHoursPrivate("hours_stub_text", Self.sha(text), HoursStubText(stubText: text)) else {
+      logRead("none", "blocked")
+      return nil
+    }
     #if DEBUG
     HoursDemo.scriptStub(text, on: self)
     #endif
     let result = await hoursRouter.run(HoursFeature.stub.spec(instructions: instructions),
                                        prompt: text, generating: HoursStubAnswer.self)
-    guard let answer = result.answer else { return nil }
+    guard let answer = result.answer else {
+      logRead("none", "failed")
+      return nil
+    }
+    logRead("device", "success")
     return StubCheck.checkStub(answer.value.checkedInput, sourceText: text)
   }
 
   func prepareHoursQueue() async {
-    await queue.register(kind: HoursFeature.rules.rawValue) { [weak self] job, model in
+    await registerJob(kind: HoursFeature.rules.rawValue) { [weak self] job, model in
       guard let self else { throw HybridError(.cloudOff) }
       return try await self.readRulesJob(job, model: model)
     }
   }
 
-  func queueRules(_ text: String) async -> Bool {
+  /// What the send sheet shows before a rule page goes up: the exact prompt, its model and size. Nil when the page holds
+  /// a name or stub words, or when cloud help is not ready.
+  func rulesSendRequest(_ text: String) -> SendRequest? {
     guard workspace != nil, !storeUnreadable, !accountSwitching, !deletingData, !containsHoursPrivateText(text),
-          RuleCheck.cloudBody(text, deviceOnly: hoursNames.privateText) != nil else { return false }
+          let body = RuleCheck.cloudBody(text, deviceOnly: hoursNames.privateText),
+          let prompt = prompt(.rules, values: ["text": body.text]) else { return nil }
+    let heavy = config.modelList(ModelLists.heavyKey)
+    let models = heavy.isEmpty ? config.modelList(ModelLists.lightKey) : heavy
+    return SendRequest(feature: HoursFeature.rules.rawValue, title: S.t("up.feature_f4_rules"),
+                       modelName: models.first ?? "", text: prompt)
+  }
+
+  /// Called after Send on the sheet: the page is queued with a consent record for exactly that page.
+  func sendRules(_ request: SendRequest, page: String) async -> Bool {
+    guard let again = rulesSendRequest(page), again.text == request.text,
+          let body = RuleCheck.cloudBody(page, deviceOnly: hoursNames.privateText) else { return false }
     await prepareHoursQueue()
     await queueChain?.value
     guard !accountSwitching, !deletingData else { return false }
-    let job = CloudJob(id: Dates.newId(), kind: HoursFeature.rules.rawValue, feature: HoursFeature.rules.rawValue,
-                       payload: text, deviceId: prefs.deviceId, now: .now, approved: true)
+    let before = Set(jobs.map(\.id))
     do {
-      try await jobStore.save(job)
-      await runQueue()
-      for job in jobs { _ = applyHoursRulesJob(job) }
-      return true
+      try await enqueue(kind: "f4_rules", feature: HoursFeature.rules.rawValue, payload: body.text)
     } catch {
       return false
     }
+    guard jobs.contains(where: { !before.contains($0.id) }) else { return false }
+    await runQueue()
+    for job in jobs { _ = applyHoursRulesJob(job) }
+    return true
   }
 
   private func readRulesJob(_ job: CloudJob, model: String) async throws -> String {
@@ -174,9 +197,11 @@ extension AppModel {
         guard !containsHoursPrivateText(card.quote), !HoursWords.hasAccusation(card.quote) else { return nil }
         let id = "\(job.id)-\(index)"
         let output = HoursRuleCard(id: id, topic: card.topic, quote: card.quote, sourceName: S.t("s12.page"))
-        return ("card", id, output)
+        return (Self.cardsKind, id, output)
       }
-      commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id))])
+      let saved = commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id))])
+      log("hours_rules_read", ["source": .word("cloud"), "cards": .number(min(999, cards.count)),
+                               "result": .word(saved ? "success" : "failed")])
     }
     return true
   }
@@ -184,7 +209,10 @@ extension AppModel {
   func writeHoursNote(for stub: HoursStub) async -> HoursNote? {
     guard let review = hoursReview(stub), let settings = hoursSettings,
           let request = Slots.cloudBody(kind: review.gap.state.rawValue, tone: "polite"),
-          let data = try? JSONEncoder().encode(request) else { return nil }
+          let data = try? JSONEncoder().encode(request) else {
+      log("payroll_note_write", ["source": .word("none"), "result": .word("blocked")])
+      return nil
+    }
     let ready = flags.isCloudOn && online
     let models = ready ? config.modelList(ModelLists.lightKey) : []
     var note: Note?
@@ -199,7 +227,11 @@ extension AppModel {
       }
       note = result.answer?.value.checkedInput
     }
-    guard let template = try? HoursNote.template(model: note, shared: shared) else { return nil }
+    guard let template = try? HoursNote.template(model: note, shared: shared) else {
+      log("payroll_note_write", ["source": .word(note == nil ? "builtin" : "cloud"), "result": .word("failed")])
+      return nil
+    }
+    log("payroll_note_write", ["source": .word(note == nil ? "builtin" : "cloud"), "result": .word("success")])
     let names = hoursNames
     let gap = review.gap
     let values = [
