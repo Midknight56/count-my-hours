@@ -23,7 +23,7 @@ final class ScreenTests: XCTestCase {
   func testASavedWorkspaceOpensHomeEvenWhenTheTourIsUnfinished() {
     let app = launch("-offline", "-uiTest", "savedWorkspace")
 
-    assertHome(app, workspace: "Studio")
+    assertHome(app)
     XCTAssertFalse(app.buttons["Skip"].exists)
     XCTAssertFalse(app.staticTexts["Your workspace"].exists)
   }
@@ -33,7 +33,7 @@ final class ScreenTests: XCTestCase {
     XCTAssertTrue(app.buttons["Skip"].waitForExistence(timeout: 5))
     app.buttons["test.finish-tour"].tap()
 
-    assertHome(app, workspace: "Studio")
+    assertHome(app)
     XCTAssertFalse(app.staticTexts["Your workspace"].exists)
   }
 
@@ -76,7 +76,7 @@ final class ScreenTests: XCTestCase {
     useAccount.tap()
     XCTAssertTrue(useAccount.waitForNonExistence(timeout: 5))
     app.buttons["tab.home"].tap()
-    assertHome(app, workspace: "Account studio")
+    assertHome(app)
 
     app.buttons["tab.more"].tap()
     app.buttons["Older workspaces"].tap()
@@ -89,7 +89,7 @@ final class ScreenTests: XCTestCase {
     row.tap()
     app.buttons["restore.open"].tap()
 
-    assertHome(app, workspace: "This device's studio")
+    assertHome(app)
     XCTAssertTrue(title.waitForNonExistence(timeout: 5))
   }
 
@@ -150,34 +150,41 @@ final class ScreenTests: XCTestCase {
     shot("shell-header-long-name")
   }
 
-  func testTheSetupErrorIsPlainTextUnderTheField() {
+  /// Count My Hours setup is the hours setup (S02): its error is plain text above Start, never a button.
+  func testTheSetupErrorIsPlainTextAboveStart() {
     let app = launch("-offline")
     let skip = app.buttons["Skip"]
     if skip.waitForExistence(timeout: 5) { skip.tap() }
-    let name = app.textFields["setup.name"]
-    XCTAssertTrue(name.waitForExistence(timeout: 5))
-    name.tap()
-    name.typeText(String(repeating: "a", count: 61))
-    let error = app.staticTexts["Use 60 characters or fewer."]
+    XCTAssertTrue(app.textFields["s02.rate"].waitForExistence(timeout: 5))
+    let start = app.buttons["s02.start"]
+    if !start.isHittable { app.swipeUp() }
+    start.tap()
+    let error = app.staticTexts["Check your pay rate, dates and overtime rule."]
     XCTAssertTrue(error.waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["setup.start.why"].exists, "the error is not a button")
-    XCTAssertGreaterThan(error.frame.minY, name.frame.maxY)
-    XCTAssertLessThan(error.frame.maxY, app.buttons["setup.start"].frame.minY)
-    XCTAssertFalse(app.buttons["setup.start"].isEnabled)
+    XCTAssertFalse(app.buttons["Check your pay rate, dates and overtime rule."].exists, "the error is not a button")
+    XCTAssertLessThan(error.frame.maxY, start.frame.minY)
+    XCTAssertTrue(app.textFields["s02.rate"].exists, "setup stays open")
   }
 
-  func testTheSetupNameStopsAtSixtyCharacters() {
+  func testABadRateStaysOnSetupUntilItIsFixed() {
     let app = launch("-offline")
     let skip = app.buttons["Skip"]
     if skip.waitForExistence(timeout: 5) { skip.tap() }
-    let name = app.textFields["setup.name"]
-    XCTAssertTrue(name.waitForExistence(timeout: 5))
-    XCTAssertEqual(name.placeholderValue, "Studio")
-    name.tap()
-    name.typeText(String(repeating: "a", count: 61))
-    app.buttons["setup.start"].tap()
-    XCTAssertTrue(app.staticTexts["Use 60 characters or fewer."].waitForExistence(timeout: 5))
-    shot("shell-setup-name")
+    let rate = app.textFields["s02.rate"]
+    XCTAssertTrue(rate.waitForExistence(timeout: 5))
+    rate.tap()
+    rate.typeText("15.555")
+    let start = app.buttons["s02.start"]
+    if !start.isHittable { app.swipeUp() }
+    start.tap()
+    XCTAssertTrue(app.staticTexts["Check your pay rate, dates and overtime rule."].waitForExistence(timeout: 5))
+    shot("cmh-setup-bad-rate")
+    if !rate.isHittable { app.swipeDown() }
+    rate.tap()
+    rate.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "15")
+    if !start.isHittable { app.swipeUp() }
+    start.tap()
+    XCTAssertTrue(app.staticTexts["s03.week_total"].waitForExistence(timeout: 5))
   }
 
   private func shot(_ name: String) {
@@ -195,11 +202,14 @@ final class ScreenTests: XCTestCase {
     return app
   }
 
-  private func assertHome(_ app: XCUIApplication, workspace: String, file: StaticString = #filePath, line: UInt = #line) {
-    XCTAssertTrue(app.staticTexts[workspace].waitForExistence(timeout: 5), file: file, line: line)
+  /// Home is the Week screen. It shows no workspace name once hours are set up (the sync sheet does), so the
+  /// archived workspace test proves which workspace opened from the Older workspaces row instead.
+  private func assertHome(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let home = app.buttons["tab.home"]
+    XCTAssertTrue(home.waitForExistence(timeout: 5), file: file, line: line)
     XCTAssertEqual(home.label, "Week", file: file, line: line)
     XCTAssertTrue(home.isSelected, file: file, line: line)
+    XCTAssertTrue(app.descendants(matching: .any)["s03.week_total"].waitForExistence(timeout: 5), file: file, line: line)
   }
 
   private func runModelProbe(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
