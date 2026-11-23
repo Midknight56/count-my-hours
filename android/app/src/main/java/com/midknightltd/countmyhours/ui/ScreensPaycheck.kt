@@ -26,6 +26,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
     var rawText by remember(ws) { mutableStateOf<String?>(null) }
     var rawPicture by remember(ws) { mutableStateOf<String?>(null) }
     var side by remember(ws) { mutableStateOf("typed") }
+    var source by remember(ws) { mutableStateOf<String?>(null) }
     var messageKey by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -33,7 +34,8 @@ fun StubCheckScreen(core: Core, nav: NavState) {
         busy = true
         scope.launch {
             try {
-                val checked = core.readStub(pasted, image?.bitmap)
+                val answer = core.readStubWithSource(pasted, image?.bitmap)
+                val checked = answer?.value
                 if (core.workspace.value.record?.id != ws) return@launch
                 if (checked == null) {
                     messageKey = "s08.no_model"
@@ -52,6 +54,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
                     rawText = pasted
                     rawPicture = image?.let { Base64.encodeToString(it.jpeg, Base64.NO_WRAP) }
                     side = "device"
+                    source = answer.source
                     messageKey = "s08.review"
                 }
             } finally { busy = false }
@@ -88,6 +91,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
         if (busy) WaitCard(S("common.reading"))
         messageKey?.let { if (it == "s08.review") HoursText(S(it)) else ErrorLine(S(it)) }
         if (!busy && settings != null) {
+            SourceChip(source)
             for ((index, key) in stubFields.keys.withIndex()) {
                 val value = values[key].orEmpty()
                 val label = S(stubLabels[index])

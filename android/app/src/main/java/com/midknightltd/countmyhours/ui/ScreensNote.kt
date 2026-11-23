@@ -23,6 +23,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
     var own by remember(ws, id) { mutableStateOf(names["own_name"].orEmpty()) }
     var employer by remember(ws, id) { mutableStateOf(names["employer_name"].orEmpty()) }
     var template by remember(ws, id) { mutableStateOf<JsonObject?>(null) }
+    var source by remember(ws, id) { mutableStateOf<String?>(null) }
     var edited by remember(ws, id) { mutableStateOf<Pair<String, String>?>(null) }
     var editing by remember(ws, id) { mutableStateOf(false) }
     var sent by remember(ws, id) { mutableStateOf(stub != null && core.payrollNoteSent(id)) }
@@ -50,9 +51,10 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             busy = true
             scope.launch {
                 try {
-                    val written = core.writePayrollNote(kind)
+                    val written = core.writePayrollNoteWithSource(kind)
                     if (core.workspace.value.record?.id == ws) {
-                        template = written
+                        template = written.value
+                        source = written.source
                         edited = null
                         editing = false
                         status = null
@@ -61,6 +63,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             }
         })
         if (busy) WaitCard(S("common.reading"))
+        SourceChip(source)
         if (template != null) {
             HoursField(S("s02.own_name"), own, { own = it; edited = null })
             HoursField(S("s02.employer_name"), employer, { employer = it; edited = null })

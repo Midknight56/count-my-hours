@@ -65,9 +65,17 @@ internal fun Core.registerRuleJobs() {
             "cards/$id" to row.with("id" to JsonPrimitive(id), "source_name" to JsonPrimitive(source))
         }.toMap()
         if (workspace.value.record?.id != ws || !cloudOpen()) return@register HandlerResult.Fail("bad_request")
+        val newSources = result.source?.let { side ->
+            (rows.keys - workspace.value.domainRecords.keys).associateWith { side }
+        }.orEmpty()
         if (rows.isNotEmpty() && !save({ current ->
-            if (current.record?.id != ws) null else current.copy(domainRecords = rows + current.domainRecords)
+            if (current.record?.id != ws) null else {
+                current.copy(domainRecords = rows + current.domainRecords)
+            }
         }, *rows.keys.toTypedArray())) return@register HandlerResult.Fail("write_failed")
+        if (newSources.isNotEmpty() && !savePrivate { it.copy(ruleCardSources = it.ruleCardSources + newSources) }) {
+            return@register HandlerResult.Fail("write_failed")
+        }
         telemetry.log("hours_rules_read", mapOf("source" to "cloud", "cards" to rows.size.coerceAtMost(999),
             "result" to if (rows.isEmpty()) "blocked" else "success"))
         HandlerResult.Done(rows.size.toString())

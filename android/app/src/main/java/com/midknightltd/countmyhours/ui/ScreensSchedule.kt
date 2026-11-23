@@ -17,11 +17,13 @@ fun ScheduleScreen(core: Core, nav: NavState) {
     var name by remember(ws) { mutableStateOf(core.hoursNames()["name_on_schedule"].orEmpty()) }
     var photo by remember(ws) { mutableStateOf<HoursPhoto?>(null) }
     var rows by remember(ws) { mutableStateOf<Map<Int, ShiftFields>>(emptyMap()) }
+    var source by remember(ws) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
     val camera = rememberHoursCamera {
         photo = it
         rows = emptyMap()
+        source = null
         messageKey = if (it == null) "s06.missed" else null
     }
     ScreenFrame(title = S("s06.title"), onBack = { nav.back() }) {
@@ -33,16 +35,19 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                 val image = photo ?: return@ActionButton
                 val person = name
                 busy = true
+                rows = emptyMap()
+                source = null
                 scope.launch {
                     try {
-                        val found = core.readSchedule(person, image.bitmap)
+                        val found = core.readScheduleWithSource(person, image.bitmap)
                         if (core.workspace.value.record?.id == ws) {
-                            rows = found.orEmpty().mapIndexed { index, row ->
+                            rows = found?.value.orEmpty().mapIndexed { index, row ->
                                 index to ShiftFields(
                                     resolveDayRef(row.word("day").orEmpty(), today).orEmpty(),
                                     row.word("start").orEmpty(), row.word("end").orEmpty(),
                                 )
                             }.toMap()
+                            source = found?.source
                             messageKey = if (rows.isEmpty()) "s06.missed" else null
                         }
                     } finally { busy = false }
@@ -51,6 +56,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
         } else HoursText(S("s06.no_model"))
         if (busy) WaitCard(S("common.reading"))
         messageKey?.let { ErrorLine(S(it)) }
+        SourceChip(source)
         for ((index, row) in rows) {
             key(index) {
                 CardBox {

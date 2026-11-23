@@ -25,6 +25,7 @@ class OwnerSwitchTest {
         w.account.acceptWrites = false
         assertTrue(w.core.renameWorkspace("Private edit"))
         w.core.answerEligibility(true, "US")
+        assertTrue(w.core.savePrivate { it.copy(ruleCardSources = mapOf("cards/card-a" to "device")) })
         w.env.jobStore.put(CloudJob("job-a", "task", JobStatus.WAITING, payload = "data", deviceId = "dev", createdAt = 1, updatedAt = 1))
         w.core.signOutAccount()
         w.account.acceptWrites = true
@@ -33,6 +34,7 @@ class OwnerSwitchTest {
         assertNull(w.core.workspace.value.record)
         assertTrue(w.core.workspace.value.unsynced.isEmpty())
         assertNull(w.core.privateData.value.consent?.currentCountry)
+        assertTrue(w.core.privateData.value.ruleCardSources.isEmpty())
         assertTrue(w.env.jobStore.all().isEmpty())
         assertTrue(w.account.written.keys.none { it.startsWith("users/uid-b/") })
 
@@ -41,6 +43,7 @@ class OwnerSwitchTest {
         w.core.syncNow()
         assertEquals("Private edit", w.core.workspace.value.record?.name)
         assertEquals("US", w.core.privateData.value.consent?.currentCountry)
+        assertEquals(mapOf("cards/card-a" to "device"), w.core.privateData.value.ruleCardSources)
         assertEquals(listOf("job-a"), w.env.jobStore.all().map { it.id })
         assertTrue(w.core.workspace.value.unsynced.isEmpty())
     }

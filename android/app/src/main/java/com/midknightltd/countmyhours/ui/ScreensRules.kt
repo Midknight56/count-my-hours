@@ -36,6 +36,7 @@ internal fun RuleSource(source: JsonObject, showQuote: Boolean = false) {
 @Composable
 fun RulesScreen(core: Core, nav: NavState) {
     val workspace by core.workspace.collectAsState()
+    val privateData by core.privateData.collectAsState()
     val ws = workspace.record?.id
     val settings = remember(workspace) { core.hoursSettings() }
     val cards = remember(workspace) { core.ruleCards() }
@@ -117,6 +118,7 @@ fun RulesScreen(core: Core, nav: NavState) {
             CardBox {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
                     HoursText(S("s12.${card.word("topic")}"))
+                    SourceChip(privateData.ruleCardSources["cards/${card.word("id")}"])
                     HoursText(displayWords(card.word("quote").orEmpty()))
                     HoursText(displayWords(card.word("source_name").orEmpty()), small = true)
                 }
