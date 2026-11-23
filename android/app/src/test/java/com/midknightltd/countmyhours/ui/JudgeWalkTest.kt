@@ -20,7 +20,9 @@ import org.junit.Test
 import org.junit.rules.ErrorCollector
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -56,7 +58,26 @@ class JudgeWalkTest {
         }
     }
 
-    @Test fun judgeCanReadOfflineThenReadRulesAndWriteNoteOnline() {
+    private fun readShift(line: String, day: String, end: String, source: String) {
+        tap("Add a shift")
+        type("Type a line about your shift", line)
+        tap("Read shift")
+        see(day)
+        see("9:00 AM")
+        see(end)
+        see(source)
+        rule.onNodeWithTag("up-sheet").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp")
+    fun judgeWalkAtPhoneSize() = judgeWalk()
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun judgeWalkAtDesktopSize() = judgeWalk()
+
+    private fun judgeWalk() {
         val world = walkWorld(scope, true)
         val core = world.core
         val rulePage = TestShared.fixture("ai/f4_good.json")
@@ -88,21 +109,43 @@ class JudgeWalkTest {
         tap("Start")
         see("Week")
 
+        val settings = assertNotNull(core.hoursSettings())
+        assertEquals("USD", settings.currency)
+        assertEquals("2026-11-02", settings.anchor)
+        assertEquals(1, settings.weekStart)
+
+        tap("More", scroll = false)
+        tap("On device model")
+        see("Ready. Works with no signal.")
+        tap("Back", scroll = false)
+        tap("Home", scroll = false)
+
         rule.runOnIdle { world.setOnline(false) }
         see("Offline")
-        val shifts = listOf("02" to "17:30", "03" to "18:00", "09" to "18:00", "10" to "18:00")
-        for ((day, end) in shifts) {
-            val date = "2026-11-$day"
-            val line = "$date 09:00 to $end"
-            world.engine.script(FakeAnswer(SHIFT_READER, match = line, obj = walkShift(date, end)))
-            tap("Add a shift")
-            type("Type a line about your shift", line)
-            tap("Read shift")
-            see(if (end == "17:30") "5:30 PM" else "6:00 PM")
-            chip("Read shift on Nov $day", "On this device")
+        val first = "2026-11-02: Started at 09:00 and finished at 17:30"
+        world.engine.script(FakeAnswer(SHIFT_READER, match = first, obj = walkShift("2026-11-02", "17:30")))
+        readShift(first, "Nov 2", "5:30 PM", "On this device")
+        tap("Save")
+        see("Week")
+
+        for (day in listOf("03", "09", "10")) {
+            readShift("2026-11-$day 09:00 to 18:00", "Nov ${day.toInt()}", "6:00 PM", "Read by rules")
             tap("Save")
             see("Week")
         }
+        assertEquals(4, core.shiftRecords().size)
+        tap("More", scroll = false)
+        tap("Ledger")
+        for ((side, count) in mapOf("device" to "1", "cloud" to "0", "waiting" to "0", "rejected" to "0")) {
+            rule.onNodeWithTag("ledger-$SHIFT_READER-$side").assertTextEquals(count)
+        }
+        tap("Back", scroll = false)
+        tap("Home", scroll = false)
+
+        readShift("Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch",
+            "Nov 17", "5:30 PM", "Read by rules")
+        rule.onNodeWithContentDescription("Unpaid break").assertTextEquals("30")
+        tap("Back", scroll = false)
         assertEquals(4, core.shiftRecords().size)
 
         tap("Check a pay stub")
@@ -110,12 +153,16 @@ class JudgeWalkTest {
         type("Paste your pay stub", stubText)
         rule.onAllNodesWithText("Paste").onLast().performScrollTo().performClick()
         see("Check these fields against your stub.")
-        chip("Read pay stub", "On this device")
+        see("On this device")
+        rule.onNodeWithContentDescription("Regular hours").assertTextEquals("32.0")
         tap("Check pay stub")
         see("Paid 32 h. You logged 35.5 h. \$52.50 short.")
         rule.onNodeWithTag("up-sheet").assertDoesNotExist()
         assertTrue(world.engine.calls.none { it.spec.mode.canUseCloud })
+        assertTrue(runBlocking { core.env.jobStore.all() }.isEmpty())
         rule.runOnIdle { world.setOnline(true) }
+        tap("Back", scroll = false)
+        see("Week")
 
         tap("More", scroll = false)
         rule.onNodeWithText("Cloud help").performScrollTo().performClick()

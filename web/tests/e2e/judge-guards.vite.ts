@@ -2,7 +2,7 @@ import { defineConfig, mergeConfig } from 'vite';
 import config from '../../vite.config.ts';
 
 const mode = process.env.JUDGE_GUARD_OFF;
-const shiftGuard = 'if (firstQuoteEnd < 0 || timeQuoteEnd(line, quotes.end, end, firstQuoteEnd) < 0) return null;';
+const shiftGuard = 'if (endQuoteEnd < 0) return null;';
 const stubGuard = 'return sourceText === undefined || sourceText.includes(field.quote) ? field.quote : null;';
 const consentGuard = "if (approval !== 'send' || !cloudOpen() || store !== app.store || workspace.id !== app.repo.snap().workspace?.id) return null;";
 

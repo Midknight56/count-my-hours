@@ -142,6 +142,7 @@ export function More({ sheet }: { sheet: string | null }) {
   const archived = s.consent.owner_key.startsWith('copies/');
   const closed = closedReason();
   const reason = closed && closed !== 'off' ? t(REASON[closed] || 'more.cloud_reason_none') : null;
+  const cloudModels = app.hybrid.config.modelList('cloud_models_light');
   const open = (name: string) => go(`more?sheet=${name}`);
   const close = () => go('more');
   return (
@@ -159,7 +160,11 @@ export function More({ sheet }: { sheet: string | null }) {
           {(closed === 'country_missing' || closed === 'age') && <Button small onClick={() => go('up?ask=1')}>{t('up.continue')}</Button>}
           <span class="small">{t(s.consent.sync_on ? 'more.cloud_off' : 'up.sync_off')}</span>
           {s.consent.text_features.length > 0 && <Button small onClick={() => saveConsent({ text_features: [] })}>{t('more.ask_again')}</Button>}
-          <span class="small mono">{app.hybrid.config.modelList('cloud_models_light').join(', ')}</span>
+          <div class="small mono row-line wrap">
+            {cloudModels.map((model, index) => (
+              <span key={model}>{model}{index < cloudModels.length - 1 ? ', ' : ''}</span>
+            ))}
+          </div>
           <button class="linkline small" onClick={() => go('up?tab=model')}>{t('up.title')}</button>
         </div>
         <div class="card">

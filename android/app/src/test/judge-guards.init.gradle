@@ -3,7 +3,7 @@ def base = 'com/midknightltd/countmyhours/'
 def approval = '!approveHoursText(RULE_READER, text)'
 def edits = [
     shift: [base + 'logic/ShiftCheck.kt',
-        'if (first < 0 || timeQuoteEnd(line, quotes.word("end").orEmpty(), end, first) < 0) return null', ''],
+        'if (endQuoteEnd < 0) return null', ''],
     stub: [base + 'logic/StubCheck.kt', ' && (source == null || source.contains(it))', ''],
     offline: [base + 'data/Cards.kt', approval, 'approveHoursText(RULE_READER, text).let { false }'],
     consent: [base + 'data/Cards.kt', approval, 'approveHoursText(RULE_READER, text).let { false }'],

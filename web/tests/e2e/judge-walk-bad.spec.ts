@@ -16,7 +16,7 @@ test('a line without a time is refused', async ({ page }) => {
   await script(page, line, shiftAnswer('today', '17:00'));
   await field(page, 'Type a line about your shift').fill(line);
   await button(page, 'Read shift').click();
-  await expect(words(page, 'Check the suggested times or pick them by hand.')).toBeVisible();
+  await expect(words(page, 'Could not read that line. Pick the times by hand.')).toBeVisible();
   await expect(field(page, 'Start')).toHaveValue('');
   await expect(field(page, 'End')).toHaveValue('');
 });

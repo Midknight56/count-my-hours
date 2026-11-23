@@ -58,3 +58,21 @@ export const shiftAnswer = (day: string, end: string) => ({
 
 
 
+export async function readShiftLine(page: Page, line: string, date: string, end: string, source: string, pause = '0') {
+  await button(page, 'Add a shift').click();
+  await field(page, 'Type a line about your shift').fill(line);
+  await button(page, 'Read shift').click();
+  await expect(page.locator('main').getByText(source, { exact: true })).toBeVisible();
+  await expect(field(page, 'Date')).toHaveValue(date);
+  await expect(field(page, 'Start')).toHaveValue('09:00');
+  await expect(field(page, 'End')).toHaveValue(end);
+  await expect(field(page, 'Unpaid break')).toHaveValue(pause);
+  await expect(preview(page)).toHaveCount(0);
+}
+
+export async function saveReadShift(page: Page, range: string) {
+  await button(page, 'Save').click();
+  await expect(page.getByRole('heading', { name: 'Shift', exact: true })).toBeVisible();
+  await expect(words(page, range)).toBeVisible();
+  await button(page, 'Back').click();
+}

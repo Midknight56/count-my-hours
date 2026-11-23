@@ -53,8 +53,8 @@ class JudgeWalkBadTest {
         val line = "Worked a long shift"
         world.engine.script(FakeAnswer(SHIFT_READER, match = line, obj = walkShift("today", "17:00")))
         val result = core.readShiftLine(line, core.today(), "UTC")
-        assertTrue(result.refused, "The unsupported times must be refused.")
-        assertNull(result.shifts)
+        assertNull(result.shifts, "The unsupported times must be refused.")
+        assertNull(result.source)
         assertTrue(core.shiftRecords().isEmpty())
     }
 
