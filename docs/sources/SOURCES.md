@@ -23,6 +23,6 @@ Rounding quote (word for word): "It has been found that in some industries, part
 Limit (word for word): "For enforcement purposes this practice of computing working time will be accepted, provided that it is used in such a manner that it will not result, over a period of time, in failure to compensate the employees properly for all the time they have actually worked."
 
 MARKED for the lead (not fixed):
-- Daily overtime: SPEC-G-PAY-CHECK.md section 5 (the "Overtime, daily" row) and S02 ("My place differs ... weekly or daily") name no state. So no state table exists and none was read. Daily overtime is the person's own custom rule only (spec: "The custom rule needs no pack"). A state pack needs the state named first, then its own primary read.
+- Daily overtime: the app spec, section 5 (the "Overtime, daily" row) and S02 ("My place differs ... weekly or daily") name no state. So no state table exists and none was read. Daily overtime is the person's own custom rule only (spec: "The custom rule needs no pack"). A state pack needs the state named first, then its own primary read.
 - The elaws page itself says: "Some states also have enacted overtime laws. Where an employee is subject to both the state and Federal overtime laws, the employee is entitled to overtime according to the higher standard". The S02 preset's source line should keep "My place differs" in view.
 - No province rows: the spec names no Canadian province.

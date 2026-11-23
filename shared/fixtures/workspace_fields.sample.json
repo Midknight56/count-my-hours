@@ -1,1 +1,9 @@
-{}
+{
+  "rate": 15,
+  "currency": "CAD",
+  "period_kind": "biweekly",
+  "period_anchor": "2026-11-02",
+  "week_start": 0,
+  "ot_rule": { "kind": "none" },
+  "rounding_min": 0
+}
