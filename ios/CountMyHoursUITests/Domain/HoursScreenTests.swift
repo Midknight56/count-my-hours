@@ -73,7 +73,12 @@ final class HoursScreenTests: HoursUITestCase {
   }
 
   func testS04AddShift() {
-    show("S04-no-model", title: "Add shift", checks: ["Pick the date and times."], extra: ["-modelMissing"])
+    // With no device model the line field still shows, and a common line is read by rules.
+    let noModel = show("S04-no-model", title: "Add shift", checks: ["Start", "End"], extra: ["-modelMissing"])
+    enter("9 to 5:30, half hour lunch", in: "s04.line", using: noModel)
+    tap("s04.read", in: noModel)
+    _ = text("Read by rules", in: noModel)
+    XCTAssertFalse(noModel.staticTexts["Pick the date and times."].exists)
     let proposal = show("S04-proposal", title: "Add shift", checks: ["Start", "End", "Read by rules"])
     XCTAssertTrue(proposal.descendants(matching: .any)["s04.break"].firstMatch.exists)
     show("S04-refused", title: "Add shift", checks: ["No times found. Pick times by hand."])

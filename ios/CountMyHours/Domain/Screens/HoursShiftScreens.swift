@@ -67,19 +67,16 @@ struct HoursAddShiftScreen: View {
 
   var body: some View {
     HoursPageView(title: "s04.title", back: back) {
-      if modelReady {
-        HoursField(key: "s04.line", value: $line, hint: S.t("s04.example"), multiline: true)
-          .focused($writing)
-          .onChange(of: line) { _, value in
-            if value.count > app.shiftLineLimit { line = String(value.prefix(app.shiftLineLimit)) }
-            preview = nil
-            if source == .typed { drafts = []; ruled = false }
-          }
-        HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
-          .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-      } else {
-        Text(S.t("s04.no_model")).font(T.small)
-      }
+      // The line field shows with or without the device model: the rules read needs none (as web and Android).
+      HoursField(key: "s04.line", value: $line, hint: S.t("s04.example"), multiline: true)
+        .focused($writing)
+        .onChange(of: line) { _, value in
+          if value.count > app.shiftLineLimit { line = String(value.prefix(app.shiftLineLimit)) }
+          preview = nil
+          if source == .typed { drafts = []; ruled = false }
+        }
+      HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
+        .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       if let problem {
         ErrorLine(text: S.t(problem))
       }
@@ -98,7 +95,7 @@ struct HoursAddShiftScreen: View {
           }
         }
       }
-      if modelReady && drafts.isEmpty {
+      if drafts.isEmpty {
         HoursAction(key: "s04.manual", action: startManual)
       }
       if ruled && !drafts.isEmpty {
