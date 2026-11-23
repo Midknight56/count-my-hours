@@ -113,3 +113,16 @@ Playwright on this PC: free memory 8 GB or more before e2e; headless only.
    Keep every shell test green; never weaken one.
 4. The PDF test must not call `pdftotext` or any outside program (it is not on PowerShell's path or the Mac). Read the
    PDF's text inside the test with `pdfjs-dist`.
+
+## Since the kit update (Count My Hours main c86f9fe, 22 Nov): these replace answers 2 and 3 above
+
+- Sync and journal for shifts, stubs, cards and revisions are now done by the shell from
+  `shared/tables/collections.domain.json` (already filled: revisions sit under shifts and stubs). Do NOT edit
+  `web/src/data/journal.ts`, `syncRemote.ts`, `schemas.ts`, `repo.ts` or `domainPull.ts`: they are shell files and a
+  later kit update would refuse them. Save a record with `repo.putDomainRecord('workspaces/<ws>/shifts/<id>', record)`
+  (null deletes); read the records from the store as the shell tests do (see `web/tests/unit/domain-sync.test.ts`).
+  Put Count My Hours' own record code in new files (for example `web/src/data/hours.ts`).
+- Fields in `shared/tables/device_only.json` (own name, employer name, names, pictures and their text) never leave the
+  device: the shell strips them. Keep `hours-device-only.test.ts` as a check of that.
+- Colours: use the theme roles (CSS custom properties from `shared/tables/theme.json`), never a colour literal.
+- You may still edit `web/src/app/*`, `web/src/main.tsx`, and `web/package.json` with its lock file, as answer 3 says.
