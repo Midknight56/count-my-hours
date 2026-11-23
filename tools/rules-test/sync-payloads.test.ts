@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import * as firestore from 'firebase/firestore';
-import { replaySyncPayloads, refusals, type FirestoreFns, type SyncPayloads } from '@kit/testing';
+import { replaySyncPayloads, refusals, type FirestoreFns, type SyncPayloads } from '../../web/kit/testing';
 import { withWorkspaceFields } from '../../shared/fixtures/workspace-fields';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8081').split(':');

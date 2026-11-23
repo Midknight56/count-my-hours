@@ -1,10 +1,7 @@
 import { defineConfig } from 'vitest/config';
-import { dirname, join } from 'node:path';
-import { kitEntry } from '../../kit-path.mjs';
 
 export default defineConfig({
   resolve: {
-    alias: { '@kit/testing': join(dirname(kitEntry), 'testing.ts') },
     dedupe: ['firebase', '@firebase/app', '@firebase/firestore', '@firebase/auth', '@firebase/component', '@firebase/util'],
   },
   test: {
