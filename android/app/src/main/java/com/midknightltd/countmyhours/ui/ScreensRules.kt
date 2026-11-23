@@ -117,6 +117,7 @@ fun RulesScreen(core: Core, nav: NavState) {
             CardBox {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
                     HoursText(S("s12.${card.word("topic")}"))
+                    SourceChip(workspace.ruleCardSources["cards/${card.word("id")}"])
                     HoursText(displayWords(card.word("quote").orEmpty()))
                     HoursText(displayWords(card.word("source_name").orEmpty()), small = true)
                 }

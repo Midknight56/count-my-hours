@@ -266,7 +266,7 @@ fun ChipView(
 
 @Composable
 fun SourceChip(
-    side: String,
+    side: String?,
     modifier: Modifier = Modifier
 ) {
     when (side) {

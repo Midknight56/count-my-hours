@@ -35,6 +35,7 @@ export type Stub = StubFields & {
   verdict: StubVerdict;
 };
 export type Card = RuleAnswer['cards'][number] & { id: string; source_name: string };
+type CardSource = 'device' | 'cloud';
 
 type Row = Shift | Revision | Stub | Card;
 
@@ -76,7 +77,15 @@ export function createHours(repo: Repo, store: OwnerStore, now = () => new Date(
     if (!workspace) throw new Error('Workspace required');
     return workspacePath(workspace.id);
   }
-  const read = async () => readHours(root(), await store.all<Row>('records'));
+  const read = async () => {
+    const base = root();
+    const data = readHours(base, await store.all<Row>('records'));
+    const cards = await Promise.all(data.cards.map(async (card) => ({
+      ...card,
+      readSource: await store.get<CardSource>('private', base + '/cards/' + card.id),
+    })));
+    return { ...data, cards };
+  };
 
   // Scope shell writes to one transaction so a shift and its history commit together.
   async function batch<T>(fn: (put: Repo['putDomainRecord'], tx: Tx, base: string) => Promise<T>) {
@@ -138,12 +147,14 @@ export function createHours(repo: Repo, store: OwnerStore, now = () => new Date(
         if (Object.keys(quotes).length) tx.put('private', 'stub-quotes:' + stub.id, quotes);
       });
     },
-    async putCards(cards: Array<Omit<Card, 'id'>>, ids: string[] = cards.map(() => crypto.randomUUID())) {
+    async putCards(cards: Array<Omit<Card, 'id'>>, ids: string[] = cards.map(() => crypto.randomUUID()), source?: CardSource) {
       await batch(async (put, tx, base) => {
         for (const [index, card] of cards.entries()) {
           const id = ids[index];
           const path = base + '/cards/' + id;
-          if (!await tx.get('records', path)) await put(path, { ...card, id });
+          if (await tx.get('records', path)) continue;
+          await put(path, { ...card, id });
+          if (source) tx.put('private', path, source);
         }
       });
     },

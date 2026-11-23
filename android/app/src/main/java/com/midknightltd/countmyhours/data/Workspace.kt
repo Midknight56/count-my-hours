@@ -57,6 +57,7 @@ data class Workspace(
     val domainRecords: Map<String, JsonObject> = emptyMap(),
     /** The cloud body each pending app edit was based on. A null body means a new record. */
     val domainBases: Map<String, JsonObject?> = emptyMap(),
+    val ruleCardSources: Map<String, String> = emptyMap(),
 )
 
 val StoreJson = Json {

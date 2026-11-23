@@ -66,7 +66,12 @@ internal fun Core.registerRuleJobs() {
         }.toMap()
         if (workspace.value.record?.id != ws || !cloudOpen()) return@register HandlerResult.Fail("bad_request")
         if (rows.isNotEmpty() && !save({ current ->
-            if (current.record?.id != ws) null else current.copy(domainRecords = rows + current.domainRecords)
+            if (current.record?.id != ws) null else {
+                val newSources = result.source?.let { side ->
+                    (rows.keys - current.domainRecords.keys).associateWith { side }
+                }.orEmpty()
+                current.copy(domainRecords = rows + current.domainRecords, ruleCardSources = current.ruleCardSources + newSources)
+            }
         }, *rows.keys.toTypedArray())) return@register HandlerResult.Fail("write_failed")
         telemetry.log("hours_rules_read", mapOf("source" to "cloud", "cards" to rows.size.coerceAtMost(999),
             "result" to if (rows.isEmpty()) "blocked" else "success"))

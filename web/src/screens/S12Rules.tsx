@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import pack from '@shared/rules/us-federal.json';
 import { HoursInput, HoursScreen, hoursRepo, useHours } from '../app/hoursView';
 import { app, guarded, useApp } from '../app/core';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, SourceChip, t } from '../ui/parts';
 import { displayWords, ruleReadLabel } from '../logic/hoursDates';
 import { queueRules, rulePageInput } from '../logic/rules';
 
@@ -70,6 +70,7 @@ export function Rules() {
       <h2>{t('s12.cards')}</h2>
       {data.cards.map((card) => <article class="card stack-s" key={card.id}>
         <h3>{t(`s12.${card.topic}`)}</h3>
+        <SourceChip source={card.readSource} />
         <blockquote>{displayWords(card.quote)}</blockquote>
         <p>{t('s12.source')}{': '}{displayWords(card.source_name)}</p>
       </article>)}
@@ -96,7 +97,8 @@ export const readRuleJob: JobHandler = async (job, { payload, modelIndex }) => {
   }
   const cards = result.value ? checkRules(text, result.value) : [];
   const records = cards.map((card) => ({ ...card, source_name: source }));
-  await hoursRepo().putCards(records, records.map((_, index) => job.id + '-' + index));
+  await hoursRepo().putCards(records, records.map((_, index) => job.id + '-' + index),
+    result.sourceReported ? result.source : undefined);
   app.telemetry.log('hours_rules_read', { source: 'cloud', cards: Math.min(999, records.length),
     result: records.length ? 'success' : 'blocked' });
   return records.length;

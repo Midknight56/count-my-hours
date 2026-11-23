@@ -26,7 +26,8 @@ internal suspend fun Core.approveHoursText(id: String, text: String): Boolean = 
     false
 }
 
-internal data class HoursAnswer(val data: JsonObject?, val failure: KitFailure?)
+internal data class HoursAnswer(val data: JsonObject?, val failure: KitFailure?, val source: String?)
+internal data class HoursRead<T>(val value: T, val source: String?)
 
 internal suspend fun Core.checkedHours(
     id: String, prompt: KitPrompt, side: Side, check: (JsonObject) -> Boolean,
@@ -45,12 +46,22 @@ internal suspend fun Core.checkedHours(
             else -> null
         }
     })
-    return HoursAnswer(result.value?.takeIf { result.side == side }?.let(::parse), result.failure)
+    val data = result.value?.takeIf { result.side == side }?.let(::parse)
+    val source = if (data == null) null else when (result.reply?.side) {
+        Side.DEVICE -> "device"
+        Side.CLOUD -> "cloud"
+        else -> null
+    }
+    return HoursAnswer(data, result.failure, source)
 }
 
 private suspend fun Core.readHoursDevice(
     id: String, prompt: KitPrompt, check: (JsonObject) -> Boolean = { true },
-): JsonObject? = checkedHours(id, prompt, Side.DEVICE, check) { router.text(id, it, Side.DEVICE) }.data
+): JsonObject? = readHoursDeviceAnswer(id, prompt, check).data
+
+private suspend fun Core.readHoursDeviceAnswer(
+    id: String, prompt: KitPrompt, check: (JsonObject) -> Boolean = { true },
+): HoursAnswer = checkedHours(id, prompt, Side.DEVICE, check) { router.text(id, it, Side.DEVICE) }
 
 data class ShiftRead(val shifts: List<JsonObject>?, val refused: Boolean = false)
 
@@ -104,32 +115,41 @@ private fun Core.logShiftRead(source: String, rows: List<JsonObject>?) =
     telemetry.log("shift_read", mapOf("source" to source, "rows" to (rows?.size ?: 0).coerceAtMost(999),
         "result" to if (rows == null) "blocked" else "success"))
 
-suspend fun Core.readStub(text: String? = null, image: Bitmap? = null): JsonObject? {
+suspend fun Core.readStub(text: String? = null, image: Bitmap? = null): JsonObject? =
+    readStubWithSource(text, image)?.value
+
+internal suspend fun Core.readStubWithSource(text: String?, image: Bitmap?): HoursRead<JsonObject>? {
     if (text.isNullOrBlank() && image == null) return null
     val prompt = filledPrompt(STUB_READER) + if (image == null) "\n\n" + text.orEmpty() else ""
-    val row = readHoursDevice(STUB_READER, KitPrompt(prompt, image, image?.byteCount ?: 0))
+    val answer = readHoursDeviceAnswer(STUB_READER, KitPrompt(prompt, image, image?.byteCount ?: 0))
+    val row = answer.data
     telemetry.log("stub_read", mapOf("source" to if (row == null) "none" else "device",
         "input" to if (image == null) "paste" else "photo", "result" to if (row == null) "blocked" else "success"))
-    return row?.let { checkStub(it, text.takeIf { image == null }) }
+    return row?.let { HoursRead(checkStub(it, text.takeIf { image == null }), answer.source) }
 }
 
 suspend fun Core.readSchedule(name: String, bytes: ByteArray): List<JsonObject>? =
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { readSchedule(name, it) }
 
-suspend fun Core.readSchedule(name: String, image: Bitmap): List<JsonObject>? {
+suspend fun Core.readSchedule(name: String, image: Bitmap): List<JsonObject>? =
+    readScheduleWithSource(name, image)?.value
+
+internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): HoursRead<List<JsonObject>>? {
     if (name.isBlank()) return null
     val path = hoursPrivateFile("schedule-name") ?: return null
     if (runCatching { env.store.putFile(path, name.trim().toByteArray()) }.isFailure) return null
     val prompt = filledPrompt(SCHEDULE_READER, mapOf("name_on_schedule" to name.trim()))
-    val answer = readHoursDevice(SCHEDULE_READER, KitPrompt(prompt, image, image.byteCount))
-    val rows = answer?.let(::checkSchedule)
+    val answer = readHoursDeviceAnswer(SCHEDULE_READER, KitPrompt(prompt, image, image.byteCount))
+    val rows = answer.data?.let(::checkSchedule)
     telemetry.log("schedule_read", mapOf("source" to if (rows == null) "none" else "device",
         "rows" to (rows?.size ?: 0).coerceAtMost(999), "result" to if (rows.isNullOrEmpty()) "blocked" else "success"))
-    return rows
+    return rows?.let { HoursRead(it, answer.source) }
 }
 
-suspend fun Core.writePayrollNote(kind: String): JsonObject {
-    val body = noteCloudBody(kind, "polite") ?: return builtinNote()
+suspend fun Core.writePayrollNote(kind: String): JsonObject = writePayrollNoteWithSource(kind).value
+
+internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<JsonObject> {
+    val body = noteCloudBody(kind, "polite") ?: return HoursRead(builtinNote(), null)
     val text = body.toString()
     val prompt = KitPrompt(filledPrompt(PAYROLL_NOTE) + "\n\n" + text)
     val ws = workspace.value.record?.id
@@ -138,14 +158,15 @@ suspend fun Core.writePayrollNote(kind: String): JsonObject {
         enableHoursCloud(PAYROLL_NOTE)
         checkedHours(PAYROLL_NOTE, prompt, Side.CLOUD, ::checkNote) {
             router.text(PAYROLL_NOTE, it, Side.CLOUD)
-        }.data
+        }
     } else null
-    val device = if (cloud == null && ws == workspace.value.record?.id)
-        readHoursDevice(PAYROLL_NOTE, prompt, ::checkNote) else null
+    val device = if (cloud?.data == null && ws == workspace.value.record?.id)
+        readHoursDeviceAnswer(PAYROLL_NOTE, prompt, ::checkNote) else null
     telemetry.log("payroll_note_write", mapOf("source" to when {
-        cloud != null -> "cloud"
-        device != null -> "device"
+        cloud?.data != null -> "cloud"
+        device?.data != null -> "device"
         else -> "builtin"
     }, "result" to "success"))
-    return cloud ?: device ?: builtinNote()
+    val answer = cloud?.takeIf { it.data != null } ?: device
+    return HoursRead(answer?.data ?: builtinNote(), answer?.source)
 }
