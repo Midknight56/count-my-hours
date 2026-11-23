@@ -185,5 +185,10 @@
   "s12.call_in": "Call in",
   "s12.other": "Other",
   "workspace_name_hint": "My job",
-  "range": "{start} to {end}"
+  "range": "{start} to {end}",
+  "up.feature_f1_shift": "Shift from a typed line",
+  "up.feature_f2_schedule": "Schedule photo",
+  "up.feature_f3_stub": "Pay stub reading",
+  "up.feature_f4_rules": "Rule cards",
+  "up.feature_f5_note": "Note to payroll"
 }

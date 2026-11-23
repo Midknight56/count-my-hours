@@ -100,3 +100,16 @@ Playwright on this PC: free memory 8 GB or more before e2e; headless only.
 - Hard code colours (the look is job 13; use the theme tokens), screen text, or any number or date the model wrote.
 - Name any AI tool in screen text; write dashes between words in screen text.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+
+## Answers to the first run (22 Nov, from the lane)
+
+1. Feature labels: `up.feature_f1_shift` to `up.feature_f5_note` are now in `shared/tables/strings.domain.en.json`.
+2. Journal paths: the kit now lets `local/change.schema.json` take `workspaces/<id>/<collection>/<id>` and one more
+   level (`.../shifts/<id>/revisions/<id>`). It came in through the kit update; do not edit `shared/schemas/`.
+   Keep your `hours-record.test.ts` path test.
+3. You may also edit: `web/src/app/*` and `web/src/main.tsx` (to wire the new screens and routes), `web/src/data/*`
+   (sync and journal for the new sub collections, as the shell does for the workspace and jobs), and `web/package.json`
+   with its lock file to add `pdf-lib` `1.17.1` (Highwater's pin) and, for the tests only, `pdfjs-dist` `6.5.438`.
+   Keep every shell test green; never weaken one.
+4. The PDF test must not call `pdftotext` or any outside program (it is not on PowerShell's path or the Mac). Read the
+   PDF's text inside the test with `pdfjs-dist`.

@@ -9,9 +9,9 @@ The ledger records the feature, where the model ran, the model name, the time, t
 What goes up keeps your last 50 model sends on this device. It shows the feature, the model, the size, and the exact words sent.
 
 The app signs you in as a guest. You can link a Google account under **More**, **Account**.
-When **Sync my data** is on, your workspace and job status are saved in your account in Google Cloud Firestore.
+When **Sync my data** is on, your workspace, shifts, pay stub checks, rule cards, the change history of each, and job status are saved in your account in Google Cloud Firestore.
 Job status includes the kind, state, size, tries, model position, last error code, times, a random device identifier, and a reference to the request on that device.
-The request text and attachments stay on the device. The workspace record contains its identifier, schema version, name, revision, and creation and update times.
+The request text and attachments stay on the device. Your name, your employer's name, the name on a schedule, and every schedule or pay stub picture and its text stay on the device and never sync. The workspace record contains its identifier, schema version, name, revision, and creation and update times.
 
 ## What goes up
 
@@ -70,3 +70,16 @@ Event names and their allowed values follow.
 - `archive_end` carries action (save, restore), result (success, failed, cancelled, blocked).
 - `job_action_start` carries action (retry, cancel), kind (task).
 - `job_action_end` carries action (retry, cancel), kind (task), result (success, failed, cancelled, blocked).
+- `hours_setup` carries period_kind (weekly, biweekly, semimonthly, monthly), rule_kind (none, weekly, daily).
+- `shift_read` carries source (device, cloud, builtin, none), rows (a whole number from 0 to 999), result (success, failed, cancelled, blocked).
+- `shift_save` carries source (typed, picker, schedule).
+- `shift_change` carries action (edit, delete, worked_as_planned), result (success, failed, cancelled, blocked).
+- `schedule_read` carries source (device, none), rows (a whole number from 0 to 999), result (success, failed, cancelled, blocked).
+- `schedule_confirm` carries rows (a whole number from 0 to 999).
+- `stub_read` carries source (device, typed, none), input (photo, paste, type), result (success, failed, cancelled, blocked).
+- `stub_check` carries state (open, match, short, over, cannot_tell).
+- `payroll_note_write` carries source (device, cloud, builtin, none), result (success, failed, cancelled, blocked).
+- `payroll_note_action` carries action (edit, copy, share, mark_sent), result (success, failed, cancelled, blocked).
+- `hours_record_export` carries format (pdf, csv, copy), result (success, failed, cancelled, blocked).
+- `hours_rule_change` carries kind (none, weekly, daily).
+- `hours_rules_read` carries source (cloud, none), cards (a whole number from 0 to 999), result (success, failed, cancelled, blocked).
