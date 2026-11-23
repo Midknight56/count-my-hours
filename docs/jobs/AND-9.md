@@ -93,3 +93,22 @@ node tools/gates/model_gate.mjs
   or date the model wrote on screen without the code check.
 - Run `connectedDebugAndroidTest`, start an emulator, or open any window.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+
+## Answers before the first run (22 Nov, from the lane): these replace older text above
+
+- Kit 688cdea is in this repo (main 04ba6bd). Sync and journal for shifts, stubs, cards and revisions are done by the
+  shell from `shared/tables/collections.domain.json` (revisions sit under shifts and stubs). Do NOT edit the shell
+  data files (`data/Core.kt`, `Account.kt`, `Workspace.kt`, `DomainSync.kt`, `CoreActs.kt`, `MoreActs.kt`): a later kit
+  update would refuse them. Save a record with `core.recordDomainChange("workspaces/<ws>/shifts/<id>", json)` (null
+  deletes); read records from `workspace.domainRecords` (key = full path). See
+  `android/app/src/test/.../data/DomainSyncTest.kt`. Put Count My Hours' own code in new files (for example
+  `data/Shifts.kt` as thin wrappers over those two calls).
+- Fields in `shared/tables/device_only.json` never leave the device: the shell strips them. Keep a test of that.
+- Colours: use the palette from `shared/tables/theme.json` (generated into `ui/Tokens.kt` at build time), never a colour
+  literal.
+- Feature labels `up.feature_f1_shift` to `up.feature_f5_note` are in `shared/tables/strings.domain.en.json`.
+- The web side is done on branch `web8` (40194cf, not on main yet): read `web/src/logic/*.ts`, `web/src/data/hours.ts`
+  and the screens for the same behaviour, and match its tests.
+- You may edit `ui/*`, `MainActivity.kt` and the shell's `Nav`/route wiring to add the screens. Keep every shell test
+  green; never weaken one. If a shell UI test assumes the shell's own setup or home screen, leave it failing and name
+  it in your final message (a kit fix is coming), do not edit it.
