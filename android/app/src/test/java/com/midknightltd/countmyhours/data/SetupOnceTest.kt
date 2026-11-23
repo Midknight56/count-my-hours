@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.midknightltd.countmyhours.debug.DebugWorld
 import com.midknightltd.countmyhours.logic.TestShared
+import com.midknightltd.countmyhours.ui.Seed
 import com.midknightltd.countmyhours.ui.CountMyHoursApp
 import com.midknightltd.countmyhours.ui.S
 import com.midknightltd.countmyhours.ui.Screen
@@ -60,7 +61,7 @@ class SetupOnceTest {
 
     @Test fun finishingTheTourWithASavedWorkspaceGoesHome() {
         val w = DebugWorld(scope, online = false)
-        assertTrue(w.core.createWorkspace("Already saved"))
+        Seed.workspace(w.core, "Already saved")
         w.core.setTourDone(false)
         rule.setContent { CountMyHoursApp(w.core, initialScreen = Screen.Tour) }
         rule.onNodeWithText(S("common.skip")).performClick()
