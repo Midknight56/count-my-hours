@@ -13,8 +13,10 @@ final class BadJourneyTests: HoursUITestCase {
     app.terminate()
     let missing = launchHours("-hoursSeed", "-modelMissing")
     tap("s03.add_shift", in: missing)
-    _ = text("Pick the date and times.", in: missing)
-    XCTAssertFalse(missing.textFields["s04.line"].exists)
+    // No model: a line the rules cannot read says so plainly, and the pickers stay.
+    enter("Worked a shift", in: "s04.line", using: missing)
+    tap("s04.read", in: missing)
+    _ = text("Could not read that line. Pick the times by hand.", in: missing)
     XCTAssertTrue(missing.datePickers["s04.start"].exists)
   }
 
