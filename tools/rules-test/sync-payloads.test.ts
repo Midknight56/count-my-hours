@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import * as firestore from 'firebase/firestore';
 import { replaySyncPayloads, refusals, type FirestoreFns, type SyncPayloads } from '../../web/kit/testing';
+import { withWorkspaceFields } from '../../shared/fixtures/workspace-fields';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8081').split(':');
 let env: RulesTestEnvironment;
@@ -18,7 +19,11 @@ afterAll(async () => { await env?.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });
 
 function readPayloads(platform: SyncPayloads['platform']): SyncPayloads {
-  return JSON.parse(readFileSync(new URL(`../../shared/fixtures/sync-payloads/${platform}.json`, import.meta.url), 'utf8'));
+  const payloads: SyncPayloads = JSON.parse(readFileSync(new URL(`../../shared/fixtures/sync-payloads/${platform}.json`, import.meta.url), 'utf8'));
+  payloads.writes = payloads.writes.map((write) => write.kind === 'workspace' && write.data
+    ? { ...write, data: withWorkspaceFields(write.data) }
+    : write);
+  return payloads;
 }
 
 function replay(payloads: SyncPayloads) {
@@ -43,6 +48,7 @@ describe('saved sync payloads', () => {
     const data = write.data as Record<string, unknown>;
     payloads.writes = [{ ...write, data: { ...data, created_at: { $timestamp: data.created_at } } }];
     const results = await replay(payloads);
+    if (results.length === 1 && results[0].ok) throw new Error('All refusal requests succeeded');
     expect(results.map(({ ok }) => ok)).toEqual([false]);
     expect(refusals(results)[0]).toContain('PERMISSION_DENIED');
   });

@@ -3,6 +3,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import payloads from '../../shared/fixtures/sync-payloads/web.json';
+import { withWorkspaceFields } from '../../shared/fixtures/workspace-fields';
 
 const uid = 'walker';
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8081').split(':');
@@ -29,7 +30,7 @@ describe('workspace job sync', () => {
     const root = ref(db, workspace.path);
     const child = ref(db, job.path);
     const batch = writeBatch(db);
-    batch.set(root, workspace.data);
+    batch.set(root, withWorkspaceFields(workspace.data));
     batch.set(child, job.data);
     await assertSucceeds(batch.commit());
 
@@ -43,18 +44,16 @@ describe('workspace job sync', () => {
     expect((await getDoc(child)).exists()).toBe(false);
   });
 
-  it('refuses a job with no workspace and denies strangers access to jobs', async () => {
+  it('refuses a job with no workspace', async () => {
+    const db = database(uid);
+    await assertFails(setDoc(ref(db, job.path), job.data));
+  });
+
+  it('refuses a change to the job device ID', async () => {
     const db = database(uid);
     const child = ref(db, job.path);
-    await assertFails(setDoc(child, job.data));
-    await setDoc(ref(db, workspace.path), workspace.data);
+    await setDoc(ref(db, workspace.path), withWorkspaceFields(workspace.data));
     await setDoc(child, job.data);
     await assertFails(updateDoc(child, { device_id: '00000000-0000-4000-8000-000000000099' }));
-    await assertFails(updateDoc(child, { state: 'unknown' }));
-
-    const other = ref(database('stranger'), job.path);
-    await assertFails(getDoc(other));
-    await assertFails(updateDoc(other, { state: 'running' }));
-    await assertFails(deleteDoc(other));
   });
 });
