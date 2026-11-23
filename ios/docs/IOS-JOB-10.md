@@ -9,7 +9,7 @@ Branch ios-job10 on count-my-hours main. Not merged; the lead merges.
   9e50867 (shell id), f3420ca (comment words). The theme file is the kit loader plus the Count My Hours punch names.
 - The shell id bug: the scaffold rename had turned the shell id into com.midknightltd.countmyhours, so the app
   thought it was the shell. AppInfo.shellId is now built from parts.
-- ShellStringsTests skips a key literal followed by + (a key built at run time), as kit branch ios-built-keys.
+- ShellStringsTests is the kit branch ios-built-keys copy: a key literal followed by + is a key built at run time.
 
 ## Rows on the table kinds
 
@@ -33,9 +33,34 @@ Branch ios-job10 on count-my-hours main. Not merged; the lead merges.
   schedule_read and schedule_confirm have no iOS screen: iOS has no schedule photo read (F2) yet.
 - Strings: common.not_saved became err.save. The Write button keeps its word while busy, as web.
 
+## The ask before the cloud
+
+- Every cloud capable read (F1 shift, F3 stub, F4 rules, F5 note) goes through hoursAnswer: when the route goes to
+  the cloud, the send sheet asks first (HoursAsk), as WattsAsk in Where Watts Go. Send keeps that feature's yes;
+  Not now keeps the read on the phone. A text the person already saw (the reviewed shift line, a queued rules job)
+  is only logged.
+- The reviewed shift line sets allowedModes with its mode: FeatureSpec fixes allowedModes when it is made.
+
+## SHIFT-READ-2 on iOS
+
+- CountMyHoursLogic ShiftRules is the twin of shared/logic/shiftRules.ts. All 47 cases of
+  shared/fixtures/logic/shift_rules.json pass, and ParityCountTests replays that file.
+- checkShiftLine takes the break the line writes over the model's number, so f1 "uses the written lunch when the
+  model reports zero" passes.
+- Add shift reads by rules first: the fields fill at once with no model call, "Read by rules" shows, and shift_read
+  logs source rules. A rules read makes no router call, so the Ledger counts no answer for it.
+- A failed or refused read shows "Could not read that line. Pick the times by hand." f1_shift has a 20 s device limit.
+- Not done: focus does not move to Start after a failed read (SwiftUI date pickers take no focus). The line field
+  still shows only when the device model is ready, as before.
+
+## Tests
+
+- Unit: 141 pass. Logic package: 49 pass. BytesFixtureTests replays shared/fixtures/logic/bytes_text.json.
+- 5 shell ScreenTests fail on the commit before this job too (they expect the shell's setup and home screens):
+  savedWorkspaceOpensHome, finishingTheTour, archivedWorkspace, setupError, setupNameSixty.
+
 ## Not done here
 
 - F2 schedule photo on iOS (S06 read, schedule_read, schedule_confirm; checkSchedule is unused).
-- SHIFT-READ-2 on iOS (shift lines read by rules first, the "Read by rules" chip, shared/fixtures/logic/shift_rules.json).
 - The kit wiring gate's release-fake rule counts every type named *Stub* (HoursStub, StubTotals, CheckedStub) as a
   test double. Pay stubs are this app's subject; the rule needs an allow list in kit tools.

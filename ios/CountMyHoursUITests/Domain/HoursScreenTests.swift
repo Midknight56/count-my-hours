@@ -74,7 +74,7 @@ final class HoursScreenTests: HoursUITestCase {
 
   func testS04AddShift() {
     show("S04-no-model", title: "Add shift", checks: ["Pick the date and times."], extra: ["-modelMissing"])
-    let proposal = show("S04-proposal", title: "Add shift", checks: ["Start", "End"])
+    let proposal = show("S04-proposal", title: "Add shift", checks: ["Start", "End", "Read by rules"])
     XCTAssertTrue(proposal.descendants(matching: .any)["s04.break"].firstMatch.exists)
     show("S04-refused", title: "Add shift", checks: ["No times found. Pick times by hand."])
   }

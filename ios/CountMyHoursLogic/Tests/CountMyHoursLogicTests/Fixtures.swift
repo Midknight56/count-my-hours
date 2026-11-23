@@ -27,6 +27,7 @@ enum Fixtures {
     static let recordPath = "logic/record.json"
     static let linePath = "ai/f1_lines.json"
     static let stubPath = "ai/f3_stubs.json"
+    static let shiftRulesPath = "logic/shift_rules.json"
     static let schedules = ["ai/f2_good.json", "ai/f2_bad.json"]
     static let rules = ["ai/f4_good.json", "ai/f4_bad.json"]
     static let notes = ["ai/f5_good.json", "ai/f5_bad.json"]
@@ -35,6 +36,10 @@ enum Fixtures {
 
     static func lines() throws -> [LineCase] {
         try load(linePath, as: Cases<LineCase>.self).cases
+    }
+
+    static func shiftRules() throws -> [ShiftRulesCase] {
+        try load(shiftRulesPath, as: Cases<ShiftRulesCase>.self).cases
     }
 
     static func stubs() throws -> [StubCase] {
@@ -210,6 +215,14 @@ struct LineCase: Decodable, NamedCase {
     let today: String
     let zone: String
     let answer: ShiftAnswer
+    let expected: [ProposedShift]?
+}
+
+struct ShiftRulesCase: Decodable, NamedCase {
+    let name: String
+    let line: String
+    let today: String
+    let zone: String
     let expected: [ProposedShift]?
 }
 

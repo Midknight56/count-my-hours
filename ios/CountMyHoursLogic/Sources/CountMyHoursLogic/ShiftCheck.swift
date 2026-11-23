@@ -99,28 +99,42 @@ public enum ShiftCheck {
     /// A rejected proposal leaves the original line available for the pickers.
     public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String) throws -> [ProposedShift]? {
         let lower = line.lowercased()
+        let source = line as NSString
         var shifts: [ProposedShift] = []
-        for item in answer.shifts {
-            let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: 0)
+        var previousEnd = 0
+        for (index, item) in answer.shifts.enumerated() {
+            let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: previousEnd)
             guard let firstQuoteEnd,
-                  timeQuoteEnd(in: line, quote: item.quotes.end, time: item.end, from: firstQuoteEnd) != nil else { return nil }
+                  let endQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.end, time: item.end, from: firstQuoteEnd) else { return nil }
             let ref = item.dayRef.lowercased()
             guard ref == "today" || lower.literallyContains(ref),
                   (0...maxSafeInteger).contains(item.breakMinutes) else { return nil }
 
-            if item.breakMinutes > 0 {
+            // The break the line writes wins over the model's number; a break of 0 no longer passes when one is written.
+            var nextStart = source.length
+            if index + 1 < answer.shifts.count {
+                let next = answer.shifts[index + 1]
+                nextStart = timeQuoteEnd(in: line, quote: next.quotes.start, time: next.start, from: endQuoteEnd)
+                    .map { $0 - (next.quotes.start as NSString).length } ?? endQuoteEnd
+            }
+            let breakRegionEnd = max(endQuoteEnd, nextStart)
+            let region = source.substring(with: NSRange(location: previousEnd, length: max(0, breakRegionEnd - previousEnd)))
+            let writtenBreak = ShiftRules.readWrittenBreak(region)
+            previousEnd = breakRegionEnd
+            if writtenBreak == nil, item.breakMinutes > 0 {
                 let evidence = item.quotes.breakMinutes ?? line
                 guard line.literallyContains(evidence), breakAppears(in: evidence, minutes: item.breakMinutes) else { return nil }
             }
+            let pause = writtenBreak ?? item.breakMinutes
 
             guard let date = DayRef.resolveDayRef(item.dayRef, today: today) else { return nil }
             let endDate = item.end <= item.start ? try DayRef.addDays(date, 1) : date
             guard let start = try Time.localStamp(date, time: item.start, zone: zone),
                   let end = try Time.localStamp(endDate, time: item.end, zone: zone) else { return nil }
 
-            let timing = TimedShift(start: start, end: end, unpaidBreakMinutes: item.breakMinutes)
+            let timing = TimedShift(start: start, end: end, unpaidBreakMinutes: pause)
             guard let minutes = Time.shiftMinutes(timing), (1...(16 * 60)).contains(minutes) else { return nil }
-            shifts.append(ProposedShift(date: date, start: start, end: end, unpaidBreakMinutes: item.breakMinutes))
+            shifts.append(ProposedShift(date: date, start: start, end: end, unpaidBreakMinutes: pause))
         }
         return shifts
     }

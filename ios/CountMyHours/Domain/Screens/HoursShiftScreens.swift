@@ -60,6 +60,7 @@ struct HoursAddShiftScreen: View {
   @State private var busy = false
   @State private var problem: String?
   @State private var preview: CloudLine?
+  @State private var ruled = false
   @FocusState private var writing: Bool
 
   private var modelReady: Bool { app.gateState == .ready }
@@ -72,7 +73,7 @@ struct HoursAddShiftScreen: View {
           .onChange(of: line) { _, value in
             if value.count > app.shiftLineLimit { line = String(value.prefix(app.shiftLineLimit)) }
             preview = nil
-            if source == .typed { drafts = [] }
+            if source == .typed { drafts = []; ruled = false }
           }
         HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
           .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -99,6 +100,10 @@ struct HoursAddShiftScreen: View {
       }
       if modelReady && drafts.isEmpty {
         HoursAction(key: "s04.manual", action: startManual)
+      }
+      if ruled && !drafts.isEmpty {
+        Text(S.t("s04.source_rules")).font(T.small).foregroundStyle(T.p.secondText)
+          .accessibilityIdentifier("s04.source_rules")
       }
       ForEach(drafts.indices, id: \.self) { index in
         CardBox { HoursShiftPickers(prefix: "s04", draft: $drafts[index]) }
@@ -130,21 +135,31 @@ struct HoursAddShiftScreen: View {
   }
 
   private func apply(_ result: ShiftReading) {
+    ruled = false
     switch result {
     case .manual:
+      // A read that failed, stalled or could not go up never leaves the screen silent.
       startManual()
+      problem = "s04.could_not_read"
     case .noTimes:
       startManual()
       problem = "s04.no_times"
     case .refused:
       startManual()
-      problem = "s04.refused"
+      problem = "s04.could_not_read"
     case let .preview(value):
       preview = value
+    case let .ruled(values):
+      ruled = true
+      fill(values)
     case let .proposals(values):
-      source = .typed
-      drafts = values.map { HoursShiftDraft(date: $0.date, start: $0.start, end: $0.end, breakMinutes: $0.unpaidBreakMinutes) }
+      fill(values)
     }
+  }
+
+  private func fill(_ values: [ProposedShift]) {
+    source = .typed
+    drafts = values.map { HoursShiftDraft(date: $0.date, start: $0.start, end: $0.end, breakMinutes: $0.unpaidBreakMinutes) }
   }
 
   private func startManual() {
