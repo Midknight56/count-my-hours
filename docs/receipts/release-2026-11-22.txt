@@ -1,4 +1,4 @@
-Count My Hours: release builds and deploys (job 14)
+Count My Hours: release builds and deploys
 Date: 22 Nov 2026, 11:29 PM local
 Source: count-my-hours main fdcd713, kit 9eedc75
 Web: release build from the Firebase web settings (no debug token, no test model)
