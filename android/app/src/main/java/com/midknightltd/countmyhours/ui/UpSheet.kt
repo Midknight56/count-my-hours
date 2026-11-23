@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import com.midknightltd.countmyhours.data.Core
 import com.midknightltd.countmyhours.data.modelKeyOf
@@ -147,7 +146,7 @@ fun UpSheetHost(core: Core) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
+            .background(Tokens.p.shade.copy(alpha = 0.4f))
             // Swallows taps so nothing behind the sheet can be pressed; it is not a control itself.
             .pointerInput(Unit) { detectTapGestures { } }
             .safeDrawingPadding(),

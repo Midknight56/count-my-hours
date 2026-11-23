@@ -33,7 +33,8 @@ internal suspend fun Core.parkOwner(uid: String): Boolean {
     if (current.ownerUid != uid && current.ownerUid != null) return false
     val private = privateData.value
     val jobs = env.jobStore.all()
-    if (current.record == null && current.unsynced.isEmpty() && private.consent == null && jobs.isEmpty()) return true
+    if (current.record == null && current.domainRecords.isEmpty() && current.unsynced.isEmpty() &&
+        private.consent == null && jobs.isEmpty()) return true
     return try {
         env.store.putFile("$base/workspace.json", StoreJson.encodeToString(Workspace.serializer(), current).toByteArray())
         env.store.putFile("$base/private.json", StoreJson.encodeToString(PrivateData.serializer(), private.copy(prefs = null)).toByteArray())
@@ -148,7 +149,9 @@ suspend fun Core.useAccountWorkspace(handle: Any): Boolean = withAccountChange {
     val uid = (env.account.state.value as? SignInState.SignedIn)?.uid ?: return@withAccountChange false
     val tree = env.account.readTree(uid) ?: return@withAccountChange false
     val record = tree.record?.let { decodeWorkspaceRecord(it) ?: return@withAccountChange false }
-    val next = Workspace(record = record, ownerUid = uid, tourDone = old.tourDone || record != null)
+    val domain = DomainSync.config()
+    val rows = tree.children.mapValues { (key, row) -> domain.fill(key, row, null, tree.children, env.derivedFields) }
+    val next = Workspace(record = record, ownerUid = uid, tourDone = old.tourDone || record != null, domainRecords = rows)
     if (!replaceWorkspace(next)) return@withAccountChange false
     telemetry.log("link_end", mapOf("provider" to "google", "ok" to "1", "choice" to "account"))
     true

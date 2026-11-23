@@ -8,6 +8,7 @@ import { createRepo, workspacePath, type Repo, type Snapshot } from '../data/rep
 import { replay, waitingCount, changes, type Change } from '../data/journal';
 import { createMemoryRemote, type TreeRemote } from '../data/syncRemote';
 import { createHybrid, type Hybrid } from '../ai/hybrid';
+import { features } from '../ai/features';
 import { traceBackend, traceRouter } from '../ai/trace';
 // Types only: the demo model loads through a dynamic import in start(), so a production build leaves it out.
 import type { DemoBackend, DeviceState } from '../ai/demoBackend';
@@ -58,7 +59,10 @@ export const app = {
   fb: null as null | Awaited<ReturnType<Firebase['startFirebase']>>,
   // Debug builds assert on a refused event or a count outside 0 to 999 (T32); release builds drop or cap it quietly.
   // Events go only to the local log in memory until Analytics is on (7d, PRIVACY.md).
-  telemetry: guardCounts(createTelemetry({ events: eventTable, sink: localEvents.sink, strict: import.meta.env.DEV }), import.meta.env.DEV),
+  telemetry: guardCounts(createTelemetry({
+    events: eventTable, featureIds: () => features.map((feature) => feature.id),
+    sink: localEvents.sink, strict: import.meta.env.DEV,
+  }), import.meta.env.DEV),
   events: localEvents.list,
   subs: new Set<(s: AppState) => void>(),
 };
@@ -202,7 +206,13 @@ export async function kickSync() {
       if (app.state.consent.sync_on && app.state.online && app.state.account === 'none' && !app.store.ownerKey.startsWith('copies/')) await signIn();
       const store = app.store;
       if (canSync()) {
-        replaying = replay(store, app.remote, { canSync: () => store === app.store && canSync() });
+        const repo = app.repo;
+        const remote = app.remote;
+        const current = () => store === app.store && canSync();
+        replaying = (async () => {
+          const result = await replay(store, remote, { canSync: current });
+          if (!result.offline && current()) await repo.pullChildren(remote, current);
+        })();
         await replaying;
         replaying = undefined;
       }
@@ -277,7 +287,7 @@ export async function adoptAccountInside(uid: string, opts: { copyLocal?: boolea
       const remote = await app.remote.tree(uid).catch(() => undefined);
       if (remote) {
         if (oldWorkspace) await rememberArchive(old.ownerKey);
-        await next.put('records', workspacePath(remote.workspace.id), remote.workspace);
+        await repo.pullTree(remote);
       } else if (canMove && oldWorkspace && remote === null) await copyStore(old, next);
       else if (oldWorkspace) await rememberArchive(old.ownerKey);
       await repo.load();
@@ -291,15 +301,11 @@ export async function adoptAccountInside(uid: string, opts: { copyLocal?: boolea
 
 async function pullWorkspace(uid: string) {
   if (app.repo.snap().workspace) return;
-  const store = app.store;
+  const repo = app.repo;
   const tree = await app.remote.tree(uid).catch(() => null);
-  if (!tree || app.store !== store) return;
-  await store.tx(['records'], async (tx) => {
-    if (!(await tx.keys('records')).some((key) => key.split('/').length === 2)) {
-      tx.put('records', workspacePath(tree.workspace.id), tree.workspace);
-    }
-  });
-  await app.repo.load();
+  if (tree && app.repo === repo && !repo.snap().workspace) {
+    await repo.pullTree(tree, () => app.repo === repo && !repo.snap().workspace);
+  }
 }
 // One Firebase sign in at a time: two anonymous sign ups at once make two users, and sync could adopt the first
 // while the SDK keeps the second.

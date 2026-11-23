@@ -1,18 +1,46 @@
 // The cloud side of journal replay: Firestore transactions under users/<uid>/, and an in memory twin for tests.
-import { doc, collection, getDocs, runTransaction, getDoc, query, limit, orderBy, type Firestore } from 'firebase/firestore';
+import { doc, collection, getDocs, getDocsFromServer, runTransaction, getDoc, query, limit, orderBy, type Firestore } from 'firebase/firestore';
 import type { Workspace } from './repo';
 import { recordHash, type SyncRemote } from './journal';
-import { isWorkspaceRecord } from './schemas';
+import { childCollections, syncPath, validCloudRecord, type DomainRecord } from './schemas';
+import { recordId } from '@shared/logic/collections';
 
-export type Tree = { workspace: Workspace };
-export type TreeRemote = SyncRemote & { tree(ownerUid: string): Promise<Tree | null> };
+export type DomainRow = { path: string; value: DomainRecord };
+export type Tree = { workspace: Workspace; children?: DomainRow[] };
+export type TreeRemote = SyncRemote & {
+  tree(ownerUid: string): Promise<Tree | null>;
+  children?(workspaceId: string): Promise<DomainRow[]>;
+};
+
+type ListRecords = (collection: string) => Promise<Array<{ id: string; value: DomainRecord }>>;
+
+async function readChildren(workspaceId: string, list: ListRecords): Promise<DomainRow[]> {
+  if (!recordId.test(workspaceId)) throw new Error('Invalid workspace id');
+  async function readLevel(parent: string, kind?: string): Promise<DomainRow[]> {
+    return (await Promise.all(childCollections(kind).map(async (child) => {
+      const shelf = `${parent}/${child}`;
+      return (await Promise.all((await list(shelf)).map(async ({ id, value }) => {
+        const path = `${shelf}/${id}`;
+        if (!validCloudRecord(path, value)) throw new Error('Invalid domain record');
+        return [{ path, value }, ...(await readLevel(path, child))];
+      }))).flat();
+    }))).flat();
+  }
+  return readLevel(`workspaces/${workspaceId}`);
+}
+
+function firestoreChildren(db: Firestore, uid: string, workspaceId: string) {
+  return readChildren(workspaceId, async (path) =>
+    (await getDocsFromServer(collection(db, `users/${uid}/${path}`))).docs.map((row) => ({ id: row.id, value: row.data() })));
+}
 
 export async function readWorkspace(db: Firestore, uid: string): Promise<Tree | null> {
   const roots = await getDocs(query(collection(db, 'users', uid, 'workspaces'), orderBy('updated_at', 'desc'), limit(1)));
   if (roots.empty) return null;
-  const workspace = roots.docs[0]!.data();
-  if (!isWorkspaceRecord(workspace)) throw new Error('Invalid workspace record');
-  return { workspace: workspace as Workspace };
+  const root = roots.docs[0]!;
+  const workspace = root.data();
+  if (!validCloudRecord(`workspaces/${root.id}`, workspace)) throw new Error('Invalid workspace record');
+  return { workspace: workspace as Workspace, children: await firestoreChildren(db, uid, root.id) };
 }
 
 export function createFirestoreRemote(db: Firestore, uid: () => string | null): TreeRemote {
@@ -23,11 +51,14 @@ export function createFirestoreRemote(db: Firestore, uid: () => string | null): 
   };
   return {
     async apply(p, base, after, afterHash) {
+      if (!validCloudRecord(p, after)) return 'denied';
       try {
         return await runTransaction(db, async (tx) => {
           const r = ref(p);
           const snap = await tx.get(r);
-          const cloudHash = await recordHash(snap.exists() ? snap.data() : null);
+          const current = snap.exists() ? snap.data() : null;
+          if (!validCloudRecord(p, current)) return 'denied' as const;
+          const cloudHash = await recordHash(current);
           if (cloudHash === afterHash) return 'same' as const;
           if (cloudHash !== base) return 'conflict' as const;
           if (after) tx.set(r, after); else tx.delete(r);
@@ -40,10 +71,18 @@ export function createFirestoreRemote(db: Firestore, uid: () => string | null): 
       }
     },
     async read(p) {
+      if (!syncPath(p)) throw new Error('Invalid change path');
       const s = await getDoc(ref(p));
-      return s.exists() ? (s.data() as Record<string, unknown>) : null;
+      const value = s.exists() ? s.data() : null;
+      if (!validCloudRecord(p, value)) throw new Error('Invalid sync record');
+      return value;
     },
     tree: (ownerUid) => readWorkspace(db, ownerUid),
+    children(workspaceId) {
+      const owner = uid();
+      if (!owner) throw new Error('no sign in');
+      return firestoreChildren(db, owner, workspaceId);
+    },
   };
 }
 
@@ -66,6 +105,7 @@ export function createMemoryRemote() {
     async apply(p, base, after, afterHash) {
       if (!online) throw new Error('unavailable');
       const cur = docs.get(p) ?? null;
+      if (!validCloudRecord(p, cur) || !validCloudRecord(p, after)) return 'denied';
       const h = await recordHash(cur);
       if (h === afterHash) return 'same';
       if (h !== base) return 'conflict';
@@ -78,12 +118,27 @@ export function createMemoryRemote() {
     },
     async read(p) {
       if (!online) throw new Error('unavailable');
-      return docs.get(p) ?? null;
+      const value = docs.get(p) ?? null;
+      if (!validCloudRecord(p, value)) throw new Error('Invalid sync record');
+      return structuredClone(value);
+    },
+    children(workspaceId) {
+      if (!online) throw new Error('unavailable');
+      return readChildren(workspaceId, async (path) => [...docs].flatMap(([key, value]) => {
+        if (!key.startsWith(path + '/')) return [];
+        const id = key.slice(path.length + 1);
+        return id.includes('/') ? [] : [{ id, value: structuredClone(value) }];
+      }));
     },
     async tree() {
       if (!online) throw new Error('unavailable');
-      const root = [...docs.entries()].find(([path]) => /^workspaces\/[^/]+$/.test(path));
-      return root ? { workspace: structuredClone(root[1]) as Workspace } : null;
+      const roots = [...docs.entries()].filter(([path]) => /^workspaces\/[^/]+$/.test(path));
+      roots.sort((a, b) => String(b[1].updated_at).localeCompare(String(a[1].updated_at)));
+      const root = roots[0];
+      if (!root) return null;
+      if (!validCloudRecord(root[0], root[1])) throw new Error('Invalid workspace record');
+      const workspace = structuredClone(root[1]) as Workspace;
+      return { workspace, children: await remote.children!(workspace.id) };
     },
   };
   return remote;

@@ -1,0 +1,6 @@
+{
+  "shifts": { "schema": "shift.schema.json" },
+  "stubs": { "schema": "stub.schema.json" },
+  "cards": { "schema": "card.schema.json" },
+  "revisions": { "schema": "revision.schema.json", "parent": ["shifts", "stubs"] }
+}

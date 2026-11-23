@@ -23,6 +23,11 @@ describe('the privacy page', () => {
     expect(html).toContain('<title>Count My Hours privacy</title>');
   });
 
+  it('describes the app feature names allowed in telemetry', () => {
+    const html = privacyPage(md, 'Count My Hours') as string;
+    expect(html).toContain('<code>wait_cloud_shown</code> carries feature (a feature name of this app)');
+  });
+
   it('the build writes it: vite.config.ts uses the privacy plugin on PRIVACY.md', () => {
     const cfg = readFileSync(here('../../vite.config.ts'), 'utf8');
     expect(cfg).toMatch(/privacyPlugin\(\{[^}]*PRIVACY\.md/);

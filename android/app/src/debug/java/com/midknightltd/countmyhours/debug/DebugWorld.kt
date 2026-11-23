@@ -1,6 +1,7 @@
 package com.midknightltd.countmyhours.debug
 
 import com.midknightltd.countmyhours.data.Core
+import com.midknightltd.countmyhours.data.DerivedFields
 import com.midknightltd.countmyhours.data.Env
 import com.midknightltd.countmyhours.data.LocalOnlyAccount
 import com.midknightltd.countmyhours.data.MemoryStore
@@ -57,6 +58,8 @@ class DebugWorld(
     shareDir: java.io.File? = null,
     /** Tests only: stands in for the App Check token refresh, so a test can count it. */
     refreshAppCheck: (suspend () -> Unit)? = null,
+    derivedFields: DerivedFields? = null,
+    strictEvents: Boolean = true,
 ) {
     val engine = FakeEngine(world, answers)
     val signal = FixedSignal(online)
@@ -67,6 +70,7 @@ class DebugWorld(
         store = deviceStore ?: store,
         localCache = localCache,
         refreshAppCheck = refreshAppCheck,
+        derivedFields = derivedFields,
         account = account,
         engine = engine,
         deviceControl = device,
@@ -81,6 +85,7 @@ class DebugWorld(
         deviceId = "debug-device",
         scope = scope,
         today = { today },
+        strictEvents = strictEvents,
     )
     val core = Core(env)
     fun setOnline(on: Boolean) = signal.set(on)

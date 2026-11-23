@@ -60,6 +60,7 @@ class Env(
     val localCache: com.midknightltd.hybridkit.core.LocalCache? = null,
     /** Gets a fresh App Check token (kit V48: one refresh, then the job is tried once more). */
     val refreshAppCheck: (suspend () -> Unit)? = null,
+    val derivedFields: DerivedFields? = null,
 )
 
 class Core(val env: Env) {
@@ -123,11 +124,6 @@ class Core(val env: Env) {
 
     val defaults: Map<String, String> = remoteDefaults
 
-    /** The app's events, as web logs them: kept in memory on this device only, cleared by Delete my data. */
-    val telemetry = com.midknightltd.hybridkit.telemetry.Telemetry(
-        com.midknightltd.hybridkit.telemetry.parseEventsTable(eventsTable().toString()),
-        strict = env.strictEvents,
-    )
     val config = ModelConfig(env.configValue, defaults, allowList)
 
     /** A number from Remote Config, or its in app default. */
@@ -147,6 +143,13 @@ class Core(val env: Env) {
         listener = object : com.midknightltd.hybridkit.ai.RunListener {
             override suspend fun onRun(record: com.midknightltd.hybridkit.ai.RunRecord) { ledger.onRun(record); logReject(record) }
         },
+    )
+
+    /** The app's events, as web logs them: kept in memory on this device only, cleared by Delete my data. */
+    val telemetry = com.midknightltd.hybridkit.telemetry.Telemetry(
+        com.midknightltd.hybridkit.telemetry.parseEventsTable(eventsTable().toString()),
+        strict = env.strictEvents,
+        featureIds = router::featureIds,
     )
 
     data class SheetRequest(val payload: com.midknightltd.hybridkit.preview.Payload, val answer: CompletableDeferred<com.midknightltd.hybridkit.preview.Decision>)
@@ -285,11 +288,35 @@ class Core(val env: Env) {
         val saved = synchronized(wsLock) {
             if (loadProblem.value != null || savingWorkspace) return false
             val changed = change(ws.value) ?: return false
-            saveLocked(changed.copy(unsynced = changed.unsynced + dirty))
+            val bases = domainBases(ws.value, changed, dirty) ?: return false
+            saveLocked(changed.copy(unsynced = changed.unsynced + dirty, domainBases = bases))
         }
         if (saved && dirty.isNotEmpty() && consent.syncOn) env.scope.launch { syncNow() }
         return saved
     }
+
+    private fun domainBases(previous: Workspace, changed: Workspace, dirty: Array<out String>): Map<String, JsonObject?>? {
+        val keys = dirty.filter { it != "workspace" }
+        if (keys.isEmpty()) return changed.domainBases
+        val workspaceId = changed.record?.id ?: return null
+        val domain = DomainSync.config()
+        val bases = changed.domainBases.toMutableMap()
+        for (key in keys) {
+            val target = domain.target("users/device/workspaces/$workspaceId/$key") ?: return null
+            if (target.collection == null) return null
+            val next = changed.domainRecords[key]?.let { domain.body(target, it) }
+            if (next != null && !domain.allows(target, next)) return null
+            if (key !in previous.unsynced) {
+                bases[key] = previous.domainRecords[key]?.let { domain.body(target, it) }
+            }
+        }
+        return bases
+    }
+
+    /** Saves an app record and its pending change together. A null record journals a delete. */
+    fun recordDomainChange(key: String, record: JsonObject?): Boolean = save({ current ->
+        current.copy(domainRecords = if (record == null) current.domainRecords - key else current.domainRecords + (key to record))
+    }, key)
 
     private fun saveLocked(next: Workspace): Boolean {
         savingWorkspace = true
@@ -343,10 +370,22 @@ class Core(val env: Env) {
         if (ws.value.ownerUid == null && !save({ it.copy(ownerUid = signed.uid) })) return@withAccountChange
 
         val snapshot = ws.value
-        if ("workspace" !in snapshot.unsynced) return@withAccountChange
-        val sent = snapshot.record ?: return@withAccountChange
-        when (val write = cloudRecord(signed.uid, "workspace", snapshot)) {
-            is CloudRecord.Bad -> problemsFlow.value = mapOf("workspace" to write.problems)
+        val record = snapshot.record ?: return@withAccountChange
+        if ("workspace" in snapshot.unsynced) syncWorkspace(signed.uid, snapshot, record)
+        val current = ws.value
+        if (!syncsWorkspace(signed.uid, record.id, current) || "workspace" in current.unsynced) return@withAccountChange
+        if (DomainSync.config().roots().isEmpty()) return@withAccountChange
+        pushDomain(signed.uid, record.id, current)
+        pullDomain(signed.uid, record.id)
+    }
+
+    private fun syncsWorkspace(uid: String, id: String, current: Workspace) =
+        consent.syncOn && (env.account.state.value as? SignInState.SignedIn)?.uid == uid &&
+            current.ownerUid == uid && current.record?.id == id
+
+    private suspend fun syncWorkspace(uid: String, snapshot: Workspace, sent: WorkspaceRecord) {
+        when (val write = cloudRecord(uid, "workspace", snapshot)) {
+            is CloudRecord.Bad -> problemsFlow.value = problemsFlow.value + ("workspace" to write.problems)
             is CloudRecord.Ok -> {
                 val accepted = env.account.write(write.path, write.data)
                 val remote = if (accepted) null else env.account.read(write.path)
@@ -354,25 +393,91 @@ class Core(val env: Env) {
                     synchronized(wsLock) {
                         val current = ws.value
                         val record = current.record ?: return@synchronized
-                        if (record.id != sent.id || current.ownerUid != signed.uid) return@synchronized
+                        if (record.id != sent.id || current.ownerUid != uid) return@synchronized
                         val next = if (record == sent) current.copy(unsynced = current.unsynced - "workspace")
                         else current.copy(record = record.copy(revision = maxOf(record.revision, sent.revision + 1)))
                         if (saveLocked(next)) {
-                            conflictsFlow.value = emptySet()
-                            problemsFlow.value = emptyMap()
+                            conflictsFlow.value -= "workspace"
+                            problemsFlow.value -= "workspace"
                         }
                     }
                 } else if ((revisionOf(remote) ?: 0) >= sent.revision) {
-                    conflictsFlow.value = setOf("workspace")
+                    conflictsFlow.value += "workspace"
                 }
             }
             null -> Unit
         }
     }
 
+    private suspend fun pushDomain(uid: String, id: String, snapshot: Workspace) {
+        val domain = DomainSync.config()
+        val root = "users/$uid/workspaces/$id"
+        val held = mutableSetOf<String>()
+        val keys = (snapshot.unsynced - "workspace").sortedBy { key ->
+            val level = key.count { it == '/' }
+            if (key in snapshot.domainRecords) level else -level
+        }
+        for (key in keys) {
+            if (!syncsWorkspace(uid, id, ws.value)) return
+            if (held.any { key.startsWith("$it/") }) continue
+            val path = "$root/$key"
+            val target = domain.target(path)?.takeIf { it.collection != null } ?: continue
+            val sent = snapshot.domainRecords[key]
+            val after = sent?.let { domain.body(target, it) }
+            when (env.account.applyDomain(path, snapshot.domainBases[key], after)) {
+                DomainWrite.ACKNOWLEDGED -> synchronized(wsLock) {
+                    val current = ws.value
+                    if (!syncsWorkspace(uid, id, current)) return@synchronized
+                    val next = if (current.domainRecords[key] == sent) {
+                        current.copy(unsynced = current.unsynced - key, domainBases = current.domainBases - key)
+                    } else current.copy(domainBases = current.domainBases + (key to after))
+                    if (saveLocked(next)) {
+                        conflictsFlow.value -= key
+                        problemsFlow.value -= key
+                    }
+                }
+                DomainWrite.CONFLICT -> {
+                    held += key
+                    conflictsFlow.value += key
+                }
+                DomainWrite.REFUSED -> problemsFlow.value = problemsFlow.value + (key to listOf("Cloud write refused"))
+            }
+        }
+    }
+
+    private suspend fun pullDomain(uid: String, id: String) {
+        val baseline = ws.value
+        val rows = env.account.readDomainChildren("users/$uid/workspaces/$id") ?: return
+        synchronized(wsLock) {
+            val current = ws.value
+            if (!syncsWorkspace(uid, id, current)) return
+            val eligible = (baseline.domainRecords.keys + rows.keys).filter { key ->
+                key !in baseline.unsynced && key !in current.unsynced &&
+                    baseline.domainRecords[key] == current.domainRecords[key]
+            }
+            val incoming = rows.filterKeys { it in eligible }
+            val merged = (current.domainRecords - eligible.toSet()) + incoming
+            val domain = DomainSync.config()
+            val filled = incoming.mapValues { (key, record) ->
+                domain.fill(key, record, current.domainRecords[key], merged, env.derivedFields)
+            }
+            val next = current.copy(domainRecords = merged + filled)
+            if (next != current) saveLocked(next)
+        }
+    }
+
     suspend fun keepMine(key: String) = withAccountChange {
         val signed = env.account.state.value as? SignInState.SignedIn ?: return@withAccountChange
         val record = ws.value.record ?: return@withAccountChange
+        if (key != "workspace") {
+            val path = "users/${signed.uid}/workspaces/${record.id}/$key"
+            val cloud = env.account.read(path)
+            if (save({ current ->
+                if (!syncsWorkspace(signed.uid, record.id, current) || key !in current.unsynced) null
+                else current.copy(domainBases = current.domainBases + (key to cloud))
+            }, key)) conflictsFlow.value -= key
+            return@withAccountChange
+        }
         val path = (cloudRecord(signed.uid, key) as? CloudRecord.Ok)?.path ?: return@withAccountChange
         val cloudRevision = revisionOf(env.account.read(path)) ?: return@withAccountChange
         if (save({ w -> w.record?.takeIf { it.id == record.id }?.let {
@@ -383,6 +488,20 @@ class Core(val env: Env) {
     suspend fun takeCloud(key: String) = withAccountChange {
         val signed = env.account.state.value as? SignInState.SignedIn ?: return@withAccountChange
         val local = ws.value.record ?: return@withAccountChange
+        if (key != "workspace") {
+            val path = "users/${signed.uid}/workspaces/${local.id}/$key"
+            val cloud = env.account.read(path) ?: return@withAccountChange
+            if (save({ current ->
+                if (!syncsWorkspace(signed.uid, local.id, current) || key !in current.unsynced) null
+                else {
+                    val rows = current.domainRecords + (key to cloud)
+                    val filled = DomainSync.config().fill(key, cloud, current.domainRecords[key], rows, env.derivedFields)
+                    current.copy(domainRecords = rows + (key to filled),
+                        unsynced = current.unsynced - key, domainBases = current.domainBases - key)
+                }
+            })) conflictsFlow.value -= key
+            return@withAccountChange
+        }
         val path = (cloudRecord(signed.uid, key) as? CloudRecord.Ok)?.path ?: return@withAccountChange
         val record = env.account.read(path)?.let(::decodeWorkspaceRecord) ?: return@withAccountChange
         if (record.id == local.id && save({ w ->
@@ -398,10 +517,20 @@ class Core(val env: Env) {
     }
 
     fun cloudRecord(uid: String, key: String, w: Workspace = ws.value): CloudRecord? {
-        val record = w.record?.takeIf { key == "workspace" } ?: return null
+        val record = w.record ?: return null
+        val root = "users/$uid/workspaces/${record.id}"
+        val domain = DomainSync.config()
+        val path = if (key == "workspace") root else "$root/$key"
+        val target = domain.target(path) ?: return CloudRecord.Bad(listOf("Invalid record path"))
+        if (key != "workspace") {
+            val row = w.domainRecords[key] ?: return null
+            val body = domain.body(target, row)
+            return if (target.collection != null && domain.allows(target, body)) CloudRecord.Ok(path, body)
+            else CloudRecord.Bad(listOf("Invalid app record"))
+        }
         val raw = StoreJson.encodeToJsonElement(WorkspaceRecord.serializer(), record).jsonObject
-        return when (val shaped = CloudShape.shape(key, raw)) {
-            is CloudShape.Result.Ok -> CloudRecord.Ok("users/$uid/workspaces/${record.id}", shaped.data)
+        return when (val shaped = CloudShape.shape(key, domain.body(target, raw))) {
+            is CloudShape.Result.Ok -> CloudRecord.Ok(path, shaped.data)
             is CloudShape.Result.Bad -> CloudRecord.Bad(shaped.problems)
         }
     }

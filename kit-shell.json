@@ -1,10 +1,13 @@
 {
-  "kit_commit": "1246ed6efdb9f69b3ea0e52ca7434ecd94d224e3",
+  "kit_commit": "688cdeaadc78c6a30bb073604ab3571722086e14",
   "name": "Count My Hours",
   "short": "Hours",
   "slug": "count-my-hours",
   "pkg": "countmyhours",
   "class": "CountMyHours",
   "project": "count-my-hours",
-  "ios": false
+  "ios": false,
+  "resolved": {
+    "PRIVACY.md": "688cdeaadc78c6a30bb073604ab3571722086e14"
+  }
 }
