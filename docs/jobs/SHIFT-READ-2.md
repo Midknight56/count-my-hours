@@ -32,14 +32,27 @@ A kit fix (DEVICE-READ-LIMIT) puts a time limit on the device path; this job mak
    the proposal takes the line's value; `break_min: 0` is no longer accepted when the line shows a break.
    Add the proof line with a model answer of 0 to `shared/fixtures/ai/f1_lines.json`.
 3. S04 (web `web/src/logic/addShift.ts` and `screens/S04AddShift.tsx`; Android the same screen and data file):
-   rules first; if they read the line, the fields fill at once with no model call and the source chip says
-   "On this device"; else the device model as today. Any failure, refusal, timeout or empty answer shows
+   rules first; if they read the line, the fields fill at once with no model call and the chip says "Read by rules" (new key
+   `s04.source_rules`; never the model wording "On this device"); else the device model as today. Any failure, refusal, timeout or empty answer shows
    "Could not read that line. Pick the times by hand." (new key `s04.could_not_read`) and moves focus to the Start
    field. Set `deviceTimeoutMs` for `f1_shift` to 20000 in the feature table (a reason in the table's note field if
    it has one). Never leave the screen with no message after Read shift.
-4. Telemetry: the existing `shift_read` source gains `rules` (add it to the event table and PRIVACY.md event line).
+4. The source `rules` must be allowed and honest everywhere a source shows:
+   - `shift_read` source gains `rules` in `shared/tables/events.domain.json` (and any events table the kit reads):
+     a strict build must not throw on it, and a release build must not drop the event (read how the kit's
+     telemetry treats an unknown value in strict and in release, and test both).
+   - The Ledger (What goes up and the AI answer counts): a rules read is not an AI answer. It is not counted as a
+     device or cloud model answer. Count it in its own row, or not at all, and write which you chose and why.
+   - PRIVACY.md: the `shift_read` event line names `rules` among its source values.
+   - The judge walk (`docs/JUDGES.md` and the judge walk tests from JOURNEYS-12, already on main or on the branch
+     `journeys12`; read them first): the device only step must still show a real on device model read. Use a line
+     the rules cannot read (prove it with a fixture case that returns null), and add a separate step for a rules
+     line that shows "Read by rules".
 
 ## Red tests first (show each failing on the old code)
+
+- FIRST: an events test that logs `shift_read` with source `rules` in a strict build (it must not throw) and in a
+  release build (it must be kept, not dropped). It fails on the old events table.
 
 - shared: every fixture case of `shift_rules.json`; the f1 case with break 0 fixed to 30.
 - web unit: a router stub whose device call never resolves (fake timers): S04 shows `s04.could_not_read` and focus
