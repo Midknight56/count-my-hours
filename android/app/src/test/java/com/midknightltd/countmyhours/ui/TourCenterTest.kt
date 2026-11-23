@@ -32,7 +32,7 @@ class TourCenterTest {
         rule.setContent { CountMyHoursApp(world.core, initialScreen = Screen.Tour) }
 
         for (card in 1..3) {
-            val title = rule.onNodeWithText(S("tour.$card.title")).fetchSemanticsNode().boundsInRoot
+            val title = rule.onNodeWithText(S.tourCopy(card, title = true)).fetchSemanticsNode().boundsInRoot
             val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
             val titleCenter = (title.left + title.right) / 2f
             val rootCenter = (root.left + root.right) / 2f
