@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai/f1_shift.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shifts"
+  ],
+  "properties": {
+    "shifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "day_ref",
+          "start",
+          "end",
+          "break_min",
+          "quotes"
+        ],
+        "properties": {
+          "day_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "$ref": "../domain_enums.json#/$defs/time"
+          },
+          "end": {
+            "$ref": "../domain_enums.json#/$defs/time"
+          },
+          "break_min": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quotes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "type": "string",
+                "minLength": 1
+              },
+              "end": {
+                "type": "string",
+                "minLength": 1
+              },
+              "break_min": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

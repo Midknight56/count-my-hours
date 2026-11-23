@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stub.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "period_start",
+    "period_end",
+    "regular_hours",
+    "overtime_hours",
+    "rate",
+    "gross",
+    "quotes",
+    "side",
+    "at",
+    "verdict"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "period_start": {
+      "anyOf": [
+        {
+          "$ref": "domain_enums.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "period_end": {
+      "anyOf": [
+        {
+          "$ref": "domain_enums.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "regular_hours": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "overtime_hours": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rate": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gross": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "period_start": {
+          "type": "string",
+          "minLength": 1
+        },
+        "period_end": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regular_hours": {
+          "type": "string",
+          "minLength": 1
+        },
+        "overtime_hours": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gross": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "side": {
+      "$ref": "domain_enums.json#/$defs/stub_side"
+    },
+    "at": {
+      "$ref": "domain_enums.json#/$defs/timestamp"
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "logged_hours",
+        "paid_hours",
+        "gap_hours",
+        "expected_gross",
+        "gap_money",
+        "state"
+      ],
+      "properties": {
+        "logged_hours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "paid_hours": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gap_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_gross": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gap_money": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "domain_enums.json#/$defs/verdict_state"
+        }
+      }
+    }
+  }
+}

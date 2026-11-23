@@ -1,0 +1,4 @@
+Read one pay stub. Return period_start, period_end, regular_hours, overtime_hours, rate and gross.
+For each field, give its value and quote the exact words used. Use only the stub.
+Copy dates as written. Do not add hours or work out any missing value.
+If the stub does not show a field, return null for it.

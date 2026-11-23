@@ -1,0 +1,12 @@
+{
+  "answer": {
+    "days": [
+      {
+        "day": "Tuesday",
+        "start": "09:00",
+        "end": "09:00"
+      }
+    ]
+  },
+  "expected": []
+}

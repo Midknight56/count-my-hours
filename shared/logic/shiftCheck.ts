@@ -1,0 +1,100 @@
+import { addDays, dateMillis, resolveDayRef, weekday } from './dayRef';
+import { localStamp, shiftMinutes } from './time';
+import { containsDeviceOnly, removeNames, type DeviceOnlyText } from './ruleCheck';
+
+export interface ShiftAnswer {
+  shifts: Array<{
+    day_ref: string;
+    start: string;
+    end: string;
+    break_min: number;
+    quotes: { start: string; end: string; break_min?: string };
+  }>;
+}
+
+const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const time24 = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const writtenTime = /\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])/gi;
+const timePart = /[\p{L}\p{N}:]/u;
+
+function timeAppears(quote: string, time: string): boolean {
+  if (!time24.test(time)) return false;
+  const [hour, minute] = time.split(':').map(Number);
+  for (const [, h, m, pm] of quote.matchAll(writtenTime)) {
+    const sourceHour = Number(h);
+    if (Number(m ?? 0) !== minute) continue;
+    if (pm) {
+      if (sourceHour >= 1 && sourceHour <= 12 && sourceHour % 12 + (pm.toLowerCase() === 'p' ? 12 : 0) === hour) return true;
+    } else if (sourceHour === hour || (sourceHour >= 1 && sourceHour <= 12 && sourceHour === (hour % 12 || 12))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function timeQuoteEnd(line: string, quote: string, time: string, from: number): number {
+  if (!quote.trim()) return -1;
+  for (let at = line.indexOf(quote, from); at >= 0; at = line.indexOf(quote, at + 1)) {
+    const end = at + quote.length;
+    if ((timePart.test(line[at - 1] ?? '') && timePart.test(quote[0]))
+      || (timePart.test(line[end] ?? '') && timePart.test(quote[quote.length - 1]))) continue;
+    // A quote of only the digits still has to respect an AM or PM written next to it.
+    const meridiem = /^\s+([ap]\.?m\.?)\b/i.exec(line.slice(end));
+    if (timeAppears(quote + (meridiem?.[0] ?? ''), time)) return end;
+  }
+  return -1;
+}
+
+function breakAppears(quote: string, minutes: number): boolean {
+  if (/\b(?:half(?:[ -]an?)?|a half)[ -]hour\b/i.test(quote)) return minutes === 30;
+  if (/\b(?:a|one)[ -]hour\b/i.test(quote)) return minutes === 60;
+  if (/\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b/i.test(quote)) return minutes === 15;
+  for (const [, value, unit] of quote.matchAll(/\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b/gi)) {
+    if (Number(value) * (/^h/i.test(unit) ? 60 : 1) === minutes) return true;
+  }
+  return false;
+}
+
+/** A rejected proposal leaves the original line available for the pickers. */
+export function checkShiftLine(line: string, answer: ShiftAnswer, today: string, zone: string) {
+  const lower = line.toLowerCase();
+  const shifts = [];
+  for (const item of answer.shifts) {
+    const { day_ref, start, end, break_min, quotes } = item;
+    const firstQuoteEnd = timeQuoteEnd(line, quotes.start, start, 0);
+    if (firstQuoteEnd < 0 || timeQuoteEnd(line, quotes.end, end, firstQuoteEnd) < 0) return null;
+    if (day_ref.toLowerCase() !== 'today' && !lower.includes(day_ref.toLowerCase())) return null;
+    if (!Number.isSafeInteger(break_min) || break_min < 0) return null;
+    if (break_min > 0) {
+      const evidence = quotes.break_min ?? line;
+      if (!line.includes(evidence) || !breakAppears(evidence, break_min)) return null;
+    }
+    const date = resolveDayRef(day_ref, today);
+    if (!date) return null;
+    const first = localStamp(date, start, zone);
+    const last = localStamp(end <= start ? addDays(date, 1) : date, end, zone);
+    if (!first || !last) return null;
+    const shift = { date, start: first, end: last, unpaid_break_min: break_min };
+    const minutes = shiftMinutes(shift);
+    if (minutes === null || minutes <= 0 || minutes > 16 * 60) return null;
+    shifts.push(shift);
+  }
+  return shifts;
+}
+
+interface CloudLine { line: string; date: string; weekday: string }
+
+export function cloudPreview(line: string, today: string, deviceOnly: DeviceOnlyText): CloudLine | null {
+  if (dateMillis(today) === null) return null;
+  const { stub_text, schedule_text, stub_picture, schedule_picture } = deviceOnly;
+  if (containsDeviceOnly(line, { stub_text, schedule_text, stub_picture, schedule_picture })) return null;
+  const clean = removeNames(line, deviceOnly).trim();
+  if (!clean || containsDeviceOnly(clean, deviceOnly)) return null;
+  return { line: clean, date: today, weekday: days[weekday(today)] };
+}
+
+export function cloudBody(line: string, today: string, deviceOnly: DeviceOnlyText, shownAndApproved: CloudLine | null): CloudLine | null {
+  const preview = cloudPreview(line, today, deviceOnly);
+  return preview && shownAndApproved && preview.line === shownAndApproved.line
+    && preview.date === shownAndApproved.date && preview.weekday === shownAndApproved.weekday ? preview : null;
+}

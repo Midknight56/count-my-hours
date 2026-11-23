@@ -1,0 +1,7 @@
+{
+  "answer": {
+    "subject": "Hours for {{PERIOD}}",
+    "body": "Hello {{EMPLOYER}}, could you check my hours? I logged {{HOURS_LOGGED}} and was paid for {{HOURS_PAID}}. The gap is {{GAP_HOURS}} and {{GAP_MONEY}}. Thanks, {{NAME}} Please check within 2 days."
+  },
+  "expected": false
+}

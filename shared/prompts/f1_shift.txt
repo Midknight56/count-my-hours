@@ -1,0 +1,1 @@
+Read one line about work hours. Today is {weekday} {date}. Give each shift: day_ref (today, yesterday, a weekday name or a date as written), start and end as 24 hour times, break_min (unpaid break in minutes, 0 if none). Copy the words you used for each time into quotes. Use only this line. If it has no times, return no shifts. Line: {line}

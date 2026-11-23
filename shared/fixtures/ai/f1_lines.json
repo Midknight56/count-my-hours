@@ -1,0 +1,1052 @@
+{
+  "cases": [
+    {
+      "name": "half hour lunch",
+      "line": "Worked 9 to 5:30, half hour lunch",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:00",
+            "end": "17:30",
+            "break_min": 30,
+            "quotes": {
+              "start": "9",
+              "end": "5:30"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T09:00:00-04:00",
+          "end": "2026-03-09T17:30:00-04:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "explicit morning and evening",
+      "line": "Clocked 8 am to 4 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "8 am",
+              "end": "4 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T08:00:00-04:00",
+          "end": "2026-03-09T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "compact meridiem",
+      "line": "Worked 7am to 3pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "07:00",
+            "end": "15:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "7am",
+              "end": "3pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T07:00:00-04:00",
+          "end": "2026-03-09T15:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "dotted meridiem",
+      "line": "At 6 a.m. to 2 p.m.",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "06:00",
+            "end": "14:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "6 a.m.",
+              "end": "2 p.m."
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T06:00:00-04:00",
+          "end": "2026-03-09T14:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "twenty four hour time",
+      "line": "Worked 13:00 to 21:45",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "13:00",
+            "end": "21:45",
+            "break_min": 0,
+            "quotes": {
+              "start": "13:00",
+              "end": "21:45"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T13:00:00-04:00",
+          "end": "2026-03-09T21:45:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "five minute clock",
+      "line": "In 08:05 out 12:55",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:05",
+            "end": "12:55",
+            "break_min": 0,
+            "quotes": {
+              "start": "08:05",
+              "end": "12:55"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T08:05:00-04:00",
+          "end": "2026-03-09T12:55:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "noon starting time",
+      "line": "I worked 12 pm to 6 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "12:00",
+            "end": "18:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "12 pm",
+              "end": "6 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T12:00:00-04:00",
+          "end": "2026-03-09T18:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "midnight starting time",
+      "line": "I worked 12 am to 4 am",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "00:00",
+            "end": "04:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "12 am",
+              "end": "4 am"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T00:00:00-04:00",
+          "end": "2026-03-09T04:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "night shift",
+      "line": "Worked 10 pm until 6 am",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "22:00",
+            "end": "06:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 pm",
+              "end": "6 am"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T22:00:00-04:00",
+          "end": "2026-03-10T06:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "midnight end",
+      "line": "Worked 8 pm until 12 am",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "20:00",
+            "end": "00:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "8 pm",
+              "end": "12 am"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T20:00:00-04:00",
+          "end": "2026-03-10T00:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "Saturday from Monday",
+      "line": "Saturday 9 am to 5 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Saturday",
+            "start": "09:00",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9 am",
+              "end": "5 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-07",
+          "start": "2026-03-07T09:00:00-04:00",
+          "end": "2026-03-07T17:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "yesterday from Monday",
+      "line": "Yesterday 10:00 to 16:00",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "yesterday",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10:00",
+              "end": "16:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-08",
+          "start": "2026-03-08T10:00:00-04:00",
+          "end": "2026-03-08T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "same weekday",
+      "line": "Monday worked 10:00 to 16:00",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Monday",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10:00",
+              "end": "16:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T10:00:00-04:00",
+          "end": "2026-03-09T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "ISO date as written",
+      "line": "Worked 2026-03-05 from 10 am to 4 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "2026-03-05",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 am",
+              "end": "4 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-05",
+          "start": "2026-03-05T10:00:00-04:00",
+          "end": "2026-03-05T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "month name date",
+      "line": "Worked March 4, 2026 from 10 am to 4 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "March 4, 2026",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 am",
+              "end": "4 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-04",
+          "start": "2026-03-04T10:00:00-04:00",
+          "end": "2026-03-04T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "short month date",
+      "line": "Worked Mar 3 from 10 am to 4 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Mar 3",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 am",
+              "end": "4 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-03",
+          "start": "2026-03-03T10:00:00-04:00",
+          "end": "2026-03-03T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "numeric date",
+      "line": "Worked 3/2 from 10 am to 4 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "3/2",
+            "start": "10:00",
+            "end": "16:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 am",
+              "end": "4 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-02",
+          "start": "2026-03-02T10:00:00-04:00",
+          "end": "2026-03-02T16:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "explicit today",
+      "line": "Today 09:30 to 14:00",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:30",
+            "end": "14:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "09:30",
+              "end": "14:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T09:30:00-04:00",
+          "end": "2026-03-09T14:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "twenty minute break",
+      "line": "09:00 to 14:00 with 20 minutes off",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:00",
+            "end": "14:00",
+            "break_min": 20,
+            "quotes": {
+              "start": "09:00",
+              "end": "14:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T09:00:00-04:00",
+          "end": "2026-03-09T14:00:00-04:00",
+          "unpaid_break_min": 20
+        }
+      ]
+    },
+    {
+      "name": "hyphenated numeric break",
+      "line": "09:00 to 14:00, 45-minute lunch",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:00",
+            "end": "14:00",
+            "break_min": 45,
+            "quotes": {
+              "start": "09:00",
+              "end": "14:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T09:00:00-04:00",
+          "end": "2026-03-09T14:00:00-04:00",
+          "unpaid_break_min": 45
+        }
+      ]
+    },
+    {
+      "name": "one hour break",
+      "line": "Worked 08:00 to 17:00, one hour lunch",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "17:00",
+            "break_min": 60,
+            "quotes": {
+              "start": "08:00",
+              "end": "17:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T08:00:00-04:00",
+          "end": "2026-03-09T17:00:00-04:00",
+          "unpaid_break_min": 60
+        }
+      ]
+    },
+    {
+      "name": "half an hour break",
+      "line": "Worked 07:00 to 15:00, half an hour break",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "07:00",
+            "end": "15:00",
+            "break_min": 30,
+            "quotes": {
+              "start": "07:00",
+              "end": "15:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T07:00:00-04:00",
+          "end": "2026-03-09T15:00:00-04:00",
+          "unpaid_break_min": 30
+        }
+      ]
+    },
+    {
+      "name": "quarter hour break",
+      "line": "12:00 to 20:00 and a quarter of an hour off",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "12:00",
+            "end": "20:00",
+            "break_min": 15,
+            "quotes": {
+              "start": "12:00",
+              "end": "20:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T12:00:00-04:00",
+          "end": "2026-03-09T20:00:00-04:00",
+          "unpaid_break_min": 15
+        }
+      ]
+    },
+    {
+      "name": "hour decimal break",
+      "line": "09:00 to 18:00, 1.5 hours off",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:00",
+            "end": "18:00",
+            "break_min": 90,
+            "quotes": {
+              "start": "09:00",
+              "end": "18:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T09:00:00-04:00",
+          "end": "2026-03-09T18:00:00-04:00",
+          "unpaid_break_min": 90
+        }
+      ]
+    },
+    {
+      "name": "short shift",
+      "line": "07:59 to 08:00",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "07:59",
+            "end": "08:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "07:59",
+              "end": "08:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T07:59:00-04:00",
+          "end": "2026-03-09T08:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "sixteen hour boundary",
+      "line": "06:00 to 22:00",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "06:00",
+            "end": "22:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "06:00",
+              "end": "22:00"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T06:00:00-04:00",
+          "end": "2026-03-09T22:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "over sixteen hours",
+      "line": "06:00 to 22:01",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "06:00",
+            "end": "22:01",
+            "break_min": 0,
+            "quotes": {
+              "start": "06:00",
+              "end": "22:01"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "a break cannot take all the work",
+      "line": "08:00 to 09:00 with 60 minutes off",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "09:00",
+            "break_min": 60,
+            "quotes": {
+              "start": "08:00",
+              "end": "09:00"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "break too long",
+      "line": "08:00 to 09:00 with 61 minutes off",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "09:00",
+            "break_min": 61,
+            "quotes": {
+              "start": "08:00",
+              "end": "09:00"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "invented break",
+      "line": "08:00 to 09:00, then went home",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "09:00",
+            "break_min": 15,
+            "quotes": {
+              "start": "08:00",
+              "end": "09:00"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "minute digits absent",
+      "line": "Worked 9 to 5",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:15",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9",
+              "end": "5"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "hour digits absent",
+      "line": "Worked 9 to 5",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "08:00",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9",
+              "end": "5"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "end quote absent",
+      "line": "Worked 9 to 5",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "09:00",
+            "end": "18:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9",
+              "end": "6"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "explicit meridiem contradicts answer",
+      "line": "Worked 9 am to 5 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "today",
+            "start": "21:00",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9 am",
+              "end": "5 pm"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "day absent",
+      "line": "Worked 9 am to 5 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Friday",
+            "start": "09:00",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9 am",
+              "end": "5 pm"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "day written but invalid",
+      "line": "February 30, 2026 9 to 5",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "February 30, 2026",
+            "start": "09:00",
+            "end": "17:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "9",
+              "end": "5"
+            }
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "fall clock change overnight",
+      "line": "Saturday 10 pm to 6 am",
+      "today": "2026-11-02",
+      "zone": "America/New_York",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Saturday",
+            "start": "22:00",
+            "end": "06:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 pm",
+              "end": "6 am"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-10-31",
+          "start": "2026-10-31T22:00:00-04:00",
+          "end": "2026-11-01T06:00:00-05:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "spring clock change overnight",
+      "line": "Saturday 10 pm to 6 am",
+      "today": "2026-03-09",
+      "zone": "America/New_York",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "Saturday",
+            "start": "22:00",
+            "end": "06:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "10 pm",
+              "end": "6 am"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-07",
+          "start": "2026-03-07T22:00:00-05:00",
+          "end": "2026-03-08T06:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "name": "no times",
+      "line": "Busy shift and a late lunch",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": []
+      },
+      "expected": []
+    },
+    {
+      "name": "two shifts in one line",
+      "line": "Yesterday 8 am to 12 pm, today 1 pm to 3 pm",
+      "today": "2026-03-09",
+      "zone": "-04:00",
+      "answer": {
+        "shifts": [
+          {
+            "day_ref": "yesterday",
+            "start": "08:00",
+            "end": "12:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "8 am",
+              "end": "12 pm"
+            }
+          },
+          {
+            "day_ref": "today",
+            "start": "13:00",
+            "end": "15:00",
+            "break_min": 0,
+            "quotes": {
+              "start": "1 pm",
+              "end": "3 pm"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "date": "2026-03-08",
+          "start": "2026-03-08T08:00:00-04:00",
+          "end": "2026-03-08T12:00:00-04:00",
+          "unpaid_break_min": 0
+        },
+        {
+          "date": "2026-03-09",
+          "start": "2026-03-09T13:00:00-04:00",
+          "end": "2026-03-09T15:00:00-04:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    }
+  ]
+}

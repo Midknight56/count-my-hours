@@ -1,0 +1,1 @@
+Write a short, polite note from a worker to payroll asking them to check the hours for one pay period. Keep these slots exactly: {{NAME}} {{EMPLOYER}} {{PERIOD}} {{HOURS_LOGGED}} {{HOURS_PAID}} {{GAP_HOURS}} {{GAP_MONEY}}. Do not write any number. Do not accuse. Under 120 words.

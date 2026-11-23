@@ -1,0 +1,17 @@
+{
+  "text": "This example says to list hours on the pay stub. Check the hours before paying.",
+  "answer": {
+    "cards": [
+      {
+        "topic": "pay_stub",
+        "quote": "list hours on the pay stub"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "topic": "pay_stub",
+      "quote": "list hours on the pay stub"
+    }
+  ]
+}

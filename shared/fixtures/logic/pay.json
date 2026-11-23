@@ -1,0 +1,115 @@
+{
+  "time": [
+    {
+      "name": "across midnight with a break",
+      "shift": {"start":"2026-03-06T22:00:00-05:00","end":"2026-03-07T06:00:00-05:00","unpaid_break_min":30},
+      "minutes": 450
+    },
+    {
+      "name": "New York spring clock change",
+      "shift": {"start":"2026-03-07T22:00:00-05:00","end":"2026-03-08T06:00:00-04:00","unpaid_break_min":30},
+      "minutes": 390
+    },
+    {
+      "name": "New York fall clock change",
+      "shift": {"start":"2026-10-31T22:00:00-04:00","end":"2026-11-01T06:00:00-05:00","unpaid_break_min":30},
+      "minutes": 510
+    },
+    {
+      "name": "break longer than the shift",
+      "shift": {"start":"2026-03-06T09:00:00-05:00","end":"2026-03-06T10:00:00-05:00","unpaid_break_min":61},
+      "minutes": null
+    },
+    {
+      "name": "break as long as the shift",
+      "shift": {"start":"2026-03-06T09:00:00-05:00","end":"2026-03-06T10:00:00-05:00","unpaid_break_min":60},
+      "minutes": 0
+    },
+    {
+      "name": "impossible calendar date",
+      "shift": {"start":"2026-02-30T09:00:00-05:00","end":"2026-02-30T10:00:00-05:00","unpaid_break_min":0},
+      "minutes": null
+    }
+  ],
+  "periods": [
+    {"name":"weekly first day","date":"2026-03-02","kind":"weekly","anchor":"2026-03-02","period":{"start":"2026-03-02","end":"2026-03-08"}},
+    {"name":"weekly last day","date":"2026-03-08","kind":"weekly","anchor":"2026-03-02","period":{"start":"2026-03-02","end":"2026-03-08"}},
+    {"name":"weekly before anchor","date":"2026-03-01","kind":"weekly","anchor":"2026-03-02","period":{"start":"2026-02-23","end":"2026-03-01"}},
+    {"name":"every two weeks first day","date":"2026-03-02","kind":"biweekly","anchor":"2026-03-02","period":{"start":"2026-03-02","end":"2026-03-15"}},
+    {"name":"every two weeks last day","date":"2026-03-15","kind":"biweekly","anchor":"2026-03-02","period":{"start":"2026-03-02","end":"2026-03-15"}},
+    {"name":"twice a month first day","date":"2028-02-01","kind":"semimonthly","anchor":"2026-03-16","period":{"start":"2028-02-01","end":"2028-02-15"}},
+    {"name":"twice a month fifteenth","date":"2028-02-15","kind":"semimonthly","anchor":"2026-03-16","period":{"start":"2028-02-01","end":"2028-02-15"}},
+    {"name":"twice a month sixteenth","date":"2028-02-16","kind":"semimonthly","anchor":"2026-03-16","period":{"start":"2028-02-16","end":"2028-02-29"}},
+    {"name":"twice a month February end","date":"2028-02-29","kind":"semimonthly","anchor":"2026-03-16","period":{"start":"2028-02-16","end":"2028-02-29"}},
+    {"name":"monthly anchor day","date":"2026-04-10","kind":"monthly","anchor":"2026-03-10","period":{"start":"2026-04-10","end":"2026-05-09"}},
+    {"name":"monthly last day","date":"2026-05-09","kind":"monthly","anchor":"2026-03-10","period":{"start":"2026-04-10","end":"2026-05-09"}},
+    {"name":"monthly anchor clamps in a short month","date":"2026-02-28","kind":"monthly","anchor":"2026-01-31","period":{"start":"2026-02-28","end":"2026-03-30"}}
+  ],
+  "week_split": {
+    "shift":{"start":"2026-03-01T22:00:00-05:00","end":"2026-03-02T02:00:00-05:00","unpaid_break_min":0},
+    "weeks":[
+      {"start":"2026-02-23","logged_minutes":120,"regular_minutes":120,"overtime_minutes":0},
+      {"start":"2026-03-02","logged_minutes":120,"regular_minutes":120,"overtime_minutes":0}
+    ]
+  },
+  "clock_week_split": {
+    "shift":{"start":"2026-03-07T22:00:00-05:00","end":"2026-03-08T06:00:00-04:00","unpaid_break_min":0},
+    "weeks":[
+      {"start":"2026-03-01","logged_minutes":120,"regular_minutes":120,"overtime_minutes":0},
+      {"start":"2026-03-08","logged_minutes":300,"regular_minutes":300,"overtime_minutes":0}
+    ]
+  },
+  "overtime": [
+    {
+      "name":"weekly 40.00 hours at the line",
+      "rule":{"kind":"weekly","threshold_hours":40,"multiplier":1.5},"rate_cents":1501,
+      "shifts":[{"date":"2026-03-02","start":"08:00","end":"16:00"},{"date":"2026-03-03","start":"08:00","end":"16:00"},{"date":"2026-03-04","start":"08:00","end":"16:00"},{"date":"2026-03-05","start":"08:00","end":"16:00"},{"date":"2026-03-06","start":"08:00","end":"16:00"}],
+      "totals":{"logged_minutes":2400,"regular_minutes":2400,"overtime_minutes":0,"expected_gross_cents":60040}
+    },
+    {
+      "name":"weekly 40.25 hours at one and a half times",
+      "rule":{"kind":"weekly","threshold_hours":40,"multiplier":1.5},"rate_cents":1501,
+      "shifts":[{"date":"2026-03-02","start":"08:00","end":"16:00"},{"date":"2026-03-03","start":"08:00","end":"16:00"},{"date":"2026-03-04","start":"08:00","end":"16:00"},{"date":"2026-03-05","start":"08:00","end":"16:00"},{"date":"2026-03-06","start":"08:00","end":"16:15"}],
+      "totals":{"logged_minutes":2415,"regular_minutes":2400,"overtime_minutes":15,"expected_gross_cents":60603}
+    },
+    {
+      "name":"daily 8.00 hours at the line",
+      "rule":{"kind":"daily","threshold_hours":8,"multiplier":2},"rate_cents":1501,
+      "shifts":[{"date":"2026-03-02","start":"08:00","end":"16:00"}],
+      "totals":{"logged_minutes":480,"regular_minutes":480,"overtime_minutes":0,"expected_gross_cents":12008}
+    },
+    {
+      "name":"daily 8.50 hours at twice the rate",
+      "rule":{"kind":"daily","threshold_hours":8,"multiplier":2},"rate_cents":1501,
+      "shifts":[{"date":"2026-03-02","start":"08:00","end":"12:00"},{"date":"2026-03-02","start":"13:00","end":"17:30"}],
+      "totals":{"logged_minutes":510,"regular_minutes":480,"overtime_minutes":30,"expected_gross_cents":13509}
+    }
+  ],
+  "gap": [
+    {"name":"worked example","logged":2130,"expected":53250,"paid":1920,"overtime":0,"gross":null,"verdict":{"state":"short","gap_minutes":210,"gap_money_cents":5250,"line":"Paid 32 h. You logged 35.5 h. $52.50 short."}},
+    {"name":"actual gross takes precedence","logged":2130,"expected":53250,"paid":1920,"overtime":0,"gross":47000,"verdict":{"state":"short","gap_minutes":210,"gap_money_cents":6250}},
+    {"name":"paid hours include overtime","logged":480,"expected":12000,"paid":420,"overtime":60,"gross":12000,"verdict":{"state":"match","gap_minutes":0,"gap_money_cents":0,"line":"Match."}},
+    {"name":"under 0.05 h matches","logged":480,"expected":12000,"paid":478,"overtime":0,"gross":null,"verdict":{"state":"match","gap_minutes":2,"gap_money_cents":50,"line":"Match."}},
+    {"name":"exactly 0.05 h is short","logged":480,"expected":12000,"paid":477,"overtime":0,"gross":null,"verdict":{"state":"short","gap_minutes":3,"gap_money_cents":75}},
+    {"name":"longer paid time is over","logged":480,"expected":12000,"paid":510,"overtime":0,"gross":null,"verdict":{"state":"over","gap_minutes":-30,"gap_money_cents":-750}},
+    {"name":"missing hours","logged":480,"expected":12000,"paid":null,"overtime":0,"gross":null,"verdict":{"state":"cannot_tell","gap_minutes":null,"gap_money_cents":null,"line":"Cannot tell."}}
+  ],
+  "rounding": {
+    "shifts":[{"date":"2026-03-02","start":"09:07","end":"16:53"}],
+    "rounding_min":15,
+    "exact":{"logged_minutes":466,"expected_gross_cents":11650},
+    "rounded":{"logged_minutes":480,"expected_gross_cents":12000}
+  },
+  "days": [
+    {"name":"Saturday typed on Monday","ref":"Saturday","today":"2026-03-09","date":"2026-03-07"},
+    {"name":"yesterday across a year","ref":"yesterday","today":"2026-01-01","date":"2025-12-31"},
+    {"name":"date as written","ref":"Mar 8, 2026","today":"2026-03-09","date":"2026-03-08"},
+    {"name":"invalid date","ref":"February 30, 2026","today":"2026-03-09","date":null}
+  ],
+  "note": {
+    "template":{"subject":"Hours for {{PERIOD}}","body":"Hello {{EMPLOYER}}, could you check my hours? I logged {{HOURS_LOGGED}} and was paid for {{HOURS_PAID}}. The gap is {{GAP_HOURS}} and {{GAP_MONEY}}. Thanks, {{NAME}}"},
+    "digits":{"subject":"Hours for {{PERIOD}}","body":"Could you look at this in 2 days?"},
+    "values":{"NAME":"Nimble Thimble","EMPLOYER":"Moss Kettle Works","PERIOD":"March 1 to 14","HOURS_LOGGED":"35.5 h","HOURS_PAID":"32 h","GAP_HOURS":"3.5 h","GAP_MONEY":"$52.50"},
+    "filled":{"subject":"Hours for March 1 to 14","body":"Hello Moss Kettle Works, could you check my hours? I logged 35.5 h and was paid for 32 h. The gap is 3.5 h and $52.50. Thanks, Nimble Thimble"}
+  }
+}

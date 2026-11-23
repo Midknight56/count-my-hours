@@ -1,0 +1,686 @@
+{
+  "cases": [
+    {
+      "name": "full stub",
+      "text": "Start 2026-03-01\nEnd 2026-03-14\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_hours": {
+          "value": 32,
+          "quote": "Regular 32.00"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate": {
+          "value": 15,
+          "quote": "Rate $15.00"
+        },
+        "gross": {
+          "value": 480,
+          "quote": "Gross pay $480.00"
+        }
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_minutes": {
+          "value": 1920,
+          "quote": "Regular 32.00"
+        },
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate_cents": {
+          "value": 1500,
+          "quote": "Rate $15.00"
+        },
+        "gross_cents": {
+          "value": 48000,
+          "quote": "Gross pay $480.00"
+        }
+      }
+    },
+    {
+      "name": "nothing to read",
+      "text": "No pay stub fields on this page",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "gross missing",
+      "text": "Start 2026-03-01\nEnd 2026-03-14\nRegular 32.00\nOvertime 0.00\nRate $15.00\nNo gross field",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_hours": {
+          "value": 32,
+          "quote": "Regular 32.00"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate": {
+          "value": 15,
+          "quote": "Rate $15.00"
+        },
+        "gross": null
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_minutes": {
+          "value": 1920,
+          "quote": "Regular 32.00"
+        },
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate_cents": {
+          "value": 1500,
+          "quote": "Rate $15.00"
+        },
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "gross total invented",
+      "text": "Start 2026-03-01\nEnd 2026-03-14\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_hours": {
+          "value": 32,
+          "quote": "Regular 32.00"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate": {
+          "value": 15,
+          "quote": "Rate $15.00"
+        },
+        "gross": {
+          "value": 490,
+          "quote": "Gross pay $480.00"
+        }
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_minutes": {
+          "value": 1920,
+          "quote": "Regular 32.00"
+        },
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate_cents": {
+          "value": 1500,
+          "quote": "Rate $15.00"
+        },
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "quoted value fabricated",
+      "text": "Start 2026-03-01\nEnd 2026-03-14\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_hours": {
+          "value": 320,
+          "quote": "Regular 32.00"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate": {
+          "value": 15,
+          "quote": "Rate $15.00"
+        },
+        "gross": {
+          "value": 480,
+          "quote": "Gross pay $480.00"
+        }
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_minutes": null,
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate_cents": {
+          "value": 1500,
+          "quote": "Rate $15.00"
+        },
+        "gross_cents": {
+          "value": 48000,
+          "quote": "Gross pay $480.00"
+        }
+      }
+    },
+    {
+      "name": "just below the cap",
+      "text": "\n\nRegular 399.50",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 399.5,
+          "quote": "Regular 399.50"
+        },
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": {
+          "value": 23970,
+          "quote": "Regular 399.50"
+        },
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "exact cap",
+      "text": "\n\nRegular 400.00",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 400,
+          "quote": "Regular 400.00"
+        },
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": {
+          "value": 24000,
+          "quote": "Regular 400.00"
+        },
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "past the cap",
+      "text": "\n\nRegular 400.25",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 400.25,
+          "quote": "Regular 400.25"
+        },
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "grouped gross",
+      "text": "\n\n\n\n\nGross $1,234.56",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": {
+          "value": 1234.56,
+          "quote": "Gross $1,234.56"
+        }
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": {
+          "value": 123456,
+          "quote": "Gross $1,234.56"
+        }
+      }
+    },
+    {
+      "name": "rate with cents",
+      "text": "\n\n\n\nHourly $17.99",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": {
+          "value": 17.99,
+          "quote": "Hourly $17.99"
+        },
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": {
+          "value": 1799,
+          "quote": "Hourly $17.99"
+        },
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "fraction of an hour",
+      "text": "\n\nRegular 37.25\nOvertime 2.50",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 37.25,
+          "quote": "Regular 37.25"
+        },
+        "overtime_hours": {
+          "value": 2.5,
+          "quote": "Overtime 2.50"
+        },
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": {
+          "value": 2235,
+          "quote": "Regular 37.25"
+        },
+        "overtime_minutes": {
+          "value": 150,
+          "quote": "Overtime 2.50"
+        },
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "printed two decimal hours",
+      "text": "\n\nHours 7.33",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 7.33,
+          "quote": "Hours 7.33"
+        },
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": {
+          "value": 440,
+          "quote": "Hours 7.33"
+        },
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "date with month name",
+      "text": "From Mar 1, 2026\nTo March 14, 2026",
+      "answer": {
+        "period_start": {
+          "value": "Mar 1, 2026",
+          "quote": "From Mar 1, 2026"
+        },
+        "period_end": {
+          "value": "March 14, 2026",
+          "quote": "To March 14, 2026"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "From Mar 1, 2026"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "To March 14, 2026"
+        },
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "date with slashes",
+      "text": "From 03/01/2026\nTo 3/14/2026",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "From 03/01/2026"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "To 3/14/2026"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "From 03/01/2026"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "To 3/14/2026"
+        },
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "date starts with the day",
+      "text": "From 1 March 2026\nTo 14 March 2026",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "From 1 March 2026"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "To 14 March 2026"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "From 1 March 2026"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "To 14 March 2026"
+        },
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "end before start",
+      "text": "Start 2026-03-14\nEnd 2026-03-01",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-14",
+          "quote": "Start 2026-03-14"
+        },
+        "period_end": {
+          "value": "2026-03-01",
+          "quote": "End 2026-03-01"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "bad leap day",
+      "text": "Start 2026-02-29\nEnd 2026-03-15",
+      "answer": {
+        "period_start": {
+          "value": "2026-02-29",
+          "quote": "Start 2026-02-29"
+        },
+        "period_end": {
+          "value": "2026-03-15",
+          "quote": "End 2026-03-15"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": {
+          "value": "2026-03-15",
+          "quote": "End 2026-03-15"
+        },
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "date is not a number source",
+      "text": "\n\nRegular hours not listed (period 2026-03-14)",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 14,
+          "quote": "Regular hours not listed (period 2026-03-14)"
+        },
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": null,
+        "overtime_minutes": null,
+        "rate_cents": null,
+        "gross_cents": null
+      }
+    },
+    {
+      "name": "zero is shown",
+      "text": "\n\nRegular hours 0\nOvertime 0\n\nGross $0.00",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": {
+          "value": 0,
+          "quote": "Regular hours 0"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0"
+        },
+        "rate": null,
+        "gross": {
+          "value": 0,
+          "quote": "Gross $0.00"
+        }
+      },
+      "expected": {
+        "period_start": null,
+        "period_end": null,
+        "regular_minutes": {
+          "value": 0,
+          "quote": "Regular hours 0"
+        },
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0"
+        },
+        "rate_cents": null,
+        "gross_cents": {
+          "value": 0,
+          "quote": "Gross $0.00"
+        }
+      }
+    },
+    {
+      "name": "quote altered from the original",
+      "text": "Start 2026-03-01\nEnd 2026-03-14\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+      "answer": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_hours": {
+          "value": 32,
+          "quote": "Regular 32.00"
+        },
+        "overtime_hours": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate": {
+          "value": 15,
+          "quote": "Rate was $15.00"
+        },
+        "gross": {
+          "value": 480,
+          "quote": "Gross pay $480.00"
+        }
+      },
+      "expected": {
+        "period_start": {
+          "value": "2026-03-01",
+          "quote": "Start 2026-03-01"
+        },
+        "period_end": {
+          "value": "2026-03-14",
+          "quote": "End 2026-03-14"
+        },
+        "regular_minutes": {
+          "value": 1920,
+          "quote": "Regular 32.00"
+        },
+        "overtime_minutes": {
+          "value": 0,
+          "quote": "Overtime 0.00"
+        },
+        "rate_cents": null,
+        "gross_cents": {
+          "value": 48000,
+          "quote": "Gross pay $480.00"
+        }
+      }
+    }
+  ]
+}

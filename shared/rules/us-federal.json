@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "weekly",
+    "threshold_hours": 40,
+    "multiplier": 1.5,
+    "source_name": "U.S. Department of Labor, elaws, Fair Labor Standards Act Advisor",
+    "section": "When is overtime pay due?",
+    "url": "https://webapps.dol.gov/elaws/faq/esa/flsa/011.htm",
+    "read_date": "2026-11-22",
+    "quote": "For covered, nonexempt employees, the Fair Labor Standards Act (FLSA) requires overtime pay at a rate of not less than one and one-half times an employee's regular rate of pay after 40 hours of work in a workweek.",
+    "additional_sources": [
+      {
+        "source_name": "Code of Federal Regulations, eCFR",
+        "section": "29 CFR 778.101",
+        "url": "https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-B/part-778/subpart-B/section-778.101",
+        "read_date": "2026-11-22",
+        "quote": "As a general standard, section 7(a) of the Act provides 40 hours as the maximum number that an employee subject to its provisions may work for an employer in any workweek without receiving additional compensation at not less than the statutory rate for overtime.",
+        "http_status": 200
+      }
+    ],
+    "http_status": 200
+  }
+]

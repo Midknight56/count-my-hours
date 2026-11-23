@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "days": [
+      {
+        "day": "Monday",
+        "start": "09:00",
+        "end": "17:30"
+      },
+      {
+        "day": "Wednesday",
+        "start": "22:00",
+        "end": "06:00"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "day": "Monday",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "day": "Wednesday",
+      "start": "22:00",
+      "end": "06:00"
+    }
+  ]
+}

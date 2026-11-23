@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shift.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "date",
+    "start",
+    "end",
+    "unpaid_break_min",
+    "source",
+    "entered_at",
+    "planned",
+    "note",
+    "struck"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "$ref": "domain_enums.json#/$defs/date"
+    },
+    "start": {
+      "$ref": "domain_enums.json#/$defs/shift_timestamp"
+    },
+    "end": {
+      "$ref": "domain_enums.json#/$defs/shift_timestamp"
+    },
+    "unpaid_break_min": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source": {
+      "$ref": "domain_enums.json#/$defs/shift_source"
+    },
+    "entered_at": {
+      "$ref": "domain_enums.json#/$defs/timestamp"
+    },
+    "planned": {
+      "type": "boolean"
+    },
+    "note": {
+      "type": "string"
+    },
+    "struck": {
+      "type": "boolean"
+    }
+  }
+}

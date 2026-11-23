@@ -1,0 +1,5 @@
+Read the posted work schedule. Find only the row for the name as written below.
+Return days with day as written and start and end as 24 hour times. Do not resolve dates.
+Use only the picture. Skip a day if either time is missing or unclear.
+If you cannot find the row, return no days.
+Name as written: {name_on_schedule}
