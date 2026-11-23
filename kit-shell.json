@@ -1,0 +1,10 @@
+{
+  "kit_commit": "1246ed6efdb9f69b3ea0e52ca7434ecd94d224e3",
+  "name": "Count My Hours",
+  "short": "Hours",
+  "slug": "count-my-hours",
+  "pkg": "countmyhours",
+  "class": "CountMyHours",
+  "project": "count-my-hours",
+  "ios": false
+}
