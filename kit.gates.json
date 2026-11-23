@@ -52,5 +52,51 @@
     "markers": [
       "Test model response."
     ]
-  }
+  },
+  "releaseFakeAllow": [
+    {
+      "text": "CheckedStub",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStub",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubAnswer",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubCheckScreen",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubDraft",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubField",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubText",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "HoursStubsScreen",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "StubAnswer",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "StubCheck",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    },
+    {
+      "text": "StubTotals",
+      "why": "a pay stub (the pay slip a worker checks their hours against), a real record of this app, not a test fake"
+    }
+  ]
 }
