@@ -1,5 +1,5 @@
 {
-  "kit_commit": "7c5d467686ca6d61dcd3eb8200e351086be71763",
+  "kit_commit": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
   "name": "Count My Hours",
   "short": "Hours",
   "slug": "count-my-hours",
@@ -8,7 +8,9 @@
   "project": "count-my-hours",
   "ios": false,
   "resolved": {
-    "README.md": "7c5d467686ca6d61dcd3eb8200e351086be71763",
-    "web/src/ui/tokens.css": "7c5d467686ca6d61dcd3eb8200e351086be71763"
+    "web/package.json": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
+    "web/src/app/core.ts": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
+    "web/src/screens/S19More.tsx": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
+    "web/src/ui/tokens.css": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142"
   }
 }

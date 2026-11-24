@@ -175,6 +175,7 @@ test('manual fallbacks and the forty hour line work offline', async ({ page, con
   const verdict = await saveStub(page, '2026-11-02', '2026-11-15', '40');
   await expect(verdict.getByText('Match.', { exact: true })).toBeVisible();
   const overtime = verdict.getByRole('row').filter({ hasText: 'Overtime hours' });
-  await expect(overtime).toContainText(/\b0\b/);
+  // Label and number sit in their own cells (the table stacks on narrow screens), so read the number cell.
+  await expect(overtime.getByRole('cell')).toHaveText('0');
   expect(await activity(page)).toEqual({ jobs: 0, cloudCalls: 0 });
 });
