@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HoursWeekScreen: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.dynamicTypeSize) private var textSize
   let workspace: Workspace
   let add: () -> Void
   let schedule: () -> Void
@@ -50,7 +51,8 @@ struct HoursWeekScreen: View {
             .accessibilityLabel(S.t("s03.next_week"))
         }
         .buttonStyle(.plain)
-        HStack {
+        // Seven day names do not fit one row at the accessibility sizes on a 320 point phone: four per row then.
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: textSize.isAccessibilitySize ? 4 : max(days.count, 1))) {
           ForEach(days, id: \.self) { day in
             let minutes = dayMinutes[day, default: 0]
             let weekday = (try? DayRef.weekday(day)) ?? 0

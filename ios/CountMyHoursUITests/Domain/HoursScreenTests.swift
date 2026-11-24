@@ -7,8 +7,16 @@ class HoursUITestCase: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-fakeModel", "-screen", "S2", "-AppleLocale", "en_US",
                            "-hoursToday", "2026-11-02"] + flags
+    largestText(app)
     app.launch()
     return app
+  }
+
+  /// The largest text walk: TEST_RUNNER_LARGEST_TEXT=1 on xcodebuild.
+  func largestText(_ app: XCUIApplication) {
+    if ProcessInfo.processInfo.environment["LARGEST_TEXT"] == "1" {
+      app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    }
   }
 
   func text(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
@@ -177,9 +185,13 @@ final class HoursScreenTests: HoursUITestCase {
     continueAfterFailure = false
     app.launchArguments = ["-fresh", "-fakeModel", "-screen", "S2", "-AppleLocale", "en_US",
                            "-hoursToday", "2026-11-09", "-hoursScreen", state] + extra
+    largestText(app)
     app.launch()
     _ = text(title, in: app, file: file, line: line)
-    for check in checks { _ = text(check, in: app, file: file, line: line) }
+    // Any element: at the largest text a picker's name is on the picker, not on a separate text.
+    for check in checks {
+      XCTAssertTrue(app.descendants(matching: .any)[check].firstMatch.waitForExistence(timeout: 4), check, file: file, line: line)
+    }
     let strict = continueAfterFailure
     continueAfterFailure = true
     capture(state)

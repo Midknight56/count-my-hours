@@ -35,7 +35,6 @@ struct CountMyHoursApp: App {
         .environment(nav)
         .preferredColorScheme(T.p.hasDark ? nil : .light)
         .tint(T.p.accent)
-        .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
         .sheet(item: $ask.request) { request in
           SendSheet(request: request, queued: ask.queued, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) })
@@ -49,10 +48,17 @@ struct CountMyHoursApp: App {
 
   @ViewBuilder private var root: some View {
     #if DEBUG
-    if let scenario = ShellTestScenario.launched {
-      scenario.root(app: app)
+    let view = Group {
+      if let scenario = ShellTestScenario.launched {
+        scenario.root(app: app)
+      } else {
+        RootView()
+      }
+    }
+    if Launch.textScale != nil {
+      view.dynamicTypeSize(.xxxLarge)
     } else {
-      RootView()
+      view
     }
     #else
     RootView()

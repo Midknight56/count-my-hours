@@ -146,3 +146,44 @@ enum HoursPickerDate {
     return Calendar.current.date(bySettingHour: parts.first ?? 0, minute: parts.last ?? 0, second: 0, of: .now) ?? .now
   }
 }
+
+/// A label and its control side by side; at the accessibility sizes the label sits above, so no word breaks.
+struct HoursLabeledRow<Control: View>: View {
+  let label: String
+  @ViewBuilder var control: () -> Control
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  var body: some View {
+    if textSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: T.space.cozy) {
+        Text(label).font(T.body)
+        control()
+      }
+    } else {
+      HStack {
+        Text(label).font(T.body)
+        Spacer()
+        control()
+      }
+    }
+  }
+}
+
+/// A date or time picker whose label moves above it at the accessibility sizes.
+struct HoursDatePicker: View {
+  let label: String
+  @Binding var selection: Date
+  let components: DatePickerComponents
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  var body: some View {
+    if textSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: T.space.cozy) {
+        Text(label).font(T.body).accessibilityHidden(true)
+        DatePicker(label, selection: $selection, displayedComponents: components).labelsHidden()
+      }
+    } else {
+      DatePicker(label, selection: $selection, displayedComponents: components)
+    }
+  }
+}
