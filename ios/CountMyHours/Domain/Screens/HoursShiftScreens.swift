@@ -37,17 +37,34 @@ struct HoursShiftPickers: View {
   @Binding var draft: HoursShiftDraft
 
   var body: some View {
-    HoursDatePicker(label: S.t(prefix + ".date"), selection: $draft.day, components: .date)
-      .accessibilityIdentifier(prefix + ".date")
-    HoursDatePicker(label: S.t(prefix + ".start"), selection: $draft.start, components: .hourAndMinute)
-      .accessibilityIdentifier(prefix + ".start")
-    HoursDatePicker(label: S.t(prefix + ".end"), selection: $draft.end, components: .hourAndMinute)
-      .accessibilityIdentifier(prefix + ".end")
-    Stepper(value: $draft.breakMinutes, in: 0...960) {
-      HoursValue(key: prefix + ".break", value: String(draft.breakMinutes))
+    HairRows {
+      row(T.icon.date) {
+        HoursDatePicker(label: S.t(prefix + ".date"), selection: $draft.day, components: .date)
+          .accessibilityIdentifier(prefix + ".date")
+      }
+      row(T.icon.time) {
+        HoursDatePicker(label: S.t(prefix + ".start"), selection: $draft.start, components: .hourAndMinute)
+          .accessibilityIdentifier(prefix + ".start")
+      }
+      row(T.icon.time) {
+        HoursDatePicker(label: S.t(prefix + ".end"), selection: $draft.end, components: .hourAndMinute)
+          .accessibilityIdentifier(prefix + ".end")
+      }
+      Stepper(value: $draft.breakMinutes, in: 0...960) {
+        HoursValue(key: prefix + ".break", value: String(draft.breakMinutes))
+      }
+      .accessibilityIdentifier(prefix + ".break")
+      Toggle(S.t("s06.planned"), isOn: $draft.planned)
     }
-    .accessibilityIdentifier(prefix + ".break")
-    Toggle(S.t("s06.planned"), isOn: $draft.planned)
+    .font(T.smallBold)
+  }
+
+  /// A picker row with the board's icon at the right edge.
+  private func row(_ icon: String, @ViewBuilder _ picker: () -> some View) -> some View {
+    HStack(spacing: T.pad) {
+      picker()
+      SymbolIcon(icon).accessibilityHidden(true)
+    }
   }
 }
 
@@ -75,8 +92,13 @@ struct HoursAddShiftScreen: View {
           preview = nil
           if source == .typed { drafts = []; ruled = false }
         }
-      HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
-        .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      HoursButtonPair {
+        HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
+          .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        if drafts.isEmpty {
+          HoursAction(key: "s04.manual", action: startManual)
+        }
+      }
       if let problem {
         ErrorLine(text: S.t(problem))
       }
@@ -95,15 +117,14 @@ struct HoursAddShiftScreen: View {
           }
         }
       }
-      if drafts.isEmpty {
-        HoursAction(key: "s04.manual", action: startManual)
-      }
-      if ruled && !drafts.isEmpty {
-        Text(S.t("s04.source_rules")).font(T.small).foregroundStyle(T.p.secondText)
-          .accessibilityIdentifier("s04.source_rules")
-      }
       ForEach(drafts.indices, id: \.self) { index in
-        CardBox { HoursShiftPickers(prefix: "s04", draft: $drafts[index]) }
+        PunchCard {
+          if ruled && index == 0 {
+            ChipView(text: S.t("s04.source_rules"), kind: .plain, icon: T.icon.readByRules)
+              .accessibilityIdentifier("s04.source_rules")
+          }
+          HoursShiftPickers(prefix: "s04", draft: $drafts[index])
+        }
       }
     } footer: {
       if !drafts.isEmpty {

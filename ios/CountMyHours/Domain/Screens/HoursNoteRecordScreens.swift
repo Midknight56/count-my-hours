@@ -20,6 +20,11 @@ struct HoursPayrollNoteScreen: View {
     }
     let ready = displayed.map(HoursNote.exportable) == true && !editing
     HoursPageView(title: "s10.title", back: back) {
+      if !editing {
+        HoursAction(key: "s10.write", id: "s10.write", icon: T.icon.write, action: write)
+          .fixedSize(horizontal: true, vertical: false)
+          .disabled(writing)
+      }
       if editing, let displayed {
         let missing = HoursNote.missingSlots(in: displayed)
         if missing.isEmpty {
@@ -38,48 +43,57 @@ struct HoursPayrollNoteScreen: View {
         }
         HoursAction(key: "common.cancel") { editing = false }
       } else if let saved, let displayed {
-        CardBox {
-          VStack(alignment: .leading, spacing: T.gap) {
-            preview(displayed.subject).font(T.bodyBold)
-            preview(displayed.body).font(T.body).accessibilityIdentifier("s10.rendered_body")
-            if saved.sentAt != nil { Text(S.t("s10.sent")).font(T.smallBold) }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        box("s10.subject") { preview(displayed.subject).font(T.body) }
+        box("s10.body") { preview(displayed.body).font(T.body).accessibilityIdentifier("s10.rendered_body") }
+        if saved.sentAt != nil { Text(S.t("s10.sent")).font(T.smallBold) }
         if !ready { ErrorLine(text: S.t("s10.unfilled")) }
-        HoursAction(key: "s10.edit") {
-          subject = displayed.subject
-          bodyText = displayed.body
-          slotValues = [:]
-          editing = true
-          app.log("payroll_note_action", ["action": .word("edit"), "result": .word("success")])
-        }
-        HStack {
-          HoursAction(key: copied ? "s10.copied" : "s10.copy", id: "s10.copy") {
-            UIPasteboard.general.string = displayed.subject + "\n\n" + displayed.body
-            copied = true
-            app.log("payroll_note_action", ["action": .word("copy"), "result": .word("success")])
+        HoursButtonPair {
+          HoursAction(key: "s10.edit", icon: T.icon.edit) {
+            subject = displayed.subject
+            bodyText = displayed.body
+            slotValues = [:]
+            editing = true
+            app.log("payroll_note_action", ["action": .word("edit"), "result": .word("success")])
           }
-          .disabled(!ready)
-          ShareLink(item: displayed.body, subject: Text(displayed.subject)) { Text(S.t("s10.share")) }
-            .buttonStyle(.sandbagSecond).accessibilityIdentifier("s10.share").disabled(!ready)
-            .simultaneousGesture(TapGesture().onEnded {
-              app.log("payroll_note_action", ["action": .word("share"), "result": .word("success")])
-            })
+          HoursAction(key: "s10.mark_sent", icon: T.icon.check) {
+            let sent = save(displayed, sentAt: Dates.stamp())
+            app.log("payroll_note_action", ["action": .word("mark_sent"), "result": .word(sent ? "success" : "failed")])
+          }
+          .disabled(!ready || saved.sentAt != nil)
         }
-        HoursAction(key: "s10.mark_sent") {
-          let sent = save(displayed, sentAt: Dates.stamp())
-          app.log("payroll_note_action", ["action": .word("mark_sent"), "result": .word(sent ? "success" : "failed")])
-        }
-        .disabled(!ready || saved.sentAt != nil)
       }
       if failed { ErrorLine(text: S.t("err.save")) }
     } footer: {
-      if !editing {
-        HoursAction(key: "s10.write", id: "s10.write", primary: true, action: write)
-          .disabled(writing)
+      if !editing, let displayed {
+        HoursAction(key: copied ? "s10.copied" : "s10.copy", id: "s10.copy", icon: T.icon.copy) {
+          UIPasteboard.general.string = displayed.subject + "\n\n" + displayed.body
+          copied = true
+          app.log("payroll_note_action", ["action": .word("copy"), "result": .word("success")])
+        }
+        .disabled(!ready)
+        ShareLink(item: displayed.body, subject: Text(displayed.subject)) {
+          HStack(spacing: T.pad) { SymbolIcon(T.icon.share); Text(S.t("s10.share")) }.accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.sandbag).accessibilityIdentifier("s10.share").disabled(!ready)
+        .simultaneousGesture(TapGesture().onEnded {
+          app.log("payroll_note_action", ["action": .word("share"), "result": .word("success")])
+        })
       }
     }
+  }
+
+  /// A labelled box as the board draws Subject and Note: the label over a field shaped box.
+  private func box(_ key: String, @ViewBuilder _ content: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: T.space.tight) {
+      Text(S.t(key)).font(T.smallBold).foregroundStyle(T.p.secondText)
+      content()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, T.gap).padding(.vertical, T.pad)
+        .frame(minHeight: T.size.field)
+        .background(T.p.surface, in: RoundedRectangle(cornerRadius: T.radius.field))
+        .overlay(RoundedRectangle(cornerRadius: T.radius.field).strokeBorder(T.p.line, lineWidth: T.stroke.edge))
+    }
+    .accessibilityElement(children: .contain)
   }
 
   private func preview(_ content: String) -> Text {

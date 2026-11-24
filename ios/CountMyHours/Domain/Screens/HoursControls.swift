@@ -8,17 +8,14 @@ struct HoursPageView<Content: View, Footer: View>: View {
   @ViewBuilder var footer: () -> Footer
 
   var body: some View {
-    VStack(alignment: .leading, spacing: T.gap) {
-      HStack {
-        Text(S.t(title)).font(T.title).accessibilityAddTraits(.isHeader)
-        Spacer()
-        if let back {
-          Button(S.t("common.back"), action: back)
-            .buttonStyle(QuietButtonStyle()).accessibilityIdentifier("common.back")
+    VStack(spacing: T.space.none) {
+      if let back {
+        Header(title: S.t(title)) {
+          Button(action: back) { BackLabel(text: S.t("common.back")) }.accessibilityIdentifier("common.back")
         }
+      } else {
+        Header(title: S.t(title), row1: false) { EmptyView() }
       }
-      .padding(.horizontal, T.edge)
-      .padding(.top, T.pad)
       ScrollView {
         VStack(alignment: .leading, spacing: T.gap) { content() }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,7 +23,12 @@ struct HoursPageView<Content: View, Footer: View>: View {
           .padding(.bottom, T.edge)
       }
       .scrollDismissesKeyboard(.interactively)
-      footer().padding(.horizontal, T.edge).padding(.bottom, T.pad)
+      // The pinned bar shows only when the footer has a control in it now.
+      Group(subviews: footer()) { controls in
+        if !controls.isEmpty {
+          HStack(spacing: T.gap) { ForEach(controls) { $0 } }.pinnedBar()
+        }
+      }
     }
     .foregroundStyle(T.p.text)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -44,6 +46,8 @@ struct HoursAction: View {
   let key: String
   var id: String?
   var primary = false
+  /// An icon before the words, as the board draws Add a shift, Write, Edit, Copy and the rest.
+  var icon: String?
   let action: () -> Void
 
   var body: some View {
@@ -55,7 +59,14 @@ struct HoursAction: View {
   }
 
   private var button: some View {
-    Button(S.t(key), action: action).accessibilityIdentifier(id ?? key)
+    Button(action: action) {
+      if let icon {
+        HStack(spacing: T.pad) { SymbolIcon(icon); Text(S.t(key)) }.accessibilityElement(children: .combine)
+      } else {
+        Text(S.t(key))
+      }
+    }
+    .accessibilityIdentifier(id ?? key)
   }
 }
 
@@ -78,9 +89,10 @@ struct HoursField: View {
         .keyboardType(keyboard)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .padding(T.pad)
+        .padding(.horizontal, T.gap).padding(.vertical, T.pad)
         .frame(minHeight: T.size.field)
-        .background(T.p.raised, in: RoundedRectangle(cornerRadius: T.radius.field))
+        .background(T.p.surface, in: RoundedRectangle(cornerRadius: T.radius.field))
+        .overlay(RoundedRectangle(cornerRadius: T.radius.field).strokeBorder(T.p.line, lineWidth: T.stroke.edge))
     }
   }
 }
@@ -89,12 +101,14 @@ struct HoursValue: View {
   let key: String
   let value: String
   var id: String?
+  /// Body size words and a 17 point number, for the totals rows and the punch card.
+  var large = false
 
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
-      Text(S.t(key)).font(T.smallBold).foregroundStyle(T.p.secondText)
+      Text(S.t(key)).font(large ? T.body : T.smallBold).foregroundStyle(large ? T.p.text : T.p.secondText)
       Spacer(minLength: T.gap)
-      Text(value).font(T.moneySmall).multilineTextAlignment(.trailing)
+      Text(value).font(large ? T.money(17, .semibold) : T.moneySmall).multilineTextAlignment(.trailing)
         .accessibilityIdentifier(id ?? key + ".value")
     }
   }
@@ -184,6 +198,90 @@ struct HoursDatePicker: View {
       }
     } else {
       DatePicker(label, selection: $selection, displayedComponents: components)
+    }
+  }
+}
+
+/// The punch card: the card colour, radius 14 with the top right corner clipped, and an ink edge. The clip is the
+/// board's sign that this is the card the app keeps for you.
+struct PunchCard<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: T.gap, content: content)
+      .padding(T.edge)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .foregroundStyle(T.punchInk)
+      .background {
+        CutCorner(r: T.radius.card, cut: T.size.cut).fill(T.punchCard)
+        CutCorner(r: T.radius.card, cut: T.size.cut).stroke(T.punchInk, lineWidth: T.stroke.pass)
+      }
+      // The card stays card coloured on deep green: its words and controls take the light colours in dark mode too.
+      .environment(\.colorScheme, .light)
+  }
+}
+
+/// A rounded box with its top right corner cut on the diagonal.
+struct CutCorner: Shape {
+  /// The card radius and the clip (T.radius.card and T.size.cut); stored so the path needs no main actor read.
+  var r: CGFloat = 14
+  var cut: CGFloat = 24
+
+  nonisolated func path(in rect: CGRect) -> Path {
+    var p = Path()
+    p.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
+    p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.minY))
+    p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + cut))
+    p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.maxY), radius: r)
+    p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.minY), radius: r)
+    p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.minY), radius: r)
+    p.closeSubpath()
+    return p
+  }
+}
+
+/// Rows divided by a hairline, for the rows inside a punch card.
+struct HairRows<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    VStack(spacing: T.space.none) {
+      Group(subviews: content()) { rows in
+        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+          if index > 0 { Rectangle().fill(T.p.hair).frame(height: T.stroke.hairline).accessibilityHidden(true) }
+          row.frame(minHeight: T.buttonHeight)
+        }
+      }
+    }
+  }
+}
+
+/// A dashed tear line across a card.
+struct TearRule: View {
+  var body: some View {
+    Rule().stroke(T.punchInk.opacity(T.fade.off), style: StrokeStyle(lineWidth: T.stroke.edge, dash: T.stroke.dash))
+      .frame(height: T.stroke.edge)
+      .accessibilityHidden(true)
+  }
+
+  private struct Rule: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+      var p = Path()
+      p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+      p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+      return p
+    }
+  }
+}
+
+/// Two buttons side by side, one above the other when the text is too large for a row.
+struct HoursButtonPair<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: T.gap) { content().fixedSize(horizontal: false, vertical: true) }
+      VStack(spacing: T.gap) { content() }
     }
   }
 }

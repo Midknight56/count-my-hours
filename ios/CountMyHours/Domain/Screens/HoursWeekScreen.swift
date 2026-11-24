@@ -40,17 +40,18 @@ struct HoursWeekScreen: View {
 
     HoursPageView(title: "s03.title") {
       if app.hoursSettings == nil { Text(workspace.name).font(T.bodyBold) }
-      VStack(alignment: .leading, spacing: T.gap) {
+      PunchCard {
         HStack {
-          Button { move(-7) } label: { Image(systemName: "chevron.left").frame(minWidth: T.size.touch, minHeight: T.size.touch) }
+          Button { move(-7) } label: { SymbolIcon(T.icon.chevronLeft).frame(minWidth: T.size.touch, minHeight: T.size.touch) }
             .accessibilityLabel(S.t("s03.previous_week"))
           Spacer()
-          Text(HoursFormat.day(firstDay)).font(T.moneySmall)
+          Text(HoursFormat.week(firstDay)).font(T.bodyBold)
           Spacer()
-          Button { move(7) } label: { Image(systemName: "chevron.right").frame(minWidth: T.size.touch, minHeight: T.size.touch) }
+          Button { move(7) } label: { SymbolIcon(T.icon.chevronRight).frame(minWidth: T.size.touch, minHeight: T.size.touch) }
             .accessibilityLabel(S.t("s03.next_week"))
         }
         .buttonStyle(.plain)
+        .padding(.horizontal, -T.pad)
         // Seven day names do not fit one row at the accessibility sizes on a 320 point phone: four per row then.
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: textSize.isAccessibilitySize ? 4 : max(days.count, 1))) {
           ForEach(days, id: \.self) { day in
@@ -67,26 +68,33 @@ struct HoursWeekScreen: View {
             .accessibilityLabel(S.t("s03.day_hours", ["day": label, "hours": HoursFormat.hours(minutes)]))
           }
         }
-        Divider().overlay(T.punchInk.opacity(T.fade.off))
-        Text(S.t("s03.week_hours")).font(T.smallBold)
-        Text(HoursFormat.hours(weekTotal)).font(T.hero).accessibilityIdentifier("s03.week_total")
+        VStack(alignment: .leading, spacing: T.space.none) {
+          Text(S.t("s03.week_hours")).font(T.smallBold)
+          Text(HoursFormat.hours(weekTotal)).font(T.hours).minimumScaleFactor(0.5).lineLimit(1)
+            .accessibilityIdentifier("s03.week_total")
+        }
+        TearRule()
+        VStack(spacing: T.space.tight) {
+          HoursValue(key: "s03.period_hours", value: periodTotal.map(HoursFormat.hours) ?? S.t("s08.blank"), large: true)
+          if let period, let next = try? DayRef.addDays(period.end, 1) {
+            HoursValue(key: "s03.next_payday", value: HoursFormat.day(next), large: true)
+          }
+        }
       }
-      .padding(T.edge)
-      .foregroundStyle(T.punchInk)
-      .background(T.punchCard, in: RoundedRectangle(cornerRadius: T.radius.card))
 
-      HoursValue(key: "s03.period_hours", value: periodTotal.map(HoursFormat.hours) ?? S.t("s08.blank"))
-      if let period, let next = try? DayRef.addDays(period.end, 1) {
-        HoursValue(key: "s03.next_payday", value: HoursFormat.day(next))
+      HoursAction(key: "s03.add_shift", primary: true, icon: T.icon.plus, action: add)
+      HoursButtonPair {
+        HoursAction(key: "s03.schedule", action: schedule)
+        HoursAction(key: "s03.check_stub", action: check).disabled(app.hoursSettings == nil)
       }
-      HoursAction(key: "s03.add_shift", primary: true, action: add)
-      HoursAction(key: "s03.schedule", action: schedule)
-      HoursAction(key: "s03.check_stub", action: check).disabled(app.hoursSettings == nil)
       if weekShifts.isEmpty {
         Text(S.t("s03.empty")).font(T.small).foregroundStyle(T.p.secondText)
-      }
-      ForEach(weekShifts, id: \.input.id) { shift in
-        HoursShiftRow(shift: shift) { openShift(shift.input.id) }
+      } else {
+        ListCard {
+          ForEach(weekShifts, id: \.input.id) { shift in
+            HoursShiftRow(shift: shift) { openShift(shift.input.id) }
+          }
+        }
       }
     }
   }
@@ -113,17 +121,18 @@ struct HoursShiftRow: View {
         VStack(alignment: .leading, spacing: T.space.tight) {
           Text(HoursFormat.day(shift.input.date)).font(T.bodyBold)
           Text(HoursFormat.timeRange(shift.input.start, shift.input.end))
-            .font(T.moneySmall)
+            .font(T.money(17, .medium))
           if shift.input.struck { Text(S.t("s05.deleted")).font(T.smallBold).foregroundStyle(T.p.error) }
           if shift.input.planned { Text(S.t("s06.planned")).font(T.smallBold).foregroundStyle(T.p.waiting) }
         }
         Spacer()
-        Image(systemName: "chevron.right")
+        SymbolIcon(T.icon.chevronRight)
       }
       .strikethrough(shift.input.struck)
-      .padding(T.gap)
+      .padding(.vertical, T.pad).padding(.leading, T.space.choice).padding(.trailing, T.pad)
+      .frame(minHeight: T.size.cardRowTall)
       .foregroundStyle(T.p.text)
-      .background(T.p.surface, in: RoundedRectangle(cornerRadius: T.radius.field))
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("shift." + shift.input.id)

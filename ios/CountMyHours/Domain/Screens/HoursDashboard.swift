@@ -80,11 +80,7 @@ struct HoursDashboard: View {
     case .record:
       HoursRecordScreen(open: { pages.append(.shift($0)) })
     case .more:
-      VStack(alignment: .leading, spacing: T.gap) {
-        HoursAction(key: "s12.title") { pages.append(.rules) }
-          .padding(.horizontal, T.edge)
-        MoreScreen()
-      }
+      MoreScreen(top: AnyView(HoursAction(key: "s12.title") { pages.append(.rules) }))
     }
   }
 
