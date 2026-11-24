@@ -12,7 +12,8 @@ colours (light and the new dark) and the new app icon. Words and behaviour do no
 | Every screen of the web app, light and dark, at 390 and at 320 with text at 200% (20 screens each) | `web/390/light`, `web/390/dark`, `web/320-text200/light`, `web/320-text200/dark` |
 
 The pictures use the test build with a fixed date of 9 Nov 2026 and the board's own story (two weeks of shifts and a
-stub that paid 32 h). The test seed `?seed=punch` is in test builds only.
+stub that paid 32 h). The test seed `?seed=punch` is in test builds only. The picture browser has a share sheet, like a phone: without one the
+app shows Share as off (a dashed outline), which is how it reads in a desktop browser that cannot share.
 
 ## What changed
 
@@ -25,7 +26,7 @@ stub that paid 32 h). The test seed `?seed=punch` is in test builds only.
 - Verdict: the line shows as its three sentences, paid and logged each over a bar of its length, the money in a dashed
   coral box with the error icon. Week by week and the totals are list cards. Write to payroll is pinned.
 - Note to payroll: Write is outlined, Edit and Mark as sent sit side by side, Copy and Share are pinned and Share is
-  the one filled button. The note grows with its words.
+  the one filled button. The note box is as tall as the note, so all of it shows.
 - Task screens (Add shift, Shift, Schedule photo, Stub check, Verdict, Note to payroll, Rules) have no tab bar.
 - Fonts are bundled through the npm font packages (SIL OFL 1.1) and listed in NOTICE. The icons are drawn from the
   Material Symbols paths in `web/src/ui/icons.gen.ts`. The new app icon is a plain SVG written by hand.
@@ -33,10 +34,6 @@ stub that paid 32 h). The test seed `?seed=punch` is in test builds only.
 
 ## Where it differs from the board, and why
 
-- Next payday shows the last day of the pay period (Nov 15). The board and the iPhone show the day after (Nov 16).
-  The web build computed it this way before the redesign, so it is left as built.
-- The week's hours count the current week, not the week you browse to, as before. The iPhone counts the browsed week.
-- The shifts list keeps its order (newest first). The board lists the oldest first.
 - Dates and times keep the browser's own pickers, so a date reads as the browser writes it.
 - The board shows a note written in the cloud with an In the cloud chip. The built in note shows no source chip.
 - The board's Read shift line wraps over several lines. The web field is one line that scrolls.
@@ -53,5 +50,6 @@ Only where the board or the kit frame changes what a test reads:
 - `judge-steps.ts` presses Week where it pressed Home and opens Rules from More.
 - `judge-walk-bad.spec.ts` looks for the Offline word inside the sheet, because the sheet's head now shows the two
   status chips too.
-- New: `title-words.spec.ts` walks every screen at 320 with text at 200% and fails when a title word is broken over two
+- New: `week-fixes.spec.ts` (the payday is the day after the period ends, the card shows the hours of the week you browse,
+  the week's shifts are oldest first, the note box shows all of the note) and `title-words.spec.ts` walks every screen at 320 with text at 200% and fails when a title word is broken over two
   lines.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Note } from '@shared/logic/slots';
 import { app, guarded, toast } from '../app/core';
 import { HoursInput, HoursScreen, useHours } from '../app/hoursView';
@@ -21,6 +21,8 @@ export function PayrollNote({ id }: { id?: string }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState<ChipSource>(null);
+  // The note box is as tall as the note, so all of it shows (a browser with no field-sizing grows it here).
+  const bodyBox = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -41,6 +43,18 @@ export function PayrollNote({ id }: { id?: string }) {
     GAP_MONEY: view.gap_money_cents === null ? undefined : money(Math.abs(view.gap_money_cents), workspace.currency),
   });
   const note = edited ?? (filled ? filled.note : null);
+  const noteBody = note?.body;
+  useLayoutEffect(() => {
+    const box = bodyBox.current;
+    if (!box) return;
+    const grow = () => {
+      box.style.removeProperty('--grow');
+      box.style.setProperty('--grow', `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`);
+    };
+    grow();
+    window.addEventListener('resize', grow);
+    return () => window.removeEventListener('resize', grow);
+  }, [noteBody, !!draft]);
   const ready = filled && filled.canCopy && note && note.subject.trim() && note.body.trim() &&
     !/[{}]/.test(note.subject + note.body);
 
@@ -101,7 +115,7 @@ export function PayrollNote({ id }: { id?: string }) {
           <HoursInput id="payroll-subject" label={t('s10.subject')} value={note.subject} readOnly={!editing}
             set={(subject) => setEdited({ ...note, subject })} />
           <Field id="payroll-body" label={t('s10.body')}>
-            <textarea id="payroll-body" class="input" readOnly={!editing} value={note.body} onInput={(event) => {
+            <textarea id="payroll-body" ref={bodyBox} class="input" readOnly={!editing} value={note.body} onInput={(event) => {
               setEdited({ ...note, body: event.currentTarget.value });
             }} />
           </Field>

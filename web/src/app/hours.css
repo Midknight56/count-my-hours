@@ -90,5 +90,5 @@
 /* On a short screen (the keyboard is open) the pinned bar would cover the fields: it scrolls with the page there. */
 @media (max-height: 480px) { .hours-screen .bottom-action { position: static; } }
 
-/* The note grows with its words, so all of it shows (the board shows the whole note); a browser without this still scrolls it. */
-#payroll-body { field-sizing: content; min-height: 96px; }
+/* The note box is as tall as the note (its height is set from its words in S10). */
+#payroll-body { height: var(--grow, auto); min-height: 96px; }

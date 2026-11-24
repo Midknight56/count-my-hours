@@ -29,7 +29,9 @@ export function Week() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const records = data?.records ?? [];
   const shifts = records.map(({ shift }) => shift).filter((shift) => !shift.struck);
-  const active = shifts.filter((shift) => splitShiftDays(shift)?.some(({ date }) => date >= first && date <= last));
+  // The week's shifts, the oldest first, as on the iPhone and the board.
+  const active = shifts.filter((shift) => splitShiftDays(shift)?.some(({ date }) => date >= first && date <= last))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   const period = workspace && periodFor(today, workspace.period_kind, workspace.period_anchor);
   const logged = (start: string, end: string) => hours(payTotals(shifts, weekStart, { kind: 'none' }, 0, undefined, { start, end }).logged_minutes);
 
@@ -39,7 +41,8 @@ export function Week() {
   const short = !!workspace && (data?.stubs ?? []).some((stub) => stub.period_start && stub.period_end && stub.period_start <= last
     && stub.period_end >= first && stubVerdict(workspace, records.map(({ shift }) => shift), stub).state === 'short');
   const lastWorked = [...days].reverse().find(worked);
-  const weekHours = logged(current, addDays(current, 6));
+  // The hours on the card are the hours of the week shown (the week you browse to), as on the iPhone and the board.
+  const weekHours = logged(first, last);
 
   return <HoursScreen id="S3" title={t('s03.title')}>
     <section class="punch" aria-label={formatWeekOf(first)}>
@@ -64,7 +67,7 @@ export function Week() {
       </div>
       <hr class="tear" />
       {period && <div class="punch-line"><span>{t('s03.period_hours')}</span><span class="mono">{logged(period.start, period.end)}{' h'}</span></div>}
-      {period && <div class="punch-line"><span>{t('s03.next_payday')}</span><span class="mono">{formatDay(period.end)}</span></div>}
+      {period && <div class="punch-line"><span>{t('s03.next_payday')}</span><span class="mono">{formatDay(addDays(period.end, 1))}</span></div>}
     </section>
     <Button kind="main" wide onClick={() => go('add-shift')}><Icon name="add" /><span>{t('s03.add_shift')}</span></Button>
     <div class="btn-pair">
