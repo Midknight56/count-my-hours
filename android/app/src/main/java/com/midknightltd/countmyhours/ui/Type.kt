@@ -7,9 +7,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object Faces {
-    var words: FontFamily = FontFamily.SansSerif
+    var words: FontFamily = CmhFonts.sans
         private set
-    var mono: FontFamily = FontFamily.Monospace
+    var mono: FontFamily = CmhFonts.mono
         private set
 }
 

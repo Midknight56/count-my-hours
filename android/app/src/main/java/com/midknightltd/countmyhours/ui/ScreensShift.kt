@@ -1,6 +1,10 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.compose.ui.focus.FocusRequester
 import com.midknightltd.countmyhours.data.*
@@ -23,9 +27,18 @@ fun AddShiftScreen(core: Core, nav: NavState) {
     LaunchedEffect(busy, messageKey) {
         if (!busy && messageKey == "s04.could_not_read") startFocus.requestFocus()
     }
-    ScreenFrame(title = S("s04.title"), onBack = { nav.back() }) {
+    fun save() {
+        val rows = drafts.mapNotNull { it.proposal() }
+        if (rows.size != drafts.size) messageKey = "s04.bad_shift"
+        else if (core.saveShifts(rows, if (typed) "typed" else "picker") == null) messageKey = "err.save"
+        else nav.back()
+    }
+    // A task screen: Save is pinned at the bottom and the tab bar is gone.
+    ScreenFrame(title = S("s04.title"), onBack = { nav.back() }, task = true,
+        bottom = if (busy) null else ({ ActionButton(text = S("s04.save"), primary = true, modifier = Modifier.fillMaxWidth(), onClick = { save() }) })) {
         HintField(label = S("s04.line"), value = line, onValueChange = { line = it }, placeholder = S("s04.example"))
-        ActionButton(text = S("s04.read"), enabled = !busy && line.isNotBlank(), onClick = {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+        ActionButton(text = S("s04.read"), modifier = Modifier.weight(1f), kind = ActionKind.Second, enabled = !busy && line.isNotBlank(), onClick = {
             val input = line.trim()
             busy = true
             messageKey = null
@@ -47,29 +60,25 @@ fun AddShiftScreen(core: Core, nav: NavState) {
                 } finally { busy = false }
             }
         })
-        if (typed) ActionButton(text = S("s04.manual"), enabled = !busy, onClick = {
+        if (typed) ActionButton(text = S("s04.manual"), modifier = Modifier.weight(1f), kind = ActionKind.Second, enabled = !busy, onClick = {
             typed = false
             drafts = listOf(ShiftFields(today))
             messageKey = null
             source = null
         })
+        }
         if (busy) WaitCard(S("common.reading"))
         else {
             messageKey?.let { ErrorLine(S(it)) }
-            source?.let { SourceChip(it) }
             drafts.forEachIndexed { index, fields ->
                 key(index) {
-                    CardBox { Column { ShiftEditor(fields, "s04", today, startFocus.takeIf { index == 0 }) { next ->
+                    // The source chip sits inside the first card, as on the board.
+                    ShiftEditor(fields, "s04", today, startFocus.takeIf { index == 0 },
+                        lead = if (index == 0 && source != null) ({ SourceChip(source) }) else null) { next ->
                         drafts = drafts.mapIndexed { i, row -> if (i == index) next else row }
-                    } } }
+                    }
                 }
             }
-            ActionButton(text = S("s04.save"), primary = true, onClick = {
-                val rows = drafts.mapNotNull { it.proposal() }
-                if (rows.size != drafts.size) messageKey = "s04.bad_shift"
-                else if (core.saveShifts(rows, if (typed) "typed" else "picker") == null) messageKey = "err.save"
-                else nav.back()
-            })
         }
     }
 }
@@ -81,7 +90,7 @@ fun ShiftScreen(core: Core, nav: NavState, id: String, edit: Boolean) {
     var editing by remember(id) { mutableStateOf(edit) }
     var confirm by remember(id) { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
-    ScreenFrame(title = S("s05.title"), onBack = { nav.back() }) {
+    ScreenFrame(title = S("s05.title"), onBack = { nav.back() }, task = true) {
         val row = record?.shift
         if (row == null) {
             HoursText(S("s11.empty"))

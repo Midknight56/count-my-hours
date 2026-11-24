@@ -73,7 +73,7 @@ fun RulesScreen(core: Core, nav: NavState) {
             }
         }
     }
-    ScreenFrame(title = S("s12.title"), onBack = { nav.back() }) {
+    ScreenFrame(title = S("s12.title"), onBack = { nav.back() }, task = true) {
         SectionTitle(S("s12.current"))
         val rule = settings?.rule
         if (rule == preset) {

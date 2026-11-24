@@ -1,5 +1,8 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,11 +43,13 @@ class HoursSetupTest {
         rule.onNodeWithContentDescription(S("s02.rate")).performScrollTo().performTextInput("15.75")
         rule.onNodeWithText(S("s02.start")).performScrollTo().performClick()
         rule.onNodeWithTag("home-screen").assertExists()
-        rule.onNodeWithText(S("s03.title")).assertExists()
+        // The title and the Week tab both say Week.
+        rule.onAllNodesWithText(S("s03.title"))[0].assertExists()
         assertEquals("My shifts", world.core.workspace.value.record?.name)
         assertEquals(1575, world.core.hoursSettings()?.rateCents)
-        rule.onNodeWithText(S("s03.add_shift")).performClick()
-        rule.onNodeWithText(S("s04.save")).performScrollTo().performClick()
+        rule.onNodeWithText(S("s03.add_shift")).performScrollTo().performClick()
+        // Save is pinned at the bottom of the screen: no scrolling to it.
+        rule.onNodeWithText(S("s04.save")).performClick()
         rule.onNodeWithText(S("s04.bad_shift")).assertExists()
         rule.onNodeWithText(S("common.back")).performClick()
         rule.onNodeWithTag("home-screen").assertExists()

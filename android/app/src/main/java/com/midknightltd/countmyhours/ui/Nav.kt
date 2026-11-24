@@ -5,9 +5,12 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
-enum class MainTab(val key: String) {
-    Home("tab.home"),
-    More("tab.more");
+enum class MainTab(val key: String, val icon: String) {
+    // Four tabs, as on the iPhone and the web. Home is the Week tab: its name stays so the shared frame tests still read it.
+    Home("tab.week", "calendar_view_week"),
+    Stubs("tab.stubs", "receipt_long"),
+    Record("tab.record", "list_alt"),
+    More("tab.more", "more_horiz");
 
     val title: String get() = S(key)
 }
@@ -34,8 +37,10 @@ sealed interface Screen {
 fun Screen.tab(): MainTab? = when (this) {
     is Screen.Main -> tab
     Screen.Tour, Screen.Setup -> null
-    Screen.AddShift, is Screen.Shift, Screen.Schedule, Screen.PayStubs, Screen.StubCheck,
-    is Screen.Verdict, is Screen.Note, Screen.Record, Screen.Rules -> MainTab.Home
+    Screen.AddShift, is Screen.Shift, Screen.Schedule -> MainTab.Home
+    Screen.PayStubs, Screen.StubCheck, is Screen.Verdict, is Screen.Note -> MainTab.Stubs
+    Screen.Record -> MainTab.Record
+    Screen.Rules -> MainTab.More
     Screen.GateScreen, is Screen.WhatGoesUpScreen, Screen.LedgerScreen, Screen.AboutScreen -> MainTab.More
 }
 

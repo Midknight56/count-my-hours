@@ -35,6 +35,8 @@ class JudgeWalkTest {
     @After fun close() = scope.cancel()
 
     private fun see(text: String) = rule.onNodeWithText(text).assertExists()
+    // A screen title (a heading): the Week tab says Week too.
+    private fun seeTitle(text: String) = rule.onNode(hasText(text) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading)).assertExists()
     private fun tap(text: String, scroll: Boolean = true) {
         val node = rule.onNodeWithText(text)
         if (scroll) node.performScrollTo()
@@ -107,7 +109,7 @@ class JudgeWalkTest {
         type("Your name", "Alex")
         type("Employer name", "Payroll")
         tap("Start")
-        see("Week")
+        seeTitle("Week")
 
         val settings = assertNotNull(core.hoursSettings())
         assertEquals("USD", settings.currency)
@@ -118,20 +120,20 @@ class JudgeWalkTest {
         tap("On device model")
         see("Ready. Works with no signal.")
         tap("Back", scroll = false)
-        tap("Home", scroll = false)
+        tap("Week", scroll = false)
 
         rule.runOnIdle { world.setOnline(false) }
         see("Offline")
         val first = "2026-11-02: Started at 09:00 and finished at 17:30"
         world.engine.script(FakeAnswer(SHIFT_READER, match = first, obj = walkShift("2026-11-02", "17:30")))
         readShift(first, "Nov 2", "5:30 PM", "On this device")
-        tap("Save")
-        see("Week")
+        tap("Save", scroll = false) // pinned at the bottom
+        seeTitle("Week")
 
         for (day in listOf("03", "09", "10")) {
             readShift("2026-11-$day 09:00 to 18:00", "Nov ${day.toInt()}", "6:00 PM", "Read by rules")
-            tap("Save")
-            see("Week")
+            tap("Save", scroll = false) // pinned at the bottom
+            seeTitle("Week")
         }
         assertEquals(4, core.shiftRecords().size)
         tap("More", scroll = false)
@@ -140,7 +142,7 @@ class JudgeWalkTest {
             rule.onNodeWithTag("ledger-$SHIFT_READER-$side").assertTextEquals(count)
         }
         tap("Back", scroll = false)
-        tap("Home", scroll = false)
+        tap("Week", scroll = false)
 
         readShift("Worked Tuesday Nov 17 from 9 am to 5:30 pm, 30 min unpaid lunch",
             "Nov 17", "5:30 PM", "Read by rules")
@@ -156,13 +158,14 @@ class JudgeWalkTest {
         see("On this device")
         rule.onNodeWithContentDescription("Regular hours").assertTextEquals("32.0")
         tap("Check pay stub")
-        see("Paid 32 h. You logged 35.5 h. \$52.50 short.")
+        // The verdict shows its line as three sentences, each on its own line (the redesign's board).
+        for (fact in listOf("Paid 32 h.", "You logged 35.5 h.", "\$52.50 short.")) see(fact)
         rule.onNodeWithTag("up-sheet").assertDoesNotExist()
         assertTrue(world.engine.calls.none { it.spec.mode.canUseCloud })
         assertTrue(runBlocking { core.env.jobStore.all() }.isEmpty())
         rule.runOnIdle { world.setOnline(true) }
         tap("Back", scroll = false)
-        see("Week")
+        seeTitle("Week")
 
         tap("More", scroll = false)
         rule.onNodeWithText("Cloud help").performScrollTo().performClick()
@@ -171,8 +174,9 @@ class JudgeWalkTest {
         rule.onNodeWithTag("country-US").performScrollTo().performClick()
         tap("Continue")
         assertTrue(core.online && core.cloudOpen())
-        tap("Home", scroll = false)
+        tap("Week", scroll = false)
 
+        tap("More", scroll = false)
         tap("Rules")
         tap("Add an official page")
         type("Source", "Example source")
@@ -194,13 +198,14 @@ class JudgeWalkTest {
         chip("Rule card", "In the cloud")
 
         tap("Back", scroll = false)
-        tap("Pay stubs")
+        tap("Stubs", scroll = false)
         rule.onNodeWithText("Nov 2 to Nov 15", substring = true).performScrollTo().performClick()
-        tap("Write to payroll")
+        tap("Write to payroll", scroll = false) // pinned at the bottom
         tap("Write")
         waitForPreview()
         rule.onNodeWithTag("up-send").performScrollTo().performClick()
-        see("HOURS FOR NOV 2 TO NOV 15")
+        // The subject shows as written in its box (the note title was set in capitals before the redesign).
+        see("Hours for Nov 2 to Nov 15")
         rule.onNodeWithText("\$52.50", substring = true).assertExists()
         chip("Note to payroll", "In the cloud")
         assertEquals(listOf(RULE_READER, PAYROLL_NOTE),

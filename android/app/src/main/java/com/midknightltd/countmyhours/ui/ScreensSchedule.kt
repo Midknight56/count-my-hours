@@ -26,7 +26,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
         source = null
         messageKey = if (it == null) "s06.missed" else null
     }
-    ScreenFrame(title = S("s06.title"), onBack = { nav.back() }) {
+    ScreenFrame(title = S("s06.title"), onBack = { nav.back() }, task = true) {
         if (gate is GateState.Ready || busy) {
             HoursField(S("s06.name"), name, { name = it })
             ActionButton(text = S("s06.camera"), enabled = !busy, onClick = camera.capture)

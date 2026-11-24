@@ -2,44 +2,72 @@ package com.midknightltd.countmyhours.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
 
+private val sentenceEnd = Regex("(?<=\\.)\\s+")
+
+/**
+ * Verdict: the line shows as its sentences, each on its own line, paid and logged over a bar of their length and the
+ * gap in a dashed coral box. Week by week and the totals are list cards. Write to payroll is pinned at the bottom.
+ */
 @Composable
 fun VerdictScreen(core: Core, nav: NavState, id: String) {
     val workspace by core.workspace.collectAsState()
     val settings = remember(workspace) { core.hoursSettings() }
     val stub = remember(workspace, id) { core.stubRecords().firstOrNull { it.word("id") == id } }
-    ScreenFrame(title = S("s09.title"), onBack = { nav.back() }) {
-        if (stub == null || settings == null) {
+    val report = if (stub != null && settings != null) core.hoursReport(stub, settings) else null
+    val pinned = report?.gap?.state in setOf("short", "over")
+    ScreenFrame(
+        title = S("s09.title"), onBack = { nav.back() }, task = true,
+        bottom = if (pinned) ({
+            ActionButton(text = S("s09.note"), primary = true, icon = "edit_note", modifier = Modifier.fillMaxWidth(), onClick = { nav.to(Screen.Note(id)) })
+        }) else null,
+    ) {
+        if (stub == null || settings == null || report == null) {
             HoursText(S("s09.cannot_tell"))
             return@ScreenFrame
         }
-        val report = core.hoursReport(stub, settings)
         val gap = report.gap
         report.period?.let { HoursText(formatDateRange(it.start, it.end)) }
-        CardBox(raised = true) { HoursText(gap.line) }
+        val facts = gap.line.split(sentenceEnd).filter { it.isNotBlank() }
+        val bars = gap.paidMinutes != null
+        val most = maxOf(gap.loggedMinutes, gap.paidMinutes ?: 0).coerceAtLeast(1)
+        val ink = CmhColors.current.punchInk
+        PunchCard(tag = "verdict-card") {
+            facts.forEachIndexed { index, fact ->
+                val verdictLine = Type.title.copy(color = ink)
+                if (bars && index < 2) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(fact, style = verdictLine)
+                    SlotBar((if (index == 0) gap.paidMinutes!! else gap.loggedMinutes).toFloat() / most)
+                } else if (bars && index == facts.lastIndex) GapBox(fact)
+                else Text(fact, style = verdictLine)
+            }
+        }
         if (gap.state == "cannot_tell") HoursText(S("s09.missing"))
-        HoursText(S("s09.logged") + "  " + hours(gap.loggedMinutes))
-        gap.paidMinutes?.let { HoursText(S("s09.paid") + "  " + hours(it)) }
-        HoursText(S("s09.overtime") + "  " + hours(report.totals.overtimeMinutes))
-        HoursText(S("s09.expected") + "  " + amount(gap.expectedGrossCents, settings.currency))
-        units(stub.word("gross"), 100)?.let { HoursText(S("s09.gross") + "  " + amount(it, settings.currency)) }
-        if (settings.rounding > 0) HoursText(roundingLine(report.rounded, settings.rounding, settings.currency))
-        if (report.totals.weeks.isNotEmpty()) SectionTitle(S("s09.weeks"))
-        for (week in report.totals.weeks) {
-            CardBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
-                    HoursText(formatWeekOf(week.start))
-                    HoursText(S("s09.regular") + "  " + hours(week.regularMinutes))
-                    HoursText(S("s09.overtime") + "  " + hours(week.overtimeMinutes))
+        if (report.totals.weeks.isNotEmpty()) {
+            SectionTitle(S("s09.weeks"))
+            ListCard {
+                report.totals.weeks.forEachIndexed { index, week ->
+                    ListRow(
+                        name = formatWeekOf(week.start),
+                        sub = S("s09.regular") + " " + hours(week.regularMinutes) + "  ·  " + S("s12.overtime") + " " + hours(week.overtimeMinutes),
+                        divider = index > 0,
+                    )
                 }
             }
         }
-        if (gap.state in setOf("short", "over")) {
-            ActionButton(text = S("s09.note"), primary = true, onClick = { nav.to(Screen.Note(id)) })
+        ListCard {
+            ListRow(name = S("s09.regular"), value = hours(report.totals.regularMinutes))
+            ListRow(name = S("s09.overtime"), value = hours(report.totals.overtimeMinutes), divider = true)
+            ListRow(name = S("s09.expected"), value = amount(gap.expectedGrossCents, settings.currency), divider = true)
+            units(stub.word("gross"), 100)?.let { ListRow(name = S("s09.gross"), value = amount(it, settings.currency), divider = true) }
         }
+        if (settings.rounding > 0) HoursText(roundingLine(report.rounded, settings.rounding, settings.currency))
     }
 }
-

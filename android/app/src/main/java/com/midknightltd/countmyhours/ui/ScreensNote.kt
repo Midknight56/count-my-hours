@@ -3,7 +3,13 @@ package com.midknightltd.countmyhours.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
@@ -41,29 +47,54 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
         if (!ok) status = "err.save"
     }
 
-    ScreenFrame(title = S("s10.title"), onBack = { nav.back() }) {
-        val kind = report?.gap?.state
+    val kind = report?.gap?.state
+    fun copyNote() {
+        if (note != null) action("copy") {
+            val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@action false
+            clipboard.setPrimaryClip(ClipData.newPlainText(note.first, note.first + "\n\n" + note.second))
+            status = "s10.copied"
+            true
+        }
+    }
+    fun shareNote() {
+        if (note != null) action("share") {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, note.first).putExtra(Intent.EXTRA_TEXT, note.second)
+            context.startActivity(Intent.createChooser(send, S("s10.share")))
+            true
+        }
+    }
+    // A task screen: Copy and Share are pinned at the bottom (Share is the one filled button) once there is a note.
+    ScreenFrame(title = S("s10.title"), onBack = { nav.back() }, task = true,
+        bottom = if (template != null && kind in setOf("short", "over")) ({
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                ActionButton(text = S("s10.copy"), enabled = ready, icon = "content_copy", modifier = Modifier.weight(1f), kind = ActionKind.Second, onClick = { copyNote() })
+                ActionButton(text = S("s10.share"), enabled = ready, icon = "ios_share", modifier = Modifier.weight(1f), onClick = { shareNote() })
+            }
+        }) else null) {
         if (kind == null || kind !in setOf("short", "over")) {
             HoursText(report?.gap?.line ?: S("s09.cannot_tell"))
             return@ScreenFrame
         }
-        ActionButton(text = S("s10.write"), primary = true, enabled = !busy, onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    val written = core.writePayrollNoteWithSource(kind)
-                    if (core.workspace.value.record?.id == ws) {
-                        template = written.value
-                        source = written.source
-                        edited = null
-                        editing = false
-                        status = null
-                    }
-                } finally { busy = false }
-            }
-        })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+            ActionButton(text = S("s10.write"), kind = ActionKind.Second, icon = "edit_note", enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val written = core.writePayrollNoteWithSource(kind)
+                        if (core.workspace.value.record?.id == ws) {
+                            template = written.value
+                            source = written.source
+                            edited = null
+                            editing = false
+                            status = null
+                        }
+                    } finally { busy = false }
+                }
+            })
+            SourceChip(source)
+        }
         if (busy) WaitCard(S("common.reading"))
-        SourceChip(source)
         if (template != null) {
             HoursField(S("s02.own_name"), own, { own = it; edited = null })
             HoursField(S("s02.employer_name"), employer, { employer = it; edited = null })
@@ -73,40 +104,24 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
                     HoursField(S("s10.body"), note.second, { edited = note.first to it })
                     ActionButton(text = S("common.done"), onClick = { editing = false })
                 } else {
-                    CardBox { androidx.compose.foundation.layout.Column {
-                        SectionTitle(displayWords(note.first))
-                        HoursText(displayWords(note.second))
-                    } }
-                    ActionButton(text = S("s10.edit"), enabled = !busy, onClick = {
-                        editing = true
-                        core.telemetry.log("payroll_note_action", mapOf("action" to "edit", "result" to "success"))
-                    })
+                    FieldBox(label = S("s10.subject")) { HoursText(displayWords(note.first)) }
+                    FieldBox(label = S("s10.body")) { HoursText(displayWords(note.second)) }
                 }
             }
             if (!ready && !busy) ErrorLine(S("s10.unfilled"))
-            ActionButton(text = S("s10.copy"), enabled = ready, onClick = {
-                if (note != null) action("copy") {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@action false
-                    clipboard.setPrimaryClip(ClipData.newPlainText(note.first, note.first + "\n\n" + note.second))
-                    status = "s10.copied"
-                    true
-                }
-            })
-            ActionButton(text = S("s10.share"), enabled = ready, onClick = {
-                if (note != null) action("share") {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, note.first).putExtra(Intent.EXTRA_TEXT, note.second)
-                    context.startActivity(Intent.createChooser(send, S("s10.share")))
-                    true
-                }
-            })
-            ActionButton(text = S(if (sent) "s10.sent" else "s10.mark_sent"), enabled = ready && !sent, onClick = {
-                action("mark_sent") {
-                    sent = core.markPayrollNoteSent(id)
-                    if (sent) status = null
-                    sent
-                }
-            })
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                if (!editing) ActionButton(text = S("s10.edit"), enabled = !busy && note != null, icon = "edit", modifier = Modifier.weight(1f), kind = ActionKind.Second, onClick = {
+                    editing = true
+                    core.telemetry.log("payroll_note_action", mapOf("action" to "edit", "result" to "success"))
+                })
+                ActionButton(text = S(if (sent) "s10.sent" else "s10.mark_sent"), enabled = ready && !sent, icon = "check", modifier = Modifier.weight(1f), kind = ActionKind.Second, onClick = {
+                    action("mark_sent") {
+                        sent = core.markPayrollNoteSent(id)
+                        if (sent) status = null
+                        sent
+                    }
+                })
+            }
         }
         status?.let { if (it == "s10.copied") HoursText(S(it)) else ErrorLine(S(it)) }
     }
