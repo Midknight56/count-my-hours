@@ -29,14 +29,11 @@
   "publicTextSkip": [
     "docs/receipts/",
     "docs/sources/",
-    "docs/jobs/",
     "android/kit/src/main/AndroidManifest.xml",
     "android/kit/src/test/resources/schemas/enums.json",
     "android/kit/src/test/resources/schemas/item.schema.json"
   ],
-  "internalNamesIgnore": [
-    "docs/jobs/"
-  ],
+  "internalNamesIgnore": [],
   "releaseScan": [
     "web/dist"
   ],
