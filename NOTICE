@@ -4,19 +4,13 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This product includes the following third party work.
 
-Atkinson Hyperlegible Next, SIL Open Font License 1.1
-Copyright 2020 to 2024 The Atkinson Hyperlegible Next Project Authors
-
-JetBrains Mono, SIL Open Font License 1.1
-Copyright 2020 The JetBrains Mono Project Authors
-
-Schibsted Grotesk, SIL Open Font License 1.1 (web, iPhone)
+Schibsted Grotesk, SIL Open Font License 1.1 (web, Android, iPhone)
 Copyright 2023 The Schibsted Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
 
-Spline Sans Mono, SIL Open Font License 1.1 (web, iPhone)
+Spline Sans Mono, SIL Open Font License 1.1 (web, Android, iPhone)
 Copyright 2022 The Spline Sans Mono Project Authors (https://github.com/SorkinType/SplineSansMono)
 
-Material Symbols, Apache License 2.0 (web, iPhone)
+Material Symbols, Apache License 2.0 (web, Android, iPhone)
 Copyright 2026 Google LLC
 
 Firebase JavaScript SDK 13.4.0, Apache License 2.0, Copyright Google LLC

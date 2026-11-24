@@ -64,7 +64,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
     val camera = rememberHoursCamera { photo ->
         if (photo == null) messageKey = "s08.no_model" else read(null, photo)
     }
-    ScreenFrame(title = S("s08.title"), onBack = { nav.back() }) {
+    ScreenFrame(title = S("s08.title"), onBack = { nav.back() }, task = true) {
         val canRead = gate is GateState.Ready
         ActionButton(text = S("s08.photo"), enabled = !busy, onClick = {
             input = "photo"

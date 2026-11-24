@@ -81,7 +81,7 @@ fun RecordScreen(core: Core, nav: NavState) {
         }
     }
 
-    ScreenFrame(title = S("s11.title"), onBack = { nav.back() }) {
+    ScreenFrame(title = S("s11.title")) {
         val enabled = !busy && pending == null && ws != null
         ActionButton(text = S("s11.pdf"), enabled = enabled, onClick = {
             export("pdf") { pdf.launch("count-my-hours-record.pdf") }

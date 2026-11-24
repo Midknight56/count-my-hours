@@ -80,13 +80,25 @@ internal data class ShiftFields(val date: String, val start: String = "", val en
     }
 }
 
+/** The shift's date and times as rows of a punch card (date, start, end, unpaid break), each with its icon. */
 @Composable
-internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, startFocus: FocusRequester? = null, set: (ShiftFields) -> Unit) {
-    HoursDatePicker(S("$screen.date"), fields.date, today) { set(fields.copy(date = it)) }
+internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, startFocus: FocusRequester? = null, lead: (@Composable () -> Unit)? = null, set: (ShiftFields) -> Unit) {
+    var picking by remember { mutableStateOf<String?>(null) }
+    val selected = calendarDay(fields.date)
     val modifier = if (startFocus == null) Modifier else Modifier.focusRequester(startFocus).focusProperties { canFocus = true }
-    HoursTimePicker(S("$screen.start"), fields.start, 9, modifier) { set(fields.copy(start = it)) }
-    HoursTimePicker(S("$screen.end"), fields.end, 17) { set(fields.copy(end = it)) }
-    HoursField(S("$screen.break"), fields.pause, { set(fields.copy(pause = it)) }, KeyboardType.Number)
+    fun timeOf(value: String, hour: Int) = if (clockTime.matches(value)) java.time.LocalTime.parse(value) else java.time.LocalTime.of(hour, 0)
+    PunchCard(tag = "shift-card") {
+        lead?.invoke()
+        PunchRow("event", S("$screen.date"), selected?.let { formatDay(it.toString()) } ?: S("$screen.date"), divider = false) { picking = "date" }
+        PunchRow("schedule", S("$screen.start"), fields.start.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: "--", modifier) { picking = "start" }
+        PunchRow("schedule", S("$screen.end"), fields.end.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: "--") { picking = "end" }
+        PunchFieldRow("edit", S("$screen.break"), fields.pause, { set(fields.copy(pause = it)) }, KeyboardOptions(keyboardType = KeyboardType.Number))
+    }
+    when (picking) {
+        "date" -> ThemedDatePicker(selected, requireNotNull(calendarDay(today)), { picking = null }) { set(fields.copy(date = it.toString())); picking = null }
+        "start" -> ThemedTimePicker(S("$screen.start"), timeOf(fields.start, 9), { picking = null }) { set(fields.copy(start = it.toString())); picking = null }
+        "end" -> ThemedTimePicker(S("$screen.end"), timeOf(fields.end, 17), { picking = null }) { set(fields.copy(end = it.toString())); picking = null }
+    }
 }
 
 internal fun stampLabel(stamp: String): String =
