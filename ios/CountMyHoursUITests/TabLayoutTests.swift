@@ -139,14 +139,21 @@ final class TabLayoutTests: XCTestCase {
 
   private func scrollTo(_ element: XCUIElement, in scroll: XCUIElement) {
     XCTAssertTrue(scroll.exists)
-    for _ in 0..<20 {
+    for _ in 0..<40 {
       let bounds = scroll.frame
       let frame = element.exists ? element.frame : .zero
       if !frame.isEmpty, element.isHittable, bounds.insetBy(dx: -1, dy: -1).contains(frame) { return }
       let back = !frame.isEmpty && frame.minY < bounds.minY && frame.height < bounds.height
       let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: back ? 0.25 : 0.75))
       let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: back ? 0.75 : 0.25))
-      start.press(forDuration: 0.05, thenDragTo: end)
+      // Far away, a quick drag glides a long way. Close by, a slow drag held at the end leaves no glide, so the
+      // form stops where the finger stops and the control can land whole inside a short scroll area.
+      let far = frame.isEmpty || frame.minY > bounds.maxY + bounds.height || frame.maxY < bounds.minY - bounds.height
+      if far {
+        start.press(forDuration: 0.05, thenDragTo: end)
+      } else {
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+      }
     }
     XCTAssertTrue(element.isHittable)
   }
