@@ -6,8 +6,13 @@ struct HoursPageView<Content: View, Footer: View>: View {
   var back: (() -> Void)?
   @ViewBuilder var content: () -> Content
   @ViewBuilder var footer: () -> Footer
+  @Environment(\.dynamicTypeSize) private var textSize
+  @State private var keyboardUp = false
 
   var body: some View {
+    // At accessibility text sizes a keyboard and a pinned bar left the form no space (setup at 200% had 15 points), so
+    // while a keyboard is up the footer ends the page instead; at other sizes it stays pinned.
+    let inline = textSize.isAccessibilitySize && keyboardUp
     VStack(spacing: T.space.none) {
       if let back {
         Header(title: S.t(title)) {
@@ -17,22 +22,44 @@ struct HoursPageView<Content: View, Footer: View>: View {
         Header(title: S.t(title), row1: false) { EmptyView() }
       }
       ScrollView {
-        VStack(alignment: .leading, spacing: T.gap) { content() }
+        VStack(alignment: .leading, spacing: T.gap) {
+          content()
+          if inline { footerControls }
+        }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, T.edge)
           .padding(.bottom, T.edge)
       }
       .scrollDismissesKeyboard(.interactively)
       // The pinned bar shows only when the footer has a control in it now.
-      Group(subviews: footer()) { controls in
-        if !controls.isEmpty {
-          HStack(spacing: T.gap) { ForEach(controls) { $0 } }.pinnedBar()
-        }
-      }
+      if !inline { footerControls.pinnedBarIfAny() }
     }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
     .foregroundStyle(T.p.text)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(T.p.background)
+  }
+}
+
+extension HoursPageView {
+  /// The footer's controls, side by side, or stacked at accessibility text sizes (side by side broke their words).
+  private var footerControls: some View {
+    Group(subviews: footer()) { controls in
+      if !controls.isEmpty {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: T.gap)) : AnyLayout(HStackLayout(spacing: T.gap))
+        layout { ForEach(controls) { $0 } }
+      }
+    }
+  }
+}
+
+private extension View {
+  /// The pinned bar, drawn only when the view has something in it.
+  func pinnedBarIfAny() -> some View {
+    Group(subviews: self) { parts in
+      if !parts.isEmpty { VStack(spacing: T.space.none) { ForEach(parts) { $0 } }.pinnedBar() }
+    }
   }
 }
 
@@ -277,11 +304,17 @@ struct TearRule: View {
 /// Two buttons side by side, one above the other when the text is too large for a row.
 struct HoursButtonPair<Content: View>: View {
   @ViewBuilder var content: () -> Content
+  @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: T.gap) { content().fixedSize(horizontal: false, vertical: true) }
+    // At accessibility text sizes the pair stacks: side by side, each word broke over two lines ("Expor t PDF").
+    if textSize.isAccessibilitySize {
       VStack(spacing: T.gap) { content() }
+    } else {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { content().fixedSize(horizontal: false, vertical: true) }
+        VStack(spacing: T.gap) { content() }
+      }
     }
   }
 }

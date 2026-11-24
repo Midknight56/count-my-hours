@@ -147,7 +147,7 @@ struct HoursRecordScreen: View {
         Text(S.t("s11.empty")).font(T.small)
       }
       if blocked { ErrorLine(text: S.t("s10.unfilled")) }
-      HStack {
+      HoursButtonPair {
         HoursAction(key: "s11.pdf", primary: true) { export(.pdf) }.disabled(blocked)
         HoursAction(key: "s11.csv") { export(.csv) }.disabled(blocked)
       }
