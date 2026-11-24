@@ -22,7 +22,39 @@
         "error_on_raised": "#A8321F",
         "accent": "#D85E4B",
         "focus": "#0F3D3E",
-        "shade": "#000000"
+        "shade": "#000000",
+        "hair": "#D5CFC2",
+        "ok": "#17694A",
+        "punch": "#FFFFFF",
+        "punch_ink": "#0F3D3E",
+        "punch_gap": "#A8321F"
+      },
+      "dark": {
+        "background": "#0A2A2B",
+        "surface": "#103738",
+        "raised": "#18484A",
+        "text": "#F4F1EA",
+        "second_text": "#B9CFC9",
+        "second_on_raised": "#B9CFC9",
+        "line": "#6F9A96",
+        "main": "#F4F1EA",
+        "main_text": "#0F3D3E",
+        "device": "#7FE0B0",
+        "device_text": "#0A2A2B",
+        "cloud": "#1D4F52",
+        "cloud_text": "#DCEFEF",
+        "wait": "#5A2E26",
+        "wait_text": "#FFD9D1",
+        "error": "#FF9B8A",
+        "error_on_raised": "#FF9B8A",
+        "accent": "#FF8A75",
+        "focus": "#F4F1EA",
+        "shade": "#000000",
+        "hair": "#22585A",
+        "ok": "#7FE0B0",
+        "punch": "#F4F1EA",
+        "punch_ink": "#0F3D3E",
+        "punch_gap": "#A8321F"
       }
     }
   }
