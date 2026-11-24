@@ -24,9 +24,7 @@ struct HoursSetupScreen: View {
     HoursPageView(title: "s02.title") {
       HoursField(key: "s02.rate", value: $rate, keyboard: .decimalPad)
       HoursField(key: "s02.currency", value: $currency, keyboard: .asciiCapable)
-      HStack {
-        Text(S.t("s02.period")).font(T.body)
-        Spacer()
+      HoursLabeledRow(label: S.t("s02.period")) {
         Picker(S.t("s02.period"), selection: $period) {
           Text(S.t("s02.period_weekly")).tag(PeriodKind.weekly)
           Text(S.t("s02.period_biweekly")).tag(PeriodKind.biweekly)
@@ -36,12 +34,10 @@ struct HoursSetupScreen: View {
         .labelsHidden()
         .accessibilityIdentifier("s02.period")
       }
-      DatePicker(S.t("s02.anchor"), selection: Binding(
-        get: { anchor ?? HoursPickerDate.date(app.today()) }, set: { anchor = $0 }), displayedComponents: .date)
+      HoursDatePicker(label: S.t("s02.anchor"), selection: Binding(
+        get: { anchor ?? HoursPickerDate.date(app.today()) }, set: { anchor = $0 }), components: .date)
         .accessibilityIdentifier("s02.anchor")
-      HStack {
-        Text(S.t("s02.week_start")).font(T.body)
-        Spacer()
+      HoursLabeledRow(label: S.t("s02.week_start")) {
         Picker(S.t("s02.week_start"), selection: $weekStart) {
           ForEach(HoursWords.weekdays.indices, id: \.self) { day in
             Text(S.t(HoursWords.weekdays[day])).tag(day)
@@ -71,9 +67,7 @@ struct HoursSetupScreen: View {
           }
         }
       }
-      HStack {
-        Text(S.t("s02.rounding")).font(T.body)
-        Spacer()
+      HoursLabeledRow(label: S.t("s02.rounding")) {
         Picker(S.t("s02.rounding"), selection: $rounding) {
           ForEach(app.hoursData?.rounding.options ?? [], id: \.minutes) { option in
             Text(option.words ?? S.t("s02.rounding_off")).tag(option.minutes)

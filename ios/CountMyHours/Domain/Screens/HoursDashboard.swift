@@ -24,6 +24,7 @@ struct HoursDashboard: View {
         TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
         tabBody
         BottomBar(tab: $nav.tab)
+          .layoutPriority(1)
       }
     }
     .background(T.p.background.ignoresSafeArea())
@@ -48,8 +49,28 @@ struct HoursDashboard: View {
     }
   }
 
+  #if DEBUG
+  /// The kit's 320 point layout test form in place of the week page.
+  private var layoutForm: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: T.gap) {
+        Text(workspace.name).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
+        TabLayoutForm()
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(T.edge)
+    }
+    .scrollDismissesKeyboard(.never)
+    .accessibilityIdentifier("test.tabs.form")
+  }
+  #endif
+
   @ViewBuilder private var tabBody: some View {
     switch nav.tab {
+    #if DEBUG
+    case .home where ShellTestScenario.launched == .tabLayout:
+      layoutForm
+    #endif
     case .home:
       HoursWeekScreen(workspace: workspace, add: { pages.append(.addShift) }, schedule: { pages.append(.schedule) },
                       check: { openStub(app.hoursSettings?.period(on: app.today())) },

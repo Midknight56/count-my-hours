@@ -37,11 +37,11 @@ struct HoursShiftPickers: View {
   @Binding var draft: HoursShiftDraft
 
   var body: some View {
-    DatePicker(S.t(prefix + ".date"), selection: $draft.day, displayedComponents: .date)
+    HoursDatePicker(label: S.t(prefix + ".date"), selection: $draft.day, components: .date)
       .accessibilityIdentifier(prefix + ".date")
-    DatePicker(S.t(prefix + ".start"), selection: $draft.start, displayedComponents: .hourAndMinute)
+    HoursDatePicker(label: S.t(prefix + ".start"), selection: $draft.start, components: .hourAndMinute)
       .accessibilityIdentifier(prefix + ".start")
-    DatePicker(S.t(prefix + ".end"), selection: $draft.end, displayedComponents: .hourAndMinute)
+    HoursDatePicker(label: S.t(prefix + ".end"), selection: $draft.end, components: .hourAndMinute)
       .accessibilityIdentifier(prefix + ".end")
     Stepper(value: $draft.breakMinutes, in: 0...960) {
       HoursValue(key: prefix + ".break", value: String(draft.breakMinutes))
