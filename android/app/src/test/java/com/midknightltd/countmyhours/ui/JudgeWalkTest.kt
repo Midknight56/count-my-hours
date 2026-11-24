@@ -51,7 +51,7 @@ class JudgeWalkTest {
                 rule.onAllNodesWithText("No rules found on this page.").fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(sheet.fetchSemanticsNodes().isNotEmpty(), rule.onRoot().printToString())
-        see("WHAT GOES UP")
+        see("What goes up")
     }
 
     private fun chip(step: String, text: String) {
@@ -190,7 +190,7 @@ class JudgeWalkTest {
             val calls = world.engine.calls.map { it.spec.feature }
             throw AssertionError("The rule card did not save. Jobs: $jobs. Model calls: $calls.", failure)
         }
-        see("RULES FROM YOUR PAGES")
+        see("Rules from your pages")
         see("Pay stub")
         see(rulePage.rows("expected").single().str("quote"))
         rule.onNode(hasText("Example source") and

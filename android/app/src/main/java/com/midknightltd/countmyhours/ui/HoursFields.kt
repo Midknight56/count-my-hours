@@ -16,8 +16,8 @@ import kotlinx.serialization.json.*
 internal fun hoursZone() = ZoneId.systemDefault().id
 
 @Composable
-internal fun HoursText(value: String, small: Boolean = false) {
-    Text(value, style = if (small) Type.small else Type.body, color = Tokens.p.text)
+internal fun HoursText(value: String, small: Boolean = false, modifier: Modifier = Modifier) {
+    Text(value, modifier = modifier, style = if (small) Type.small else Type.body, color = Tokens.p.text)
 }
 
 @Composable

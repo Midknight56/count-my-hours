@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.midknightltd.countmyhours.data.*
@@ -105,7 +107,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
                     ActionButton(text = S("common.done"), onClick = { editing = false })
                 } else {
                     FieldBox(label = S("s10.subject")) { HoursText(displayWords(note.first)) }
-                    FieldBox(label = S("s10.body")) { HoursText(displayWords(note.second)) }
+                    FieldBox(label = S("s10.body")) { HoursText(displayWords(note.second), modifier = Modifier.padding(vertical = 12.dp)) }
                 }
             }
             if (!ready && !busy) ErrorLine(S("s10.unfilled"))

@@ -28,7 +28,9 @@ of shifts and a stub that paid 32 h. `PunchSeed` in the tests builds that story.
   Share are pinned and Share is the one filled button.
 - Stubs and More use list rows. Task screens (Add shift, Shift, Schedule photo, Stub check, Verdict, Note to payroll,
   Rules) have no tab bar.
-- The app icon is a punch card drawn as vector shapes on the 108 dp adaptive icon canvas.
+- The app icon is the board icon, made by the kit icon tool: a punch card on the adaptive icon canvas, with the same icon for the web page and its install manifest. `icons-android-web-vs-board.png` shows the board icon, the web icon, the maskable web icon and the Android icon under a round mask.
+- Section labels such as Week by week are bold sentence case, as on the board. They were small capitals on Android.
+- The note text in Note to payroll has room inside its box (12 dp above and below).
 - The screen title never breaks inside a word: if a line would end inside a word, it steps down in size until it does not.
 
 ## Three bugs fixed on the way
