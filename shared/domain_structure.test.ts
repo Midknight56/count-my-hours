@@ -195,7 +195,7 @@ const screenKeys = {
   `,
   s12: `
     title current source read_date add paste file page
-    read queued no_cards cards overtime breaks minimum_wage pay_stub
+    read queued waiting_cloud no_cards cards overtime breaks minimum_wage pay_stub
     call_in other
   `,
 };

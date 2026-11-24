@@ -41,6 +41,7 @@ fun RulesScreen(core: Core, nav: NavState) {
     val settings = remember(workspace) { core.hoursSettings() }
     val cards = remember(workspace) { core.ruleCards() }
     val jobs by core.env.jobStore.observe().collectAsState(initial = emptyList())
+    val online by core.env.signal.online.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pack = remember { federalRule() }
@@ -110,7 +111,7 @@ fun RulesScreen(core: Core, nav: NavState) {
         when {
             failed -> ErrorLine(S("s12.no_cards"))
             busy || job?.status == JobStatus.RUNNING -> WaitCard(S("common.reading"))
-            job?.status in setOf(JobStatus.WAITING, JobStatus.WAITING_QUOTA) -> HoursText(S("s12.queued"))
+            job?.status in setOf(JobStatus.WAITING, JobStatus.WAITING_QUOTA) -> HoursText(S(if (online) "s12.waiting_cloud" else "s12.queued"))
             job?.status in setOf(JobStatus.BLOCKED, JobStatus.FAILED) || job?.result == "0" -> HoursText(S("s12.no_cards"))
         }
         if (cards.isNotEmpty()) SectionTitle(S("s12.cards"))

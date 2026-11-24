@@ -12,7 +12,7 @@ const federal = pack[0];
 
 export function Rules() {
   const { workspace, data } = useHours();
-  const { jobs } = useApp();
+  const { jobs, online } = useApp();
   const [opened, setOpened] = useState(false);
   const [text, setText] = useState('');
   const [name, setName] = useState('');
@@ -65,7 +65,7 @@ export function Rules() {
       <Button kind="main" type="submit" disabled={busy || !text.trim() || !name.trim()}>{t('s12.read')}</Button>
     </form>}
     {(failed || job?.status === 'failed' || (job?.status === 'done' && !job.result)) && <p role="status">{t('s12.no_cards')}</p>}
-    {job && ['waiting', 'waiting_quota', 'running', 'paused'].includes(job.status) && <p role="status">{t('s12.queued')}</p>}
+    {job && ['waiting', 'waiting_quota', 'running', 'paused'].includes(job.status) && <p role="status">{t(online ? 's12.waiting_cloud' : 's12.queued')}</p>}
     {!!data?.cards.length && <>
       <h2>{t('s12.cards')}</h2>
       {data.cards.map((card) => <article class="card stack-s" key={card.id}>
