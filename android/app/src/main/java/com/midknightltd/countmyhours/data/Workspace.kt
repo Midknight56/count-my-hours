@@ -265,4 +265,5 @@ data class PrivateData(
     val payloads: List<PayloadLogRec> = emptyList(),
     /** Rule card inference sources stay on this device and never enter a synced record. */
     val ruleCardSources: Map<String, String> = emptyMap(),
+    val records: Map<String, JsonElement> = emptyMap(),
 )
