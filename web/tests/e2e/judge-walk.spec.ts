@@ -6,7 +6,8 @@ import { completeSetup } from './app-setup';
 import { activity, button, enableCloud, enterRulePage, field, pasteStub, preview, readShiftLine, saveReadShift, script, shiftAnswer, words } from './judge-steps';
 
 const stub = 'Start 2026-11-02\nEnd 2026-11-15\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00';
-const gap = 'Paid 32 h. You logged 35.5 h. $52.50 short.';
+// The verdict shows its line as three sentences, each on its own line (the redesign's board).
+const gapFacts = ['Paid 32 h.', 'You logged 35.5 h.', '$52.50 short.'];
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
 async function picture(page: Page, info: TestInfo, step: number | string, target: Locator) {
@@ -48,7 +49,7 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
     await button(page, 'On device model').click();
     await expect(words(page, 'Ready. Works with no signal.')).toBeVisible();
     await button(page, 'Back').click();
-    await button(page, 'Home').click();
+    await button(page, 'Week').click();
   });
 
   await test.step('3. Read and save one shift with the device model', async () => {
@@ -76,7 +77,7 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
     await expect(row.getByRole('cell')).toHaveText(['1', '0', '0', '0']);
     await picture(page, info, '04-ledger', row);
     await button(page, 'Back').click();
-    await button(page, 'Home').click();
+    await button(page, 'Week').click();
     expect(await activity(page)).toEqual({ jobs: 0, cloudCalls: 0 });
   });
 
@@ -100,13 +101,15 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
     await expect(page.locator('main').getByText('On this device', { exact: true })).toBeVisible();
     await expect(field(page, 'Regular hours')).toHaveValue('32');
     await button(page, 'Check pay stub').click();
-    const verdict = words(page, gap);
+    const verdict = page.locator('section.verdict');
     await expect(verdict).toBeVisible();
+    for (const fact of gapFacts) await expect(verdict.getByText(fact, { exact: true })).toBeVisible();
     await picture(page, info, 5, verdict);
     await expect(preview(page)).toHaveCount(0);
     expect(await activity(page)).toEqual({ jobs: 0, cloudCalls: 0 });
     await context.setOffline(false);
-    await button(page, 'Home').click();
+    await button(page, 'Back').click(); // the verdict is a task screen: no tab bar until Back
+    await button(page, 'Week').click();
     await expect(heading(page, 'Week')).toBeVisible();
   });
 
@@ -114,7 +117,7 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
     await enableCloud(page, false);
     const toggle = page.getByRole('switch', { name: 'Cloud help', exact: true });
     await picture(page, info, 6, toggle);
-    await button(page, 'Home').click();
+    await button(page, 'Week').click();
   });
 
   await test.step('7. Read a page into rule cards', async () => {
@@ -133,7 +136,7 @@ test('a judge can read shifts and a stub offline, then read rules and draft a no
 
   await test.step('8. Draft a note to payroll', async () => {
     await button(page, 'Back').click();
-    await button(page, 'Pay stubs').click();
+    await button(page, 'Stubs').click();
     await page.getByRole('button', { name: /Nov 2 to Nov 15/ }).click();
     await button(page, 'Write to payroll').click();
     await script(page, '"polite"', { subject: strings['s10.builtin_subject'], body: strings['s10.builtin_body'] });

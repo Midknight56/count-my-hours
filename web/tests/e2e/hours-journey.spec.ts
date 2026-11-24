@@ -88,7 +88,8 @@ test('two weeks of typed shifts, a short stub, a payroll note and an exported re
   const stubs = await open(page, 'pay-stubs', 'Pay stubs');
   await stubs.getByRole('button', { name: 'Add a stub', exact: true }).click();
   const verdict = await saveStub(page, '2026-11-02', '2026-11-15', '32');
-  await expect(verdict.getByText('Paid 32 h. You logged 35.5 h. $52.50 short.')).toBeVisible();
+  // The verdict line shows as its three sentences, each on its own line (the redesign's board).
+  for (const fact of ['Paid 32 h.', 'You logged 35.5 h.', '$52.50 short.']) await expect(verdict.getByText(fact, { exact: true })).toBeVisible();
   await expect(verdict.getByText('Week of Nov 9')).toBeVisible();
   await verdict.getByRole('button', { name: 'Write to payroll' }).click();
   const note = await checkScreen(page, 'Note to payroll');
@@ -174,8 +175,8 @@ test('manual fallbacks and the forty hour line work offline', async ({ page, con
   await expect(stub.getByText('Type the fields from your stub.')).toBeVisible();
   const verdict = await saveStub(page, '2026-11-02', '2026-11-15', '40');
   await expect(verdict.getByText('Match.', { exact: true })).toBeVisible();
-  const overtime = verdict.getByRole('row').filter({ hasText: 'Overtime hours' });
-  // Label and number sit in their own cells (the table stacks on narrow screens), so read the number cell.
-  await expect(overtime.getByRole('cell')).toHaveText('0');
+  // The totals are rows in one list card (the redesign): the label at the left, the number in the row's value.
+  const overtime = verdict.getByRole('listitem').filter({ hasText: 'Overtime hours' });
+  await expect(overtime.locator('.row-value')).toHaveText('0');
   expect(await activity(page)).toEqual({ jobs: 0, cloudCalls: 0 });
 });

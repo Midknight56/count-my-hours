@@ -11,7 +11,7 @@ import { go } from '../app/route';
 import { todayIso } from '../app/format';
 import { HoursInput, HoursScreen } from '../app/hoursView';
 import { WorkspaceExistsError } from '../data/repo';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
 import { nameHint } from '../app/strings';
 import { weekdayKeys } from '../logic/addShift';
 import { displayWords } from '../logic/hoursDates';
@@ -83,36 +83,36 @@ export function Setup() {
       </Field>
       <HoursInput id="pay-rate" label={t('s02.rate')} value={rate} set={setRate} type="number" min="0" step="0.01" required />
       <Field id="pay-currency" label={t('s02.currency')}>
-        <select id="pay-currency" class="input" value={currency} onChange={(event) => setCurrency(event.currentTarget.value)}>
+        <Select id="pay-currency" value={currency} onChange={(event) => setCurrency(event.currentTarget.value)}>
           {Intl.supportedValuesOf('currency').map((code) => <option key={code}>{code}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field id="pay-period" label={t('s02.period')}>
-        <select id="pay-period" class="input" value={period} onChange={(event) => setPeriod(event.currentTarget.value as PeriodKind)}>
+        <Select id="pay-period" value={period} onChange={(event) => setPeriod(event.currentTarget.value as PeriodKind)}>
           {domain.$defs.period_kind.enum.map((kind) => <option key={kind} value={kind}>{t(`s02.period_${kind}`)}</option>)}
-        </select>
+        </Select>
       </Field>
       <HoursInput id="pay-anchor" label={t('s02.anchor')} value={anchor} set={setAnchor} type="date" required />
       <Field id="week-start" label={t('s02.week_start')}>
-        <select id="week-start" class="input" value={week} onChange={(event) => setWeek(Number(event.currentTarget.value))}>
+        <Select id="week-start" value={week} onChange={(event) => setWeek(Number(event.currentTarget.value))}>
           {weekdayKeys.map((day, value) => <option key={day} value={value}>{t(`s02.${day}`)}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field id="work-rule" label={t('s02.overtime')}>
-        <select id="work-rule" class="input" value={rule} onChange={(event) => setRule(event.currentTarget.value as typeof rule)}>
+        <Select id="work-rule" value={rule} onChange={(event) => setRule(event.currentTarget.value as typeof rule)}>
           <option value="preset">{t('s02.preset')}</option>
           <option value="custom">{t('s02.custom')}</option>
-        </select>
+        </Select>
       </Field>
       {rule === 'preset' ? <div class="card stack-s">
         <span>{displayWords(federal.quote)}</span>
         <a class="btn" href={federal.url}>{t('s02.source')}{': '}{federal.source_name}</a>
       </div> : <>
         <Field id="rule-kind" label={t('s02.custom')}>
-          <select id="rule-kind" class="input" value={kind} onChange={(event) => setKind(event.currentTarget.value as typeof kind)}>
+          <Select id="rule-kind" value={kind} onChange={(event) => setKind(event.currentTarget.value as typeof kind)}>
             {(['none', 'weekly', 'daily'] as const).map((option) =>
               <option key={option} value={option}>{t(`s02.${option}`)}</option>)}
-          </select>
+          </Select>
         </Field>
         {kind !== 'none' && <>
           <HoursInput id="rule-threshold" label={t('s02.threshold')} value={threshold} set={setThreshold} type="number" min="0" step="any" required />
@@ -120,11 +120,11 @@ export function Setup() {
         </>}
       </>}
       <Field id="work-rounding" label={t('s02.rounding')}>
-        <select id="work-rounding" class="input" value={rounding} onChange={(event) => setRounding(Number(event.currentTarget.value) as RoundingMinutes)}>
+        <Select id="work-rounding" value={rounding} onChange={(event) => setRounding(Number(event.currentTarget.value) as RoundingMinutes)}>
           {domain.$defs.rounding_min.enum.map((minutes) => <option key={minutes} value={minutes}>
             {minutes ? t('s02.rounding_minutes', { minutes }) : t('s02.rounding_off')}
           </option>)}
-        </select>
+        </Select>
       </Field>
       <HoursInput id="own-name" label={t('s02.own_name')} value={own} set={setOwn} />
       <HoursInput id="employer-name" label={t('s02.employer_name')} value={employer} set={setEmployer} />

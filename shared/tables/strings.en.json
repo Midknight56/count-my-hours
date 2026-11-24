@@ -1,5 +1,8 @@
 {
   "tab.home": "Home",
+  "tab.week": "Week",
+  "tab.stubs": "Stubs",
+  "tab.record": "Record",
   "tab.more": "More",
   "chip.device": "On this device",
   "chip.cloud": "In the cloud",

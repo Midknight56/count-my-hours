@@ -33,10 +33,12 @@ export async function enableCloud(page: Page, returnHome = true) {
   await field(page, 'Where do you live?').selectOption({ label: 'United States' });
   await button(page, 'Continue').click();
   await expect(toggle).toBeChecked();
-  if (returnHome) await button(page, 'Home').click();
+  if (returnHome) await button(page, 'Week').click();
 }
 
 export async function enterRulePage(page: Page) {
+  // Rules lives on More (the Week screen has no button for it).
+  await button(page, 'More').click();
   await button(page, 'Rules').click();
   await button(page, 'Add an official page').click();
   await field(page, 'Source').fill('Example source');

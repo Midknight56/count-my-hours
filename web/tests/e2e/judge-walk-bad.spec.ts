@@ -46,7 +46,7 @@ test('offline without approval leaves the record intact and queues nothing', asy
   await enterRulePage(page);
   await expect(preview(page)).toBeVisible();
   await context.setOffline(true);
-  await expect(words(page, 'Offline')).toBeVisible();
+  await expect(preview(page).getByText('Offline', { exact: true })).toBeVisible();
   await preview(page).getByRole('button', { name: 'Not now', exact: true }).click();
   await expect(preview(page)).toBeHidden();
   await expect(page.getByText(/Saved until you are online\.|No rules found on this page\./)).toBeVisible();

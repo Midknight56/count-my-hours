@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, Button, Sheet, Field, WholeWords } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 import { app, useApp, saveConsent, closedReason, kickSync, guarded, toast } from '../app/core';
 import { act } from '../app/act';
 import { go } from '../app/route';
@@ -147,11 +148,12 @@ export function More({ sheet }: { sheet: string | null }) {
   const close = () => go('more');
   return (
     <section data-screen="S19" class="stack">
-      <h1 class="title">{t('tab.more')}</h1>
+      <ScreenHead title={t('tab.more')} />
       {/* The offline shell: ready, still saving, or an update waiting for a tap (spec A 3527 to 3530). */}
       {import.meta.env.PROD && <p class="small" data-offline={s.offline.ready ? 'ready' : 'saving'}>{offlineWords(s.offline)}</p>}
       {s.offline.updateReady && <div class="row-line"><span class="grow small">{t('offline.update')}</span><Button small onClick={() => { if (!applyUpdate('more')) toast(t('offline.update_wait')); }}>{t('offline.update_go')}</Button></div>}
       <div class="list">
+        <button class="rowlink" onClick={() => go('rules')}><span class="grow">{t('s12.title')}</span></button>
         <button class="rowlink" onClick={() => go('model')}><span class="grow">{t('more.model')}</span></button>
         <div class="card">
           <Switch id="sw-cloud" on={s.consent.cloud_help_on && !reason} label={t('more.cloud')} disabled={!!reason && !s.consent.cloud_help_on && closed !== 'country_missing' && closed !== 'age'}

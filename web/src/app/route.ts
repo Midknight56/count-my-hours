@@ -29,10 +29,15 @@ export function useRoute(): Route {
   return r;
 }
 
-/** The tab root a route belongs to. */
-const weekRoutes = new Set(['home', 'add-shift', 'shift', 'schedule-photo', 'pay-stubs', 'stub-check', 'verdict', 'payroll-note', 'record', 'rules']);
-export function tabOf(name: string): 'home' | 'more' {
-  return weekRoutes.has(name) ? 'home' : 'more';
+/** The tab root a route belongs to: Week, Stubs, Record or More (the tab key is the route its tab opens). */
+const weekRoutes = new Set(['home', 'add-shift', 'shift', 'schedule-photo']);
+const stubRoutes = new Set(['pay-stubs', 'stub-check', 'verdict', 'payroll-note']);
+export type TabKey = 'home' | 'pay-stubs' | 'record' | 'more';
+export function tabOf(name: string): TabKey {
+  if (weekRoutes.has(name)) return 'home';
+  if (stubRoutes.has(name)) return 'pay-stubs';
+  if (name === 'record') return 'record';
+  return 'more';
 }
 
 export function routeFor(o: { hasWorkspace: boolean; tourDone: boolean; route: string }): string | null {

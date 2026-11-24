@@ -39,7 +39,7 @@ export function RecordScreen() {
     }
   }
 
-  return <HoursScreen id="S11" title={t('s11.title')} back="home">
+  return <HoursScreen id="S11" title={t('s11.title')}>
     <div class="row-btns">
       <Button disabled={busy || !data} onClick={() => void save('pdf')}>{t('s11.pdf')}</Button>
       <Button disabled={busy || !data} onClick={() => void save('csv')}>{t('s11.csv')}</Button>

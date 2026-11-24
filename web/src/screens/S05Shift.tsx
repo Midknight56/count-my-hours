@@ -49,7 +49,7 @@ export function Shift({ id, edit = false }: { id?: string; edit?: boolean }) {
     void change('edit', { ...values, note: draft ? note : shift.note, planned: shift.planned && Date.parse(shift.end) > Date.now() });
   }
 
-  return <HoursScreen id="S5" title={t('s05.title')} back="home">
+  return <HoursScreen id="S5" title={t('s05.title')} back="home" task>
     {shift && record && <>
       <div class="card stack-s">
         <strong>{formatDay(shift.date)}</strong>

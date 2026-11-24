@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Note } from '@shared/logic/slots';
 import { app, guarded, toast } from '../app/core';
 import { HoursInput, HoursScreen, useHours } from '../app/hoursView';
-import { Button, Field, SourceChip, t, type ChipSource } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t, type ChipSource } from '../ui/parts';
+import { Icon } from '../ui/frame';
 import { isNoteSent, markNoteSent, noteActions, writeNote } from '../logic/payrollNote';
 import { payrollPeriodSlot, displayWords } from '../logic/hoursDates';
 import { hours, money, stubVerdict } from '../logic/verdict';
@@ -83,11 +84,13 @@ export function PayrollNote({ id }: { id?: string }) {
     }
   }
 
-  return <HoursScreen id="S10" title={t('s10.title')} back={stub ? 'verdict/' + stub.id : 'pay-stubs'}>
+  return <HoursScreen id="S10" title={t('s10.title')} back={stub ? 'verdict/' + stub.id : 'pay-stubs'} task>
     {sent && <p role="status">{t('s10.sent')}</p>}
     {kind && <>
-      <Button kind="main" onClick={() => void write()} disabled={busy}>{t('s10.write')}</Button>
-      <SourceChip source={source} />
+      <div class="note-write">
+        <Button onClick={() => void write()} disabled={busy}><Icon name="edit_note" /><span>{t('s10.write')}</span></Button>
+        <SourceChip source={source} />
+      </div>
       {draft && <>
         {!filled?.canCopy && <>
           <p>{t('s10.unfilled')}</p>
@@ -103,15 +106,20 @@ export function PayrollNote({ id }: { id?: string }) {
             }} />
           </Field>
         </>}
-        <div class="row-btns">
+        <div class="btn-pair">
           <Button disabled={!note || busy} onClick={() => {
             setEditing(!editing);
             if (editing) app.telemetry.log('payroll_note_action', { action: 'edit', result: 'success' });
-          }}>{t(editing ? 'common.done' : 's10.edit')}</Button>
-          <Button disabled={!ready || busy} onClick={() => void action('copy')}>{t('s10.copy')}</Button>
-          <Button disabled={!ready || busy || !navigator.share} onClick={() => void action('share')}>{t('s10.share')}</Button>
-          <Button disabled={!ready || busy || sent} onClick={() => void action('mark_sent')}>{t('s10.mark_sent')}</Button>
+          }}><Icon name="edit" /><span>{t(editing ? 'common.done' : 's10.edit')}</span></Button>
+          <Button disabled={!ready || busy || sent} onClick={() => void action('mark_sent')}><Icon name="check" /><span>{t('s10.mark_sent')}</span></Button>
         </div>
+        {/* The next step is pinned: Copy, and Share as the one filled button. */}
+        <BottomAction>
+          <div class="btn-pair">
+            <Button disabled={!ready || busy} onClick={() => void action('copy')}><Icon name="content_copy" /><span>{t('s10.copy')}</span></Button>
+            <Button kind="main" disabled={!ready || busy || !navigator.share} onClick={() => void action('share')}><Icon name="ios_share" /><span>{t('s10.share')}</span></Button>
+          </div>
+        </BottomAction>
       </>}
     </>}
     {data && !stub && <p>{t('s07.empty')}</p>}

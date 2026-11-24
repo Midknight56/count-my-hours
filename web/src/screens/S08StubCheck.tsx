@@ -87,7 +87,7 @@ export function StubCheck() {
     }
   }
 
-  return <HoursScreen id="S8" title={t('s08.title')} back="pay-stubs">
+  return <HoursScreen id="S8" title={t('s08.title')} back="pay-stubs" task>
     <div class="row-btns">
       {photos && <Button aria-pressed={input === 'photo'} disabled={busy} onClick={() => select('photo')}>{t('s08.photo')}</Button>}
       <Button aria-pressed={input === 'paste'} disabled={busy} onClick={() => select('paste')}>{t('s08.paste')}</Button>

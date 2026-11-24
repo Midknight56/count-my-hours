@@ -463,7 +463,7 @@ export async function start(): Promise<void> {
   // Direct test links open shell screens with a saved workspace for the layout checks.
   const shellRoute = /^#\/(home|more|model|up|ledger|about|conflicts)(\?|$)/.test(location.hash);
   const seed = params.get('seed');
-  if (TEST_BUILD && fake && (seed === 'workspace' || seed === 'hours' || shellRoute) && !app.repo.snap().workspace) {
+  if (TEST_BUILD && fake && (seed === 'workspace' || seed === 'hours' || seed === 'punch' || shellRoute) && !app.repo.snap().workspace) {
     const stamp = nowIso();
     const workspace = { ...workspaceSample, id: crypto.randomUUID(), schema_version: 1, name: t('test.workspace'), revision: 1, created_at: stamp, updated_at: stamp };
     await app.store.put('records', workspacePath(workspace.id), workspace);
@@ -473,6 +473,10 @@ export async function start(): Promise<void> {
   if (TEST_BUILD && fake && seed === 'hours' && app.repo.snap().workspace?.name === t('test.workspace') &&
     !await app.store.get('meta', 'hours-fixture')) {
     await (await import('./testing/hours')).sampleHours(app.repo, app.store);
+  }
+  if (TEST_BUILD && fake && seed === 'punch' && app.repo.snap().workspace?.name === t('test.workspace') &&
+    !await app.store.get('meta', 'hours-fixture')) {
+    await (await import('./testing/hours')).samplePunch(app.repo, app.store);
   }
   if (TEST_BUILD && fake && params.get('consent') === 'yes') await saveConsent({ cloud_help_on: true, adult: 'yes', current_country: 'CA' });
   if (!deletion && app.state.consent.sync_on && app.state.snap.workspace && !fake) void kickSync();
