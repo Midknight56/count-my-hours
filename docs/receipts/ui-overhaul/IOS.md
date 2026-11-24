@@ -40,9 +40,15 @@ Launch flags (debug builds only, already in the app): `-fresh -fakeModel -screen
 - The top bar keeps the app name and the chips on one row (the kit's top bar). The board puts the chips on a second
   row.
 - No "In the cloud" chip beside Write: the iPhone build does not show where the note was written.
-- The Verdict picture has no Stub gross pay row: the demo stub has no gross. The row shows when a stub has one.
 - The Note picture is the state with blanks left, so Copy, Share and Mark as sent are off (dashed).
 - Dates and times keep the system pickers.
 - At the largest text sizes the tabs show their words only, two to a row. Icon over word made the bar so tall on a
   320 point phone that a form had no space above the keyboard, and beside the word the icon was cut to a sliver.
 - The Rules button on More now scrolls with the page, above the More title, so the fixed bars leave space at large text.
+
+## Second pass (lead's notes)
+
+- Verdict: the demo short stub now has its gross pay ($480.00), so the Stub gross pay row shows as on the board. The
+  rounding line shows at every rounding, 0 included ("With 0 min rounding: 35.5 h, $532.50."), as on web and the board.
+- The header mark and the home screen icon are the Count My Hours board icon (kit AppTile and tools/app_mark.py; the
+  SVG's metadata block was dropped, 0 credential words in the written files).

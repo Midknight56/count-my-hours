@@ -128,7 +128,11 @@ final class HoursScreenTests: HoursUITestCase {
 
   func testS09Verdict() {
     show("S09-match", title: "Verdict", checks: ["Match.", "Nov 2 to Nov 15", "Week of Nov 2", "Week of Nov 9"])
-    show("S09-short", title: "Verdict", checks: ["Paid 32 h. You logged 35.5 h. $52.50 short."])
+    // As on web and the board: the stub's gross pay row, and the rounding line even with no rounding.
+    let short = show("S09-short", title: "Verdict", checks: ["Paid 32 h. You logged 35.5 h. $52.50 short.", "Stub gross pay",
+                                                             "With 0 min rounding: 35.5 h, $532.50."])
+    XCTAssertEqual(short.staticTexts["s09.gross.value"].label, "$480.00")
+    short.terminate()
     show("S09-over", title: "Verdict", checks: ["Paid 39 h. You logged 35.5 h. $52.50 over."])
     show("S09-cannot-tell", title: "Verdict", checks: ["Cannot tell."])
     show("S09-rounding", title: "Verdict", checks: ["With 6 min rounding: 35.5 h, $532.50. (one-tenth)"],

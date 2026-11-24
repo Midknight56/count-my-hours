@@ -56,6 +56,8 @@ enum HoursDemo {
       default: "32"
       }
       stub.values[.overtimeHours] = "0"
+      // The board's short stub: 32 hours at the demo rate, with its gross pay.
+      if screen == "S09-short" { stub.values[.gross] = "480" }
       if let saved = app.saveStub(stub), screen == "S10-unfilled",
          let template = try? HoursNote.template(model: nil, shared: app.shared) {
         _ = app.saveHoursNote(HoursNote(id: saved.id, note: template, sentAt: nil))

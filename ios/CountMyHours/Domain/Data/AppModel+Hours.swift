@@ -192,14 +192,10 @@ extension AppModel {
                           grossCents: stub.gross.flatMap { Int(exactly: ($0 * 100).rounded()) })
     guard let gap = try? Gap.checkGap(totals.loggedMinutes, expectedGross: totals.expectedGrossCents,
                                       stub: paid, rateCents: rate, currency: settings.currency, data: data) else { return nil }
-    let roundingLine: String?
-    if settings.rounding.rawValue > 0 {
-      let rounded = try? Gap.roundedPay(shifts.map(\.input.timing), weekStart: settings.weekStart, rule: settings.overtime,
-                                        rateCents: rate, rounding: settings.rounding, period: period)
-      roundingLine = try? Gap.roundingLine(rounded, rounding: settings.rounding, currency: settings.currency, data: data)
-    } else {
-      roundingLine = nil
-    }
+    // Shown at every rounding, 0 included, as on web and the board ("With 0 min rounding: ...").
+    let rounded = try? Gap.roundedPay(shifts.map(\.input.timing), weekStart: settings.weekStart, rule: settings.overtime,
+                                      rateCents: rate, rounding: settings.rounding, period: period)
+    let roundingLine = try? Gap.roundingLine(rounded, rounding: settings.rounding, currency: settings.currency, data: data)
     return HoursReview(period: period, gap: gap, totals: totals, roundingLine: roundingLine)
   }
 }
