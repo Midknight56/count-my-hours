@@ -1,9 +1,10 @@
 import { t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 export function Home() {
   return (
     <section data-screen="S3" class="stack">
-      <h1 class="title">{t('home.title')}</h1>
+      <ScreenHead title={t('home.title')} />
       <p>{t('home.empty')}</p>
     </section>
   );

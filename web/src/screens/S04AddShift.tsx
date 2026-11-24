@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import type { Shift as ShiftRow } from '@shared/logic/record';
 import { todayIso } from '../app/format';
 import { app, guarded } from '../app/core';
 import { HoursInput, HoursScreen, hoursRepo } from '../app/hoursView';
 import { go } from '../app/route';
 import type { HoursWorkspace } from '../data/hours';
-import { Button, SourceChip, t, type ChipSource } from '../ui/parts';
+import { BottomAction, Button, SourceChip, t, type ChipSource } from '../ui/parts';
 import { offerShiftCloud, readShift, shiftFromFields, zone } from '../logic/addShift';
 
 function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_break_min'>) {
@@ -15,12 +16,13 @@ function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_brea
 export type ShiftDraft = ReturnType<typeof fromShift>;
 const blank = (): ShiftDraft => ({ date: todayIso(), start: '', end: '', pause: '0' });
 
-export function ShiftFields({ value, onChange, prefix, screen }: {
-  value: ShiftDraft; onChange: (next: ShiftDraft) => void; prefix: string; screen: 's04' | 's05' | 's06';
+export function ShiftFields({ value, onChange, prefix, screen, lead }: {
+  value: ShiftDraft; onChange: (next: ShiftDraft) => void; prefix: string; screen: 's04' | 's05' | 's06'; lead?: ComponentChildren;
 }) {
-  const fields = [['date', 'date', 'date'], ['start', 'start', 'time'], ['end', 'end', 'time'], ['pause', 'break', 'number']] as const;
-  return <div class="stack">{fields.map(([key, label, type]) =>
-    <HoursInput key={key} id={prefix + '-' + key} label={t((screen === 's06' ? 's04' : screen) + '.' + label)}
+  const fields = [['date', 'date', 'date', 'event'], ['start', 'start', 'time', 'schedule'], ['end', 'end', 'time', 'schedule'], ['pause', 'break', 'number', 'edit']] as const;
+  // The date and times sit on a punch card, one row each, with its icon.
+  return <div class="punch punch-rows">{lead}{fields.map(([key, label, type, icon]) =>
+    <HoursInput key={key} id={prefix + '-' + key} label={t((screen === 's06' ? 's04' : screen) + '.' + label)} icon={icon}
       value={value[key]} set={(text) => onChange({ ...value, [key]: text })} type={type} min={type === 'number' ? 0 : undefined} required />
   )}</div>;
 }
@@ -97,20 +99,19 @@ export function AddShift() {
     }
   }
 
-  return <HoursScreen id="S4" title={t('s04.title')} back="home">
+  return <HoursScreen id="S4" title={t('s04.title')} back="home" task>
     <div class="stack">
       <HoursInput id="shift-line" label={t('s04.line')} value={line} set={setLine} placeholder={t('s04.example')} />
-      <div class="row-btns">
+      <div class="btn-pair">
         <Button onClick={() => void read()} disabled={pending !== null || !line.trim()}>{t('s04.read')}</Button>
         {typed && <Button disabled={pending !== null} onClick={() => manual()}>{t('s04.manual')}</Button>}
       </div>
     </div>
     {(pending === 'read' || message) && <p role="status">{t(pending === 'read' ? 'common.reading' : message)}</p>}
-    <SourceChip source={source} />
     <form ref={form} class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04"
+      {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04" lead={index === 0 ? <SourceChip source={source} /> : undefined}
         onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}
-      <Button kind="main" type="submit" disabled={pending !== null}>{t('s04.save')}</Button>
+      <BottomAction><Button kind="main" wide type="submit" disabled={pending !== null}>{t('s04.save')}</Button></BottomAction>
     </form>
   </HoursScreen>;
 }

@@ -1,0 +1,10 @@
+/* Count My Hours' fonts, self-hosted through the npm font packages so the app works with no signal (SIL OFL 1.1,
+   listed in NOTICE). Schibsted Grotesk for words (400 to 800), Spline Sans Mono for hours and money (400 to 700).
+   main.tsx loads this after ui/tokens.css. */
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/spline-sans-mono/wght.css';
+
+:root {
+  --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+}

@@ -37,7 +37,7 @@ export function Rules() {
     }
   }
 
-  return <HoursScreen id="S12" title={t('s12.title')} back="home">
+  return <HoursScreen id="S12" title={t('s12.title')} back="more" task>
     <div class="card stack">
       <h2>{t('s12.current')}</h2>
       <p>{t(preset ? 's02.preset' : 's02.' + (rule?.kind ?? 'none'))}</p>

@@ -85,7 +85,7 @@ export function SchedulePhoto() {
     }
   }
 
-  return <HoursScreen id="S6" title={t('s06.title')} back="home">
+  return <HoursScreen id="S6" title={t('s06.title')} back="home" task>
     {canUsePhoto() ? <>
       <HoursInput id="schedule-name" label={t('s06.name')} value={writtenName} set={setName} />
       <input ref={photoInput} type="file" accept="image/jpeg,image/png" capture="environment"
