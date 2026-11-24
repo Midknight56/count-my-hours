@@ -36,6 +36,8 @@ export type Stub = StubFields & {
 };
 export type Card = RuleAnswer['cards'][number] & { id: string; source_name: string };
 type CardSource = 'device' | 'cloud';
+// Which side read a card is a device setting, so it lives in meta, not in the private table the send check reads.
+const cardSourceKey = (path: string) => 'card-source:' + path;
 
 type Row = Shift | Revision | Stub | Card;
 
@@ -82,7 +84,7 @@ export function createHours(repo: Repo, store: OwnerStore, now = () => new Date(
     const data = readHours(base, await store.all<Row>('records'));
     const cards = await Promise.all(data.cards.map(async (card) => ({
       ...card,
-      readSource: await store.get<CardSource>('private', base + '/cards/' + card.id),
+      readSource: await store.get<CardSource>('meta', cardSourceKey(base + '/cards/' + card.id)),
     })));
     return { ...data, cards };
   };
@@ -154,7 +156,7 @@ export function createHours(repo: Repo, store: OwnerStore, now = () => new Date(
           const path = base + '/cards/' + id;
           if (await tx.get('records', path)) continue;
           await put(path, { ...card, id });
-          if (source) tx.put('private', path, source);
+          if (source) tx.put('meta', cardSourceKey(path), source);
         }
       });
     },

@@ -1,16 +1,20 @@
 {
-  "kit_commit": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
+  "kit_commit": "8105606ae2099e66d2a7d50e71cd58d6c67b5c0e",
   "name": "Count My Hours",
   "short": "Hours",
   "slug": "count-my-hours",
   "pkg": "countmyhours",
   "class": "CountMyHours",
   "project": "count-my-hours",
-  "ios": false,
+  "ios": true,
   "resolved": {
     "web/package.json": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
     "web/src/app/core.ts": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
     "web/src/screens/S19More.tsx": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
-    "web/src/ui/tokens.css": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142"
+    "web/src/ui/tokens.css": "14d4cea9c648c2f4941f9c9d6ee444a9a0eb2142",
+    "android/app/src/main/java/com/midknightltd/countmyhours/data/Workspace.kt": "8105606ae2099e66d2a7d50e71cd58d6c67b5c0e",
+    "ios/CountMyHours/Screens/S19More.swift": "8105606ae2099e66d2a7d50e71cd58d6c67b5c0e",
+    "ios/CountMyHours/UI/Chrome.swift": "8105606ae2099e66d2a7d50e71cd58d6c67b5c0e",
+    "ios/CountMyHoursUITests/TabLayoutTests.swift": "8105606ae2099e66d2a7d50e71cd58d6c67b5c0e"
   }
 }
