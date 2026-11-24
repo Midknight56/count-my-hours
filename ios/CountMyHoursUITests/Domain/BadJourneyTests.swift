@@ -39,6 +39,18 @@ final class BadJourneyTests: HoursUITestCase {
     XCTAssertTrue(rendered.label.hasPrefix("Hello Payroll, could you please check my hours"))
   }
 
+  /// Online, a page waiting on the cloud says so; the no signal words are only for offline.
+  func testAPageWaitingOnlineSaysItWaitsForTheCloud() {
+    let app = launchHours("-hoursSeed", "-hoursScreen", "S12-waiting")
+    tap("s12.add", in: app)
+    enter("Keep a copy of the hours you worked.", in: "s12.page", using: app)
+    tap("s12.read", in: app)
+    XCTAssertTrue(app.buttons["up.send"].waitForExistence(timeout: 4))
+    tap("up.send", in: app)
+    XCTAssertTrue(app.staticTexts["Waiting for the cloud."].waitForExistence(timeout: 5), "no waiting line while online")
+    XCTAssertFalse(app.staticTexts["Saved until you are online."].exists)
+  }
+
   func testWeeklyOvertimeStartsAfterFortyHours() {
     let at = launchHours("-hoursScreen", "S09-forty")
     XCTAssertEqual(text("s09.overtime-value", in: at).label, "0")

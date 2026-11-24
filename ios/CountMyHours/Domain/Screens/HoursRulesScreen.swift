@@ -46,6 +46,7 @@ struct HoursRulesScreen: View {
       if app.jobs.contains(where: { $0.kind == HoursFeature.rules.rawValue && $0.isLive }) {
         if !app.online { Text(S.t("s12.queued")).font(T.small) }
         else if !app.flags.isCloudOn { Text(S.t("err.cloud_help_off")).font(T.small) }
+        else { Text(S.t("s12.waiting_cloud")).font(T.small) }
       }
       if !app.hoursCards.isEmpty { Text(S.t("s12.cards")).font(T.bodyBold) }
       ForEach(app.hoursCards) { card in

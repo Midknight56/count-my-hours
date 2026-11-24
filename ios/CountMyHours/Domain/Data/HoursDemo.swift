@@ -60,11 +60,13 @@ enum HoursDemo {
          let template = try? HoursNote.template(model: nil, shared: app.shared) {
         _ = app.saveHoursNote(HoursNote(id: saved.id, note: template, sentAt: nil))
       }
-    case "S12-pack":
+    case "S12-pack", "S12-waiting":
       // Cloud help was turned on earlier, so a page can wait offline with its consent record.
       app.remoteFresh = true
       app.answerEligibility(adult: true, country: app.cloudCountries.first)
       app.setCloudHelp(true)
+      // A slow model: the page stays waiting on the cloud while online.
+      if screen == "S12-waiting" { (app.ai.backend as? FakeBackend)?.push(.slow(.seconds(120), .fail(.timeout))) }
     case "S12-cards":
       let card = HoursRuleCard(id: "demo-rule", topic: "pay_stub", quote: publicPage, sourceName: S.t("s12.page"))
       _ = app.commit([(AppModel.cardsKind, card.id, card)])
