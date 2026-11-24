@@ -4,14 +4,17 @@ import java.text.Normalizer
 import kotlinx.serialization.json.*
 
 internal val privateNameFields = setOf("own_name", "employer_name", "name_on_schedule")
-private val whitespace = Regex("""(?U)\s+""")
+// Every Unicode white space character, written as a class: Android's regex engine rejects the inline U flag
+// that desktop Java uses for this, and the app crashed the first time this file loaded.
+internal const val WHITE_SPACE = """[\s\u000B\u0085\p{Z}]+"""
+internal val whitespace = Regex(WHITE_SPACE)
 private fun nfkc(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
 private fun normalized(text: String) = nfkc(text).trim().replace(whitespace, " ").lowercase()
 
 internal fun removeNames(line: String, private: Map<String, String>): String {
     var clean = nfkc(line)
     for (name in private.filterKeys { it in privateNameFields }.values.filter { it.isNotBlank() }.sortedByDescending { it.length }) {
-        val pattern = nfkc(name).trim().split(whitespace).joinToString("""(?U)\s+""", transform = Regex::escape)
+        val pattern = nfkc(name).trim().split(whitespace).joinToString(WHITE_SPACE, transform = Regex::escape)
         clean = Regex(pattern, RegexOption.IGNORE_CASE).replace(clean, "")
     }
     return clean

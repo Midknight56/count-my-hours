@@ -5,7 +5,7 @@ import kotlinx.serialization.json.*
 private val slots = setOf("NAME", "EMPLOYER", "PERIOD", "HOURS_LOGGED", "HOURS_PAID", "GAP_HOURS", "GAP_MONEY")
 private val token = Regex("""\{\{([A-Z_]+)\}\}""")
 private val forbiddenNote = Regex("""\p{N}|[{}]|\b(?:wage\s+theft|illegal(?:ly)?|broke\s+the\s+law)\b""", RegexOption.IGNORE_CASE)
-private val spaces = Regex("""(?U)\s+""")
+private val spaces = whitespace
 
 fun checkNote(note: JsonObject): Boolean {
     val subject = note.word("subject")?.takeIf { it.isNotBlank() } ?: return false
