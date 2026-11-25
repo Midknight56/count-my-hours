@@ -32,15 +32,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 
 /**
  * Every screen at 320 dp with a true 200% text size (the kit's LinearFont: every size doubles, as on the board and on
- * Android 13; Android 14 and newer grow large text less, and that hid word breaks): no word is split across two lines
+ * Android 13; Android 14 and newer grow large text less, and that hid word breaks), with real font measuring (native
+ * graphics, a 3x screen; the plain test mode measures text wrongly and reported a break no phone shows): no word is split across two lines
  * and no text is cut. An id of 14 or more characters (a model name) may break anywhere.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w320dp-h2400dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w320dp-h2400dp-xxhdpi")
 class LinearWalkTest {
     @get:Rule val rule = createComposeRule()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
