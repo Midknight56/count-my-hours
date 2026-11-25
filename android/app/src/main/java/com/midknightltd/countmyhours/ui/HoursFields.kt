@@ -89,7 +89,10 @@ internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, sta
     fun timeOf(value: String, hour: Int) = if (clockTime.matches(value)) java.time.LocalTime.parse(value) else java.time.LocalTime.of(hour, 0)
     PunchCard(tag = "shift-card") {
         lead?.invoke()
-        PunchRow("event", S("$screen.date"), selected?.let { formatDay(it.toString()) } ?: S("$screen.date"), divider = false) { picking = "date" }
+        // With no date the row says so: it showed its own name twice, "Date  Date".
+        PunchRow("event", S("$screen.date"), selected?.let { formatDay(it.toString()) } ?: S("common.real_date"), divider = false) {
+            picking = "date"
+        }
         PunchRow("schedule", S("$screen.start"), fields.start.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: "--", modifier) { picking = "start" }
         PunchRow("schedule", S("$screen.end"), fields.end.takeIf(clockTime::matches)?.let { formatTime("T$it") } ?: "--") { picking = "end" }
         PunchFieldRow("edit", S("$screen.break"), fields.pause, { set(fields.copy(pause = it)) }, KeyboardOptions(keyboardType = KeyboardType.Number))

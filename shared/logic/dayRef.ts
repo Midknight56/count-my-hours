@@ -45,6 +45,23 @@ export function writtenDate(text: string, currentYear?: string): string | null {
   return year && month ? calendarDate(year, month, day) : null;
 }
 
+const weekdayWords = /\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|weds|wed|thurs|thur|thu|fri|sat)\b\.?/g;
+
+/** A schedule column heading as a date: "Mon 11/30", "Nov 30 (Mon)", "12/1". With no year written it is the one
+ * nearest to today, so a January column read in December is next year. A weekday alone is left to resolveDayRef. */
+export function scheduleDate(day: string, today: string): string | null {
+  const now = dateMillis(today);
+  if (now === null) return null;
+  const rest = day.toLowerCase().replace(weekdayWords, ' ').replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!rest || rest === 'today' || rest === 'yesterday') return resolveDayRef(rest || day, today);
+  const year = Number(today.slice(0, 4));
+  // A written year gives the same date three times.
+  const found = [year - 1, year, year + 1].map((guess) => writtenDate(rest, String(guess)))
+    .filter((date): date is string => date !== null);
+  const gap = (date: string) => Math.abs(dateMillis(date)! - now);
+  return found.sort((a, b) => gap(a) - gap(b))[0] ?? null;
+}
+
 export function resolveDayRef(ref: string, today: string): string | null {
   if (dateMillis(today) === null) return null;
   const word = ref.trim().toLowerCase();

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { resolveDayRef } from '@shared/logic/dayRef';
+import { scheduleDate } from '@shared/logic/dayRef';
 import { checkSchedule, type ScheduleAnswer } from '@shared/logic/scheduleCheck';
 import { formatDay } from '@shared/logic/display';
 import type { Attachment } from '@kit';
@@ -53,7 +53,7 @@ export function SchedulePhoto() {
       if (owner !== app.store) return;
       const today = todayIso();
       const found = result.ok && result.value ? checkSchedule(result.value).map(({ day, start, end }, id) => ({
-        id, draft: { date: resolveDayRef(day, today) ?? '', start, end, pause: '0' },
+        id, draft: { date: scheduleDate(day, today) ?? '', start, end, pause: '0' },
       })) : [];
       setRows(found);
       if (result.ok) setSource(result.sourceReported ? result.source : 'unknown');
@@ -100,6 +100,7 @@ export function SchedulePhoto() {
       onSubmit={(event) => { event.preventDefault(); void confirm(id, draft); }}>
       <ShiftFields value={draft} onChange={(next) => setRows((current) =>
         current.map((row) => row.id === id ? { id, draft: next } : row))} prefix={'schedule-' + id} screen="s06" />
+      {!draft.date && <p class="small flush">{t('common.real_date')}</p>}
       <Button type="submit" disabled={busy}>{t('s06.confirm')}</Button>
     </form>)}
     {(data?.records ?? []).filter(({ shift }) => shift.planned && !shift.struck).map(({ shift }) => <div class="card stack-s" key={shift.id}>

@@ -1,5 +1,6 @@
 package com.midknightltd.countmyhours.ui
 
+import kotlinx.serialization.json.JsonObject
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import com.midknightltd.countmyhours.data.*
@@ -42,10 +43,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                         val found = core.readScheduleWithSource(person, image.bitmap)
                         if (core.workspace.value.record?.id == ws) {
                             rows = found?.value.orEmpty().mapIndexed { index, row ->
-                                index to ShiftFields(
-                                    resolveDayRef(row.word("day").orEmpty(), today).orEmpty(),
-                                    row.word("start").orEmpty(), row.word("end").orEmpty(),
-                                )
+                                index to scheduleFields(row, today)
                             }.toMap()
                             source = found?.source
                             messageKey = if (rows.isEmpty()) "s06.missed" else null
@@ -94,3 +92,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
     }
 }
 
+/** One read schedule row as the fields the person confirms. An empty date is theirs to pick. */
+internal fun scheduleFields(row: JsonObject, today: String) = ShiftFields(
+    scheduleDate(row.word("day").orEmpty(), today).orEmpty(), row.word("start").orEmpty(), row.word("end").orEmpty(),
+)

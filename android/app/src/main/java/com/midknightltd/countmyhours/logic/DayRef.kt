@@ -35,6 +35,20 @@ fun writtenDate(text: String, currentYear: String? = null): String? {
     return calendarDate(year, month.toString(), day)
 }
 
+private val weekdayWords = Regex("""\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|weds|wed|thurs|thur|thu|fri|sat)\b\.?""")
+
+/** A schedule column heading as a date: "Mon 11/30", "Nov 30 (Mon)", "12/1". With no year written it is the one
+ * nearest to today, so a January column read in December is next year. A weekday alone is left to resolveDayRef. */
+fun scheduleDate(day: String, today: String): String? {
+    val now = calendarDay(today) ?: return null
+    val rest = day.lowercase(Locale.ROOT).replace(weekdayWords, " ").replace(Regex("""[(),]"""), " ")
+        .replace(Regex("""\s+"""), " ").trim()
+    if (rest.isEmpty() || rest == "today" || rest == "yesterday") return resolveDayRef(rest.ifEmpty { day }, today)
+    // A written year gives the same date three times.
+    return (-1..1).mapNotNull { writtenDate(rest, (now.year + it).toString()) }
+        .minByOrNull { kotlin.math.abs(requireNotNull(calendarDay(it)).toEpochDay() - now.toEpochDay()) }
+}
+
 fun resolveDayRef(ref: String, today: String): String? {
     if (calendarDay(today) == null) return null
     val word = ref.trim().lowercase(Locale.ROOT)
