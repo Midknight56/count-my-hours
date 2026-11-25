@@ -103,6 +103,7 @@ targets:
     platform: iOS
     sources:
       - path: CountMyHoursUITests
+      - path: Kit/UITestSupport/WindowScreenshot.swift
     dependencies:
       - target: CountMyHours
       - package: HybridKit
