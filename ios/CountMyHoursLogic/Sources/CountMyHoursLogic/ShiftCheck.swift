@@ -82,7 +82,7 @@ public enum ShiftCheck {
     )
     private static let timePart = regex(#"[\p{L}\p{N}:]"#)
     private static let meridiem = regex(
-        #"\A\#(jsSpace)+([ap]\.?m\.?)(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))"#,
+        #"\A\#(jsSpace)+(?:[ap]\.?m\.?(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))|in the (?:morning|afternoon|evening)(?![A-Za-z0-9_]))"#,
         options: .caseInsensitive
     )
     private static let halfHour = regex(#"(?<![A-Za-z0-9_])(?:half(?:[ -]an?)?|a half)[ -]hour(?![A-Za-z0-9_])"#, options: .caseInsensitive)
@@ -95,6 +95,17 @@ public enum ShiftCheck {
         #"(?<![A-Za-z0-9_])([0-9]+(?:\.[0-9]+)?)[ -]*(minutes?|mins?|hours?|hrs?)(?![A-Za-z0-9_])"#,
         options: .caseInsensitive
     )
+    private static let ones = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+    private static let small = ones + ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+    private static let tens = ["twenty", "thirty", "forty", "fifty"]
+    private static let tensWord = regex(
+        #"(?<![A-Za-z0-9_])(\#(tens.joined(separator: "|")))(?:[ -](\#(ones.joined(separator: "|"))))?(?![A-Za-z0-9_])"#
+    )
+    private static let smallWord = regex(#"(?<![A-Za-z0-9_])(?:\#(small.joined(separator: "|")))(?![A-Za-z0-9_])"#)
+    private static let pastTo = regex(#"(?<![A-Za-z0-9_])(?:a )?(quarter|half) (past|to) ([0-9]{1,2})(?![A-Za-z0-9_])"#)
+    private static let oClock = regex(#"(?<![A-Za-z0-9_])([0-9]{1,2}) ?o['’]? ?clock(?![A-Za-z0-9_])"#)
+    private static let hourMinute = regex(#"(?<![0-9:])([0-9]{1,2}) (?:(?:oh|o) ([0-9])|([1-5][0-9]))(?![0-9:])"#)
+    private static let dayHalf = regex(#"(?<![A-Za-z0-9_])in the (morning|afternoon|evening)(?![A-Za-z0-9_])"#)
 
     /// A rejected proposal leaves the original line available for the pickers.
     public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String) throws -> [ProposedShift]? {
@@ -152,11 +163,42 @@ public enum ShiftCheck {
         return preview
     }
 
+    private static func spokenNumbers(_ text: String) -> String {
+        let joined = tensWord.substituting(in: text.lowercased()) { match in
+            let ten = (tens.firstIndex(of: match[1]!)! + 2) * 10
+            let one = match[2].map { ones.firstIndex(of: $0)! + 1 } ?? 0
+            return String(ten + one)
+        }
+        return smallWord.substituting(in: joined) { match in
+            String(small.firstIndex(of: match[0]!)! + 1)
+        }
+    }
+
+    private static func spokenTimes(_ quote: String) -> String {
+        var text = spokenNumbers(quote)
+            .replacingOccurrences(of: "noon", with: "12:00 pm")
+            .replacingOccurrences(of: "midday", with: "12:00 pm")
+            .replacingOccurrences(of: "midnight", with: "12:00 am")
+        text = pastTo.substituting(in: text) { match in
+            let hour = Int(match[3]!)!
+            guard (1...12).contains(hour) else { return match[0]! }
+            if match[2] == "past" { return "\(hour):\(match[1] == "half" ? "30" : "15")" }
+            if match[1] == "quarter" { return "\(hour == 1 ? 12 : hour - 1):45" }
+            return match[0]!
+        }
+        text = oClock.replacing(in: text, with: "$1")
+        text = hourMinute.substituting(in: text) { match in
+            let minutes = match[2].map { "0" + $0 } ?? match[3]!
+            return "\(match[1]!):\(minutes)"
+        }
+        return dayHalf.substituting(in: text) { $0[1] == "morning" ? "am" : "pm" }
+    }
+
     private static func timeAppears(in quote: String, time: String) -> Bool {
         guard Time.isValidTime(time) else { return false }
         let hour = Int(time.prefix(2))!
         let minute = Int(time.suffix(2))!
-        for match in writtenTime.all(in: quote) {
+        for match in writtenTime.all(in: spokenTimes(quote)) {
             let sourceHour = Int(match[1]!)!
             guard Int(match[2] ?? "0") == minute else { continue }
             if let letter = match[3]?.lowercased() {
@@ -181,7 +223,7 @@ public enum ShiftCheck {
             cursor = range.location + 1
             if (isTimePart(source, at: range.location - 1) && isTimePart(quoted, at: 0)) ||
                 (isTimePart(source, at: end) && isTimePart(quoted, at: quoted.length - 1)) { continue }
-            // A quote with just the digits must still agree with adjacent AM or PM.
+            // A quote must still agree with an adjacent time of day.
             let suffix = meridiem.first(in: source.substring(from: end))?[0] ?? ""
             if timeAppears(in: quote + suffix, time: time) { return end }
         }
@@ -197,7 +239,7 @@ public enum ShiftCheck {
         if halfHour.first(in: quote) != nil { return minutes == 30 }
         if oneHour.first(in: quote) != nil { return minutes == 60 }
         if quarterHour.first(in: quote) != nil { return minutes == 15 }
-        return numericBreak.all(in: quote).contains { match in
+        return numericBreak.all(in: spokenNumbers(quote)).contains { match in
             let value = Double(match[1]!)!
             let unit = match[2]!.lowercased().hasPrefix("h") ? 60.0 : 1.0
             return value * unit == Double(minutes)
