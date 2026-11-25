@@ -218,7 +218,7 @@ struct BottomBar: View {
     // At accessibility text sizes the tab shows its label only: icon over label made the bar so tall on a 320 point
     // phone that a form had no space left above the keyboard, and beside the label the icon was squeezed to a sliver.
     let side = textSize.isAccessibilitySize
-    TabGrid(minColumn: TabGrid.column(column), rowGap: T.space.tight, columnGap: T.gap) {
+    TabGrid(minColumn: TabGrid.column(column), rowGap: T.space.tight, columnGap: T.gap, maxColumns: side ? 2 : .max) {
       ForEach(MainTab.allCases) { t in
         let selected = tab == t
         let button = Button { tab = t } label: {
@@ -283,6 +283,8 @@ struct TabGrid: Layout {
   var minColumn: CGFloat
   var rowGap: CGFloat
   var columnGap: CGFloat
+  /// At most this many columns (the word only tabs at accessibility sizes: three in a row cut "Record").
+  var maxColumns = Int.max
 
   /// The design scales to 200% text; past that the column stops growing, so the tabs keep two columns at 320 points.
   @MainActor static func column(_ scaled: CGFloat) -> CGFloat { min(scaled, T.size.tabColumn * 2) }
@@ -293,7 +295,7 @@ struct TabGrid: Layout {
   }
 
   private func rows(_ width: CGFloat, _ subviews: Subviews) -> (cols: Int, cell: CGFloat, heights: [CGFloat]) {
-    let cols = Self.columns(width: width, count: subviews.count, minColumn: minColumn, gap: columnGap)
+    let cols = min(maxColumns, Self.columns(width: width, count: subviews.count, minColumn: minColumn, gap: columnGap))
     let cell = width.isFinite ? (width - columnGap * CGFloat(cols - 1)) / CGFloat(cols) : minColumn
     var heights: [CGFloat] = []
     for start in stride(from: 0, to: subviews.count, by: cols) {

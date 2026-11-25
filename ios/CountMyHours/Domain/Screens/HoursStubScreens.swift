@@ -18,14 +18,22 @@ struct HoursStubsScreen: View {
       HoursAction(key: "s07.add", primary: true) { check(current) }.disabled(settings == nil)
       if openPeriods.isEmpty && stubs.isEmpty { Text(S.t("s07.empty")).font(T.small) }
       ForEach(openPeriods, id: \.start) { period in
-        row(period: period, state: "s07.open", tint: T.p.waiting) { check(period) }
+        row(period: period, state: "s07.open", tint: Self.statusTint("s07.open")) { check(period) }
       }
       ForEach(stubs) { stub in
         let state = app.hoursReview(stub)?.gap.state ?? stub.verdict.state
         let key = state == .match ? "s07.match" : state == .cannotTell ? "s07.open" : "s07.gap"
-        let tint = state == .match ? T.p.deviceChip : state == .cannotTell ? T.p.waiting : T.p.error
-        row(period: stub.period, state: key, tint: tint) { open(stub.id) }
+        row(period: stub.period, state: key, tint: Self.statusTint(key)) { open(stub.id) }
       }
+    }
+  }
+
+  /// A status word's colour: text roles, so it reads on the card (a chip's fill as text was 1.1 to 1 in dark).
+  static func statusTint(_ key: String) -> Color {
+    switch key {
+    case "s07.match": T.p.ok
+    case "s07.open": T.p.waitingText
+    default: T.p.error
     }
   }
 
