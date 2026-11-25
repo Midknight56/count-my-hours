@@ -59,7 +59,8 @@
 .punch-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .punch-line .mono { font-weight: 500; }
 .btn-pair { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.btn-pair > .btn { flex: 1 1 7em; }
+/* The board's side room for a paired button (12), so Check a pay stub keeps one line at 390. */
+.btn-pair > .btn { flex: 1 1 7em; padding-inline: 12px; }
 
 /* A punch card of rows (Add shift, Shift): the icon and the label at the left, the field at the right. */
 .punch-rows { gap: 0; padding-block: 4px; }
