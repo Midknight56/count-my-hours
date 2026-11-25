@@ -86,6 +86,9 @@ enum HoursDemo {
     if let match = line.wholeMatch(of: /([0-9]{4}-[0-9]{2}-[0-9]{2}) ([0-9]{2}:[0-9]{2}) to ([0-9]{2}:[0-9]{2})/) {
       let (date, start, end) = (String(match.1), String(match.2), String(match.3))
       items = [.init(dayRef: date, start: start, end: end, breakMinutes: 0, quotes: .init(start: start, end: end))]
+    } else if line == "2026-11-02: Started at 09:00 and finished at 17:30" {
+      items = [.init(dayRef: "2026-11-02", start: "09:00", end: "17:30", breakMinutes: 0,
+                     quotes: .init(start: "09:00", end: "17:30"))]
     } else if line == S.t("s04.example") {
       items = [.init(dayRef: "today", start: "09:00", end: "17:30", breakMinutes: 30,
                      quotes: .init(start: "9", end: "5:30", breakMinutes: "half hour"))]
