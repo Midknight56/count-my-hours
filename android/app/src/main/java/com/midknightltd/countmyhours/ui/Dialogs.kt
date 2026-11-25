@@ -71,6 +71,8 @@ private fun PickerTheme(content: @Composable () -> Unit) {
         primary = color.main, onPrimary = color.mainText,
         primaryContainer = color.raised, onPrimaryContainer = color.text,
         secondaryContainer = color.raised, onSecondaryContainer = color.text,
+        // The time box's chosen half of the day: Material's own pink otherwise.
+        tertiaryContainer = color.main, onTertiaryContainer = color.mainText,
         surface = color.surface, onSurface = color.text, onSurfaceVariant = color.secondText,
         surfaceContainerHigh = color.surface, surfaceContainerHighest = color.raised,
         outline = color.line, error = color.error,

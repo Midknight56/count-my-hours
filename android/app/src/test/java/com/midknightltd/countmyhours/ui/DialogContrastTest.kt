@@ -8,12 +8,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import com.midknightltd.hybridkit.a11y.Contrast
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -43,5 +45,16 @@ class DialogContrastTest {
         val box = boxColour(rule.onNode(isDialog()).captureToImage().asAndroidBitmap())
         assertEquals(palette.surface.toArgb(), box)
         assertTrue(Contrast.ratio(palette.text.toArgb(), box) >= 4.5)
+    }
+
+    /** The time box draws its chosen half of the day in the palette's main colour, not in Material's own pink. */
+    @Test fun theTimeBoxDrawsItsChoiceInThePalette() {
+        rule.setContent { ProvideAppPalette { ThemedTimePicker(S("s05.start"), LocalTime.of(9, 0), {}, {}) } }
+        val picture = rule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val choice = rule.onNodeWithText("AM").fetchSemanticsNode().boundsInRoot
+        val fill = (choice.top.toInt() until choice.bottom.toInt())
+            .flatMap { y -> (choice.left.toInt() until choice.right.toInt()).map { x -> picture.getPixel(x, y) } }
+            .groupingBy { it }.eachCount().maxBy { it.value }.key
+        assertEquals(Integer.toHexString(Palette.default.main.toArgb()), Integer.toHexString(fill))
     }
 }
