@@ -1,2 +1,3 @@
-Answer with one JSON object and nothing else, shaped like this:
-{"subject":"<subject line>","body":"<the note, with every slot above>"}
+Write about a pay period that has ended. Put each fact on its own line after its label, and sign with {{NAME}}.
+Never write square brackets. Answer with one JSON object and nothing else, shaped like this:
+{"subject":"Please check my hours for {{PERIOD}}","body":"Hello {{EMPLOYER}},\n\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\n\nLogged: {{HOURS_LOGGED}}\nPaid: {{HOURS_PAID}}\nDifference: {{GAP_HOURS}}\n{money_label}: {{GAP_MONEY}}\n\nThank you,\n{{NAME}}"}

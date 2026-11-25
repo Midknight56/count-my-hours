@@ -1,0 +1,4 @@
+{
+ "subject": "Request for Payroll Review Pay Period Hours",
+ "body": "Dear Payroll Team,\n\nCould you please review the hours logged for the upcoming pay period? I would appreciate it if you could check the following details:\n\n{{NAME}} {{EMPLOYER}} {{PERIOD}} {{HOURS_LOGGED}} {{HOURS_PAID}} {{GAP_HOURS}} {{GAP_MONEY}}\n\nThank you for your time and assistance with this.\n\nBest regards,\n[Your Name]"
+}

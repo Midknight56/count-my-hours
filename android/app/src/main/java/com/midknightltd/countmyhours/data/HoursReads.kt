@@ -34,12 +34,13 @@ internal data class HoursRead<T>(val value: T, val source: String?)
 
 internal suspend fun Core.checkedHours(
     id: String, prompt: KitPrompt, side: Side, check: (JsonObject) -> Boolean,
+    shapeValues: Map<String, String> = emptyMap(),
     run: suspend (KitPrompt) -> RunResult<String>,
 ): HoursAnswer {
     val schema = featureSchema(id)
     // The phone model copied a whole schema in the prompt back as its answer, so it is shown a short shape instead.
     // The shift line has its own device prompt, with one example. The schema guard below still checks every answer.
-    val request = if (side == Side.DEVICE && id != SHIFT_READER) prompt.plus(filledPrompt("${id}_shape")) else prompt
+    val request = if (side == Side.DEVICE && id != SHIFT_READER) prompt.plus(filledPrompt("${id}_shape", shapeValues)) else prompt
     fun parse(text: String) = guard.shape(schema, text) as? JsonObject
     val result = router.checkedWithReason(id, request, { next, _ -> run(next) }, { text ->
         val row = parse(text)
@@ -60,11 +61,12 @@ internal suspend fun Core.checkedHours(
 
 private suspend fun Core.readHoursDevice(
     id: String, prompt: KitPrompt, check: (JsonObject) -> Boolean = { true },
-): JsonObject? = readHoursDeviceAnswer(id, prompt, check).data
+): JsonObject? = readHoursDeviceAnswer(id, prompt, check = check).data
 
 private suspend fun Core.readHoursDeviceAnswer(
-    id: String, prompt: KitPrompt, check: (JsonObject) -> Boolean = { true },
-): HoursAnswer = checkedHours(id, prompt, Side.DEVICE, check) { router.text(id, it, Side.DEVICE) }
+    id: String, prompt: KitPrompt, shapeValues: Map<String, String> = emptyMap(),
+    check: (JsonObject) -> Boolean = { true },
+): HoursAnswer = checkedHours(id, prompt, Side.DEVICE, check, shapeValues) { router.text(id, it, Side.DEVICE) }
 
 data class ShiftRead(val shifts: List<JsonObject>?, val source: String? = null)
 
@@ -158,8 +160,21 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     return rows?.let { HoursRead(it, answer.source) }
 }
 
-/** The phone model copied the shape's own words back: "<subject line>". */
-private fun JsonObject.holdsPlaceholder() = listOf("subject", "body").any { '<' in word(it).orEmpty() }
+private val namePlaceholder = Regex("""\[\s*(?:your |my )?(?:full )?name\s*]""", RegexOption.IGNORE_CASE)
+/** Three or more slots in a row: the facts dumped on one line with no labels. */
+private val slotRun = Regex("""(?:\{\{[A-Z_]+\}\}[ \t,;|]*){3}""")
+
+/** The model signed with "[Your Name]": the sender's name slot goes there, and the app fills it. */
+private fun JsonObject.signed(): JsonObject = JsonObject(this + listOf("subject", "body").mapNotNull { key ->
+    word(key)?.let { key to JsonPrimitive(namePlaceholder.replace(it) { "{{NAME}}" }) }
+})
+
+/** A note a person can send as it is: every slot, no placeholder left in it, and no bare run of facts. */
+private fun checkSendable(note: JsonObject): Boolean {
+    val signed = note.signed()
+    val words = listOf("subject", "body").joinToString("\n") { signed.word(it).orEmpty() }
+    return checkNote(signed) && words.none { it in "[]<>" } && !slotRun.containsMatchIn(words)
+}
 
 /** The model's note as plain words: its subject and body are shown, copied and shared. */
 private fun JsonObject.plainNote(): JsonObject = JsonObject(this + listOf("subject", "body").mapNotNull { key ->
@@ -176,17 +191,18 @@ internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<Js
     val cloud = if (cloudOpen() && online && approveHoursText(PAYROLL_NOTE, text) &&
         cloudOpen() && online && ws == workspace.value.record?.id) {
         enableHoursCloud(PAYROLL_NOTE)
-        checkedHours(PAYROLL_NOTE, prompt, Side.CLOUD, ::checkNote) {
+        checkedHours(PAYROLL_NOTE, prompt, Side.CLOUD, { checkSendable(it) }) {
             router.text(PAYROLL_NOTE, it, Side.CLOUD)
         }
     } else null
     val device = if (cloud?.data == null && ws == workspace.value.record?.id)
-        readHoursDeviceAnswer(PAYROLL_NOTE, prompt) { checkNote(it) && !it.holdsPlaceholder() } else null
+        readHoursDeviceAnswer(PAYROLL_NOTE, prompt,
+            mapOf("money_label" to if (kind == "short") "Short by" else "Over by"), ::checkSendable) else null
     telemetry.log("payroll_note_write", mapOf("source" to when {
         cloud?.data != null -> "cloud"
         device?.data != null -> "device"
         else -> "builtin"
     }, "result" to "success"))
     val answer = cloud?.takeIf { it.data != null } ?: device
-    return HoursRead(answer?.data?.plainNote() ?: builtinNote(), answer?.source)
+    return HoursRead(answer?.data?.signed()?.plainNote() ?: builtinNote(), answer?.source)
 }
