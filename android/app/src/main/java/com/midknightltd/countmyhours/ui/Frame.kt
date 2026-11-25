@@ -207,36 +207,45 @@ fun BottomBar(
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // A label grows with the phone's font size up to 1.1 times, so a long bold label still fits a 320 dp phone.
+    // At a large text size the board draws the four tabs two by two with the labels at full size (four in one row would
+    // shrink the words). At normal text they sit on one row, and a label grows up to 1.1 times so it still fits 320 dp.
     val scale = LocalDensity.current.fontScale
-    val label = Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
+    val big = scale > 1.3f
+    val label = if (big) Type.smallBold else Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
     Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface)) {
         Spacer(Modifier.fillMaxWidth().height(Tokens.hairline).background(Tokens.p.hair))
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.edge, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(Tokens.gap),
         ) {
-            MainTab.entries.forEach { tab ->
-                val on = current == tab
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(Tokens.corner))
-                        .background(if (on) Tokens.p.raised else Color.Transparent)
-                        .semantics(mergeDescendants = true) { role = Role.Tab; selected = on }
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+            MainTab.entries.chunked(if (big) 2 else MainTab.entries.size).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
-                    Text(
-                        text = tab.title,
-                        style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
-                        color = if (on) Tokens.p.text else Tokens.p.secondText,
-                    )
+                    row.forEach { tab ->
+                        val on = current == tab
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(Tokens.corner))
+                                .background(if (on) Tokens.p.raised else Color.Transparent)
+                                .semantics(mergeDescendants = true) { role = Role.Tab; selected = on }
+                                .clickable { onSelect(tab) }
+                                .padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
+                            Text(
+                                text = tab.title,
+                                style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                color = if (on) Tokens.p.text else Tokens.p.secondText,
+                            )
+                        }
+                    }
                 }
             }
         }
