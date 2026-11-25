@@ -12,6 +12,7 @@ import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
+import com.midknightltd.hybridkit.text.plainAnswer
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
 
@@ -155,6 +156,11 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     return rows?.let { HoursRead(it, answer.source) }
 }
 
+/** The model's note as plain words: its subject and body are shown, copied and shared. */
+private fun JsonObject.plainNote(): JsonObject = JsonObject(this + listOf("subject", "body").mapNotNull { key ->
+    word(key)?.let { key to JsonPrimitive(plainAnswer(it)) }
+})
+
 suspend fun Core.writePayrollNote(kind: String): JsonObject = writePayrollNoteWithSource(kind).value
 
 internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<JsonObject> {
@@ -177,5 +183,5 @@ internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<Js
         else -> "builtin"
     }, "result" to "success"))
     val answer = cloud?.takeIf { it.data != null } ?: device
-    return HoursRead(answer?.data ?: builtinNote(), answer?.source)
+    return HoursRead(answer?.data?.plainNote() ?: builtinNote(), answer?.source)
 }
