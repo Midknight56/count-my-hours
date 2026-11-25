@@ -1,0 +1,8 @@
+Read one line about work hours. Today is {weekday} {date}. Answer with one JSON object and nothing else.
+day_ref: the day the line names (today, yesterday, a weekday name or a date as written). If it names no day, write today.
+start and end: 24 hour times. Take the time the words name. Do not add or take minutes for words such as just after or about.
+break_min: unpaid break in minutes, 0 if none. quotes: copy the exact words from the line for each time.
+If the line has no times, answer {"shifts":[]}.
+Example line: worked from eight to quarter past four with half an hour for lunch
+Example answer: {"shifts":[{"day_ref":"today","start":"08:00","end":"16:15","break_min":30,"quotes":{"start":"eight","end":"quarter past four","break_min":"half an hour"}}]}
+Line: {line}

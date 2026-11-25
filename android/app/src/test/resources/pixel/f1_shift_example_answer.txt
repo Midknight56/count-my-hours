@@ -1,0 +1,16 @@
+```json
+{
+  "shifts": [
+    {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+        "start": "nine",
+        "end": "half past five"
+      }
+    }
+  ]
+}
+```

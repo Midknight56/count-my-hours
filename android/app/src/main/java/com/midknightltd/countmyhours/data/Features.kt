@@ -16,6 +16,8 @@ import kotlinx.serialization.json.*
 internal const val SHIFT_READER = "f1_shift"
 // A device read should return the manual fields promptly if the model stalls.
 internal const val SHIFT_DEVICE_TIMEOUT_MS = 20_000L
+/** One shift answered in about 90 tokens on the phone; this leaves room for two or three and stops a runaway. */
+internal const val SHIFT_DEVICE_ANSWER_TOKENS = 256
 internal const val SCHEDULE_READER = "f2_schedule"
 internal const val STUB_READER = "f3_stub"
 internal const val RULE_READER = "f4_rules"
@@ -29,7 +31,7 @@ private fun answerShape(id: String): String = flatSchemaText(featureSchema(id)) 
 val AppFeatures: List<Feature>
     get() = listOf(
         Feature(SHIFT_READER, Mode.PREFER_ON_DEVICE, { emptyList() }, deviceTimeoutMs = SHIFT_DEVICE_TIMEOUT_MS,
-            answerSchema = answerShape(SHIFT_READER)),
+            answerSchema = answerShape(SHIFT_READER), deviceAnswerTokens = SHIFT_DEVICE_ANSWER_TOKENS, temperature = 0f),
         Feature(SCHEDULE_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(SCHEDULE_READER)),
         Feature(STUB_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(STUB_READER)),
         Feature(RULE_READER, Mode.ONLY_IN_CLOUD, { emptyList() }, cloudTimeoutMs = 120_000, answerSchema = answerShape(RULE_READER)),
@@ -44,10 +46,14 @@ internal fun Core.registerModelTest() {
     router.register(Feature(MODEL_TEST, Mode.ONLY_ON_DEVICE, { config.models("cloud_models_light") }))
 }
 
+/** The shift read as the phone model takes it, put back after a cloud read changed it. */
+internal fun Core.useShiftOnPhone() = router.register(AppFeatures.first { it.id == SHIFT_READER })
+
 internal fun Core.enableHoursCloud(id: String) {
     val feature = AppFeatures.first { it.id == id }
     if (feature.mode != Mode.ONLY_ON_DEVICE) {
-        router.register(feature.copy(cloudModels = { config.models(modelKeyOf(id)) }))
+        // The cloud model keeps its own temperature: only the phone model's shift read is set to 0.
+        router.register(feature.copy(cloudModels = { config.models(modelKeyOf(id)) }, temperature = null))
     }
 }
 

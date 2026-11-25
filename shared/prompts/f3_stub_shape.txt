@@ -1,0 +1,3 @@
+Answer with one JSON object and nothing else, shaped like this:
+{"period_start":{"value":"<date as written>","quote":"<exact words>"},"period_end":{"value":"<date as written>","quote":"<exact words>"},"regular_hours":{"value":0,"quote":"<exact words>"},"overtime_hours":{"value":0,"quote":"<exact words>"},"rate":{"value":0,"quote":"<exact words>"},"gross":{"value":0,"quote":"<exact words>"}}
+Put null in place of a field the stub does not show.

@@ -1,0 +1,2 @@
+Answer with one JSON object and nothing else, shaped like this:
+{"subject":"<subject line>","body":"<the note, with every slot above>"}

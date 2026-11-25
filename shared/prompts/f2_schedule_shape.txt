@@ -1,0 +1,3 @@
+Answer with one JSON object and nothing else, shaped like this:
+{"days":[{"day":"<day as written>","start":"HH:MM","end":"HH:MM"}]}
+If you find no days, answer {"days":[]}.

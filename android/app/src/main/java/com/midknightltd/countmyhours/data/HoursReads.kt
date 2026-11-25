@@ -37,9 +37,9 @@ internal suspend fun Core.checkedHours(
     run: suspend (KitPrompt) -> RunResult<String>,
 ): HoursAnswer {
     val schema = featureSchema(id)
-    val request = if (side == Side.DEVICE) {
-        prompt.plus("Return only JSON. Answer shape: " + router.feature(id).answerSchema)
-    } else prompt
+    // The phone model copied a whole schema in the prompt back as its answer, so it is shown a short shape instead.
+    // The shift line has its own device prompt, with one example. The schema guard below still checks every answer.
+    val request = if (side == Side.DEVICE && id != SHIFT_READER) prompt.plus(filledPrompt("${id}_shape")) else prompt
     fun parse(text: String) = guard.shape(schema, text) as? JsonObject
     val result = router.checkedWithReason(id, request, { next, _ -> run(next) }, { text ->
         val row = parse(text)
@@ -81,8 +81,10 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
     fun checker(text: String): (JsonObject) -> Boolean = { row ->
         checkShiftLine(text, row, date, zone) != null
     }
+    useShiftOnPhone()
     val device = withTimeoutOrNull(SHIFT_DEVICE_TIMEOUT_MS) {
-        checkedHours(SHIFT_READER, prompt(context(line)), Side.DEVICE, checker(line)) {
+        val onPhone = KitPrompt(filledPrompt("${SHIFT_READER}_device", context(line)))
+        checkedHours(SHIFT_READER, onPhone, Side.DEVICE, checker(line)) {
             router.text(SHIFT_READER, it, Side.DEVICE)
         }
     }
@@ -156,6 +158,9 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     return rows?.let { HoursRead(it, answer.source) }
 }
 
+/** The phone model copied the shape's own words back: "<subject line>". */
+private fun JsonObject.holdsPlaceholder() = listOf("subject", "body").any { '<' in word(it).orEmpty() }
+
 /** The model's note as plain words: its subject and body are shown, copied and shared. */
 private fun JsonObject.plainNote(): JsonObject = JsonObject(this + listOf("subject", "body").mapNotNull { key ->
     word(key)?.let { key to JsonPrimitive(plainAnswer(it)) }
@@ -176,7 +181,7 @@ internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<Js
         }
     } else null
     val device = if (cloud?.data == null && ws == workspace.value.record?.id)
-        readHoursDeviceAnswer(PAYROLL_NOTE, prompt, ::checkNote) else null
+        readHoursDeviceAnswer(PAYROLL_NOTE, prompt) { checkNote(it) && !it.holdsPlaceholder() } else null
     telemetry.log("payroll_note_write", mapOf("source" to when {
         cloud?.data != null -> "cloud"
         device?.data != null -> "device"
