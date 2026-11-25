@@ -186,7 +186,12 @@ fun TopBar(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
             ) {
                 AppMark(size = 28.dp)
-                Text(title, style = Type.bodyBold, color = Tokens.p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // One line always. A name that would end in an ellipsis steps down first (to 70%); only a name too long even
+                // then ends in the ellipsis.
+                var step by remember(title) { mutableFloatStateOf(1f) }
+                Text(title, style = Type.bodyBold.let { it.copy(fontSize = it.fontSize * step, lineHeight = it.lineHeight * step) }, color = Tokens.p.text,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout -> if (layout.isLineEllipsized(0) && step > 0.7f) step *= 0.95f })
             }
         }
         StatusChips(online = online, syncWords = syncWords, syncIcon = syncIcon, onOpenLedger = onOpenLedger)
