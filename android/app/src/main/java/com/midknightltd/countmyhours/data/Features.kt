@@ -1,6 +1,7 @@
 package com.midknightltd.countmyhours.data
 
 import com.midknightltd.hybridkit.ai.Feature
+import com.midknightltd.hybridkit.ai.flatSchemaText
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.RunResult
 import com.midknightltd.hybridkit.core.FailureKind
@@ -22,22 +23,8 @@ internal const val PAYROLL_NOTE = "f5_note"
 
 internal fun featureSchema(id: String) = "ai/$id.schema.json"
 
-private fun answerShape(id: String): String {
-    fun inline(item: JsonElement): JsonElement = when (item) {
-        is JsonArray -> JsonArray(item.map(::inline))
-        is JsonObject -> {
-            val ref = (item["\$ref"] as? JsonPrimitive)?.content
-            if (ref != null && ref.startsWith("../domain_enums.json#/")) {
-                val node = ref.substringAfter("#/").split('/').fold(Shared.element("schemas/domain_enums.json")) { value, part ->
-                    value.jsonObject.getValue(part)
-                }
-                inline(node)
-            } else JsonObject(item.filterKeys { it != "\$schema" && it != "\$id" }.mapValues { inline(it.value) })
-        }
-        else -> item
-    }
-    return inline(Shared.element("schemas/${featureSchema(id)}")).toString()
-}
+/** The answer schema as the cloud takes it: the kit inlines every ref, here and in schemas/domain_enums.json. */
+private fun answerShape(id: String): String = flatSchemaText(featureSchema(id)) { Shared.text("schemas/$it") }
 
 val AppFeatures: List<Feature>
     get() = listOf(

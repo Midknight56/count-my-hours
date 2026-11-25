@@ -23,6 +23,7 @@ import kotlin.test.assertTrue
 
 // The app's look (Tokens.capitals, Tokens.raisedButtons, through LocalLook): some boards set titles, buttons and Back in
 // capitals, and some draw buttons flat. Only the drawn letters change: tests and screen readers read the words as written.
+// Every test sets the look it checks, so the file passes in an app whose own look is capitals or flat.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LookTest {
@@ -55,7 +56,7 @@ class LookTest {
 
     @Test fun withoutCapitalsTheWordsAreDrawnAsWritten() {
         TestShared.install()
-        rule.setContent { ActionButton("Save kit", onClick = {}) }
+        rule.setContent { CompositionLocalProvider(LocalLook provides Look(capitals = false)) { ActionButton("Save kit", onClick = {}) } }
         assertEquals("Save kit", drawn(rule.onNodeWithText("Save kit", useUnmergedTree = true).fetchSemanticsNode()))
     }
 
@@ -81,7 +82,9 @@ class LookTest {
         TestShared.install()
         rule.setContent {
             androidx.compose.foundation.layout.Column {
-                androidx.compose.foundation.layout.Box(Modifier.testTag("raised")) { ActionButton("Save kit", onClick = {}) }
+                CompositionLocalProvider(LocalLook provides Look(raisedButtons = true)) {
+                    androidx.compose.foundation.layout.Box(Modifier.testTag("raised")) { ActionButton("Save kit", onClick = {}) }
+                }
                 CompositionLocalProvider(LocalLook provides Look(raisedButtons = false)) {
                     androidx.compose.foundation.layout.Box(Modifier.testTag("flat")) { ActionButton("Save kit", onClick = {}) }
                 }
