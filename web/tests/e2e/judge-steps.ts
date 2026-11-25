@@ -36,13 +36,13 @@ export async function enableCloud(page: Page, returnHome = true) {
   if (returnHome) await button(page, 'Week').click();
 }
 
-export async function enterRulePage(page: Page) {
+export async function enterRulePage(page: Page, text: string = rules.text, source = 'Example source') {
   // Rules lives on More (the Week screen has no button for it).
   await button(page, 'More').click();
   await button(page, 'Rules').click();
   await button(page, 'Add an official page').click();
-  await field(page, 'Source').fill('Example source');
-  await field(page, 'Page text').fill(rules.text);
+  await field(page, 'Source').fill(source);
+  await field(page, 'Page text').fill(text);
   await button(page, 'Read page').click();
 }
 

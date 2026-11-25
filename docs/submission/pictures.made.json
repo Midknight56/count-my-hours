@@ -1,0 +1,50 @@
+{
+  "base": "https://count-my-hours.web.app",
+  "colors": {
+    "bg": "rgb(244, 241, 234)",
+    "text": "rgb(15, 61, 62)",
+    "accent": "rgb(15, 61, 62)"
+  },
+  "thumbnail": [
+    "03.png",
+    "05.png",
+    "08.png"
+  ],
+  "gallery": [
+    {
+      "file": "gallery-01.png",
+      "from": "05.png",
+      "title": "Paid 32 h. You logged 35.5 h."
+    },
+    {
+      "file": "gallery-02.png",
+      "from": "03.png",
+      "title": "One line logs a shift"
+    },
+    {
+      "file": "gallery-03.png",
+      "from": "written-break.png",
+      "title": "A written lunch break counts"
+    },
+    {
+      "file": "gallery-04.png",
+      "from": "08.png",
+      "title": "A note to payroll, written"
+    },
+    {
+      "file": "gallery-05.png",
+      "from": "07.png",
+      "title": "Rules from official pages"
+    },
+    {
+      "file": "gallery-06.png",
+      "from": "06.png",
+      "title": "You turn cloud help on"
+    },
+    {
+      "file": "gallery-07.png",
+      "from": "04-ledger.png",
+      "title": "Every model answer is counted"
+    }
+  ]
+}

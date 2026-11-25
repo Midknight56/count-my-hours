@@ -1,0 +1,54 @@
+{
+  "app": "Count My Hours",
+  "base": "https://count-my-hours.web.app",
+  "walk": [
+    "tests/e2e/judge-walk.spec.ts"
+  ],
+  "phoneHeight": 844,
+  "thumbnail": {
+    "answer": "Paid 32 h. You logged 35.5 h. $52.50 short.",
+    "sub": "Log a shift in one line and check your pay stub, even with no signal.",
+    "screens": [
+      "03.png",
+      "05.png",
+      "08.png"
+    ]
+  },
+  "gallery": [
+    {
+      "screen": "05.png",
+      "title": "Paid 32 h. You logged 35.5 h.",
+      "detail": "$52.50 short. The app does the math from your own shifts."
+    },
+    {
+      "screen": "03.png",
+      "title": "One line logs a shift",
+      "detail": "The model on your device reads it, even with no signal."
+    },
+    {
+      "screen": "written-break.png",
+      "title": "A written lunch break counts",
+      "detail": "Read by rules on your device."
+    },
+    {
+      "screen": "08.png",
+      "title": "A note to payroll, written",
+      "detail": "You read it and change it before you send it."
+    },
+    {
+      "screen": "07.png",
+      "title": "Rules from official pages",
+      "detail": "Each rule shows its quote and where it came from."
+    },
+    {
+      "screen": "06.png",
+      "title": "You turn cloud help on",
+      "detail": "No cloud model sees your words until you do."
+    },
+    {
+      "screen": "04-ledger.png",
+      "title": "Every model answer is counted",
+      "detail": "On the device, in the cloud, waiting and rejected."
+    }
+  ]
+}
