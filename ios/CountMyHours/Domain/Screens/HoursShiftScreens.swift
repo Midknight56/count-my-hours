@@ -78,6 +78,7 @@ struct HoursAddShiftScreen: View {
   @State private var problem: String?
   @State private var preview: CloudLine?
   @State private var ruled = false
+  @State private var readSide: SourceChip.Side?
   @FocusState private var writing: Bool
 
   private var modelReady: Bool { app.gateState == .ready }
@@ -90,13 +91,20 @@ struct HoursAddShiftScreen: View {
         .onChange(of: line) { _, value in
           if value.count > app.shiftLineLimit { line = String(value.prefix(app.shiftLineLimit)) }
           preview = nil
-          if source == .typed { drafts = []; ruled = false }
+          if source == .typed {
+            drafts = []
+            ruled = false
+            readSide = nil
+          }
         }
       HoursButtonPair {
         HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
           .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        if drafts.isEmpty {
-          HoursAction(key: "s04.manual", action: startManual)
+        if drafts.isEmpty || source == .typed {
+          HoursAction(key: "s04.manual") {
+            problem = nil
+            startManual()
+          }.disabled(busy)
         }
       }
       if let problem {
@@ -111,7 +119,12 @@ struct HoursAddShiftScreen: View {
             HoursAction(key: "s04.send", primary: true) {
               self.preview = nil
               busy = true
-              Task { apply(await app.sendShiftLine(preview)); busy = false }
+              let input = line
+              Task {
+                let result = await app.sendShiftLine(preview)
+                if line == input { apply(result) }
+                busy = false
+              }
             }.disabled(busy)
             HoursAction(key: "s04.cancel") { self.preview = nil; startManual() }
           }
@@ -122,6 +135,8 @@ struct HoursAddShiftScreen: View {
           if ruled && index == 0 {
             ChipView(text: S.t("s04.source_rules"), kind: .plain, icon: T.icon.readByRules)
               .accessibilityIdentifier("s04.source_rules")
+          } else if let readSide, index == 0 {
+            SourceChip(side: readSide)
           }
           HoursShiftPickers(prefix: "s04", draft: $drafts[index])
         }
@@ -145,6 +160,8 @@ struct HoursAddShiftScreen: View {
     writing = false
     busy = true
     problem = nil
+    ruled = false
+    readSide = nil
     let input = line
     Task {
       let result = await app.readShiftLine(input)
@@ -155,6 +172,7 @@ struct HoursAddShiftScreen: View {
 
   private func apply(_ result: ShiftReading) {
     ruled = false
+    readSide = nil
     switch result {
     case .manual:
       // A read that failed, stalled or could not go up never leaves the screen silent.
@@ -172,7 +190,8 @@ struct HoursAddShiftScreen: View {
     case let .ruled(values):
       ruled = true
       fill(values)
-    case let .proposals(values):
+    case let .proposals(values, side):
+      readSide = side
       fill(values)
     }
   }
@@ -184,8 +203,10 @@ struct HoursAddShiftScreen: View {
 
   private func startManual() {
     writing = false
+    ruled = false
+    readSide = nil
+    if source == .typed || drafts.isEmpty { drafts = [HoursShiftDraft(date: app.today())] }
     source = .picker
-    if drafts.isEmpty { drafts = [HoursShiftDraft(date: app.today())] }
   }
 
   private func save() {

@@ -26,7 +26,8 @@ struct PrivateFieldsTests {
     let privateStub = "Private stub pinwheel. Regular 32 hours."
     try #require(app.saveHoursNames(names))
     backend.push(.answer(#"{"regular_hours":{"value":32,"quote":"Regular 32 hours"}}"#, source: .onDevice))
-    let stub = try #require(await app.readStub(privateStub))
+    let read = try #require(await app.readStub(privateStub))
+    let stub = read.stub
     #expect(stub.regularMinutes?.value == 1920)
     #expect(stub.grossCents == nil)
     let saved = try #require(app.saveStub(HoursStubDraft(stub)))
@@ -44,7 +45,7 @@ struct PrivateFieldsTests {
     #expect(backend.requests.allSatisfy { $0.route.startsOnDevice })
     #expect(preview.line.contains("09:00 to 17:00"))
     backend.push(.answer(#"{"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":0,"quotes":{"start":"09:00","end":"17:00"}}]}"#, source: .inCloud))
-    guard case let .proposals(shifts) = await app.sendShiftLine(preview) else {
+    guard case let .proposals(shifts, _) = await app.sendShiftLine(preview) else {
       Issue.record("A reviewed line should return a checked proposal")
       return
     }

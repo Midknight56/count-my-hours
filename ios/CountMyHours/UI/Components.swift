@@ -169,11 +169,14 @@ struct SourceChip: View {
   var side: Side
 
   var body: some View {
-    switch side {
-    case .device: ChipView(text: S.t("chip.device"), kind: .device, icon: T.icon.device)
-    case .cloud: ChipView(text: S.t("chip.cloud"), kind: .cloud, icon: T.icon.cloud)
-    case .unknown: ChipView(text: S.t("chip.unknown"), kind: .plain)
+    Group {
+      switch side {
+      case .device: ChipView(text: S.t("chip.device"), kind: .device, icon: T.icon.device)
+      case .cloud: ChipView(text: S.t("chip.cloud"), kind: .cloud, icon: T.icon.cloud)
+      case .unknown: ChipView(text: S.t("chip.unknown"), kind: .plain)
+      }
     }
+    .accessibilityIdentifier("source.chip")
   }
 }
 

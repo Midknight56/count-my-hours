@@ -1,13 +1,26 @@
+import UIKit
 import XCTest
 
-/// One real answer on the phone's own model, with no scripted answers. Run by hand on a cabled iPhone.
+/// On-device model proofs for a cabled iPhone or iPad.
 @MainActor
 final class PhoneProofTests: XCTestCase {
-  private func shot(_ app: XCUIApplication, _ name: String) {
-    let a = XCTAttachment(screenshot: app.screenshot())
-    a.name = name
-    a.lifetime = .keepAlways
-    add(a)
+  private func shot(_ app: XCUIApplication, _ name: String) throws {
+    let screen = XCUIScreen.main.screenshot()
+    let image = try XCTUnwrap(screen.image.cgImage)
+    let frame = app.windows.firstMatch.frame
+    let scale = UIScreen.main.scale
+    let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+    let crop = frame.applying(CGAffineTransform(scaleX: scale, y: scale)).integral.intersection(bounds)
+    let attachment: XCTAttachment
+    if crop == bounds {
+      attachment = XCTAttachment(screenshot: screen)
+    } else {
+      let window = try XCTUnwrap(image.cropping(to: crop), "App window is outside the screen capture: \(frame)")
+      attachment = XCTAttachment(image: UIImage(cgImage: window))
+    }
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
   }
 
   private func chip(_ app: XCUIApplication) -> XCUIElement {
@@ -28,33 +41,49 @@ final class PhoneProofTests: XCTestCase {
   }
 
   func testOneAnswerOnThisPhone() throws {
+    let useFake = ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1"
+    #if targetEnvironment(simulator)
+    guard useFake else {
+      throw XCTSkip("The real on-device model needs a physical device. Use PHONE_FAKE=1 for scripted answers.")
+    }
+    #endif
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-offline", "-seed", "-hoursSeed", "-AppleLocale", "en_US"]
     // PHONE_FAKE=1 (TEST_RUNNER_PHONE_FAKE on xcodebuild) checks the tap path on a simulator with scripted answers.
-    if ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1" { app.launchArguments.append("-fakeModel") }
+    if useFake { app.launchArguments.append("-fakeModel") }
     app.launch()
     if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
     tap(app, "s03.add_shift")
-    type(app, "s04.line", "9 to 5:30, half hour lunch")
+    type(app, "s04.line", "2026-11-02: Started at 09:00 and finished at 17:30")
     tap(app, "s04.read")
     let ok = chip(app).waitForExistence(timeout: 120)
-    shot(app, "P01-answer")
+    try shot(app, "P01-answer")
     XCTAssertTrue(ok, "no On this device chip: \(app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label))")
-    if app.buttons["s04.save"].exists { app.buttons["s04.save"].tap(); sleep(2); shot(app, "P02-saved") }
+    if app.buttons["s04.save"].exists {
+      app.buttons["s04.save"].tap()
+      sleep(2)
+      try shot(app, "P02-saved")
+    }
   }
 
   func testTryItOnThisPhone() throws {
+    let useFake = ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1"
+    #if targetEnvironment(simulator)
+    guard useFake else {
+      throw XCTSkip("The real on-device model needs a physical device. Use PHONE_FAKE=1 for scripted answers.")
+    }
+    #endif
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-offline", "-seed", "-screen", "S20"]
     // PHONE_FAKE=1 (TEST_RUNNER_PHONE_FAKE on xcodebuild) checks the tap path on a simulator with scripted answers.
-    if ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1" { app.launchArguments.append("-fakeModel") }
+    if useFake { app.launchArguments.append("-fakeModel") }
     app.launch()
     if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
     tap(app, "gate.try")
     let ok = chip(app).waitForExistence(timeout: 120)
-    shot(app, "P02-try-it")
+    try shot(app, "P02-try-it")
     XCTAssertTrue(ok, "no On this device chip: \(app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label))")
   }
 }

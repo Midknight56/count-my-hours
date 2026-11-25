@@ -66,6 +66,7 @@ struct HoursStubCheckScreen: View {
   @State private var busy = false
   @State private var fallback = false
   @State private var problem: String?
+  @State private var readSide: SourceChip.Side?
   @FocusState private var pasteFocus: Bool
 
   init(draft: HoursStubDraft, back: @escaping () -> Void, checked: @escaping (String) -> Void) {
@@ -96,8 +97,11 @@ struct HoursStubCheckScreen: View {
         HoursField(key: "s08.paste_label", value: $pasted, multiline: true).focused($pasteFocus)
         HoursAction(key: busy ? "common.reading" : "common.next", id: "s08.read", primary: true, action: read)
           .disabled(busy || pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-      } else {
-        if draft.side == .device { Text(S.t("s08.review")).font(T.body) }
+      }
+      if let problem { ErrorLine(text: S.t(problem)) }
+      if !pasting, draft.side == .device { Text(S.t("s08.review")).font(T.body) }
+      if let readSide { SourceChip(side: readSide) }
+      if !pasting {
         ForEach(HoursStubField.allCases) { field in
           let value = Binding(get: { draft.values[field] ?? "" }, set: { draft.change(field, to: $0) })
           HoursField(key: field.titleKey, value: value, hint: S.t("s08.blank"),
@@ -110,7 +114,6 @@ struct HoursStubCheckScreen: View {
           }
         }
       }
-      if let problem { ErrorLine(text: S.t(problem)) }
     } footer: {
       if !pasting {
         HoursAction(key: "s08.check", primary: true) {
@@ -121,8 +124,9 @@ struct HoursStubCheckScreen: View {
     }
     .task {
       #if DEBUG
-      if HoursDemo.screen == "S08-blank", let source = await app.readStub("Regular 32 hours") {
-        draft = HoursStubDraft(source)
+      if HoursDemo.screen == "S08-blank", let result = await app.readStub("Regular 32 hours") {
+        draft = HoursStubDraft(result.stub)
+        readSide = result.side
       }
       #endif
     }
@@ -135,7 +139,8 @@ struct HoursStubCheckScreen: View {
     Task {
       if let result = await app.readStub(source) {
         let editingID = draft.editingID
-        draft = HoursStubDraft(result)
+        draft = HoursStubDraft(result.stub)
+        readSide = result.side
         draft.editingID = editingID
         fallback = false
       } else {
