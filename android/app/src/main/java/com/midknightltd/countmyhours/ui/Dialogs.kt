@@ -1,8 +1,24 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -61,6 +77,27 @@ private fun PickerTheme(content: @Composable () -> Unit) {
     ), content = content)
 }
 
+/** The width of the system date box, and the largest text the fixed boxes of each picker hold. */
+private const val DATE_BOX_DP = 360
+private const val DATE_TEXT = 1.2f
+private const val TIME_TEXT = 1f
+
+/**
+ * The system pickers have fixed sizes (a 360 dp date box, 80 dp time boxes): larger text was clipped inside them, and a
+ * 320 dp phone cut the date box, Done with it. Inside a picker text draws at most [maxText] times (the time digits are
+ * already very large), and a box wider than the phone ([boxDp]) is drawn smaller to fit.
+ */
+@Composable
+private fun PickerSize(maxText: Float, boxDp: Int = 0, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val phone = LocalConfiguration.current.screenWidthDp
+    val fit = if (boxDp > phone) phone.toFloat() / boxDp else 1f
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density * fit, density.fontScale.coerceAtMost(maxText)),
+        content = content,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ThemedDatePicker(selected: LocalDate?, today: LocalDate, dismiss: () -> Unit, save: (LocalDate) -> Unit) {
@@ -71,17 +108,24 @@ internal fun ThemedDatePicker(selected: LocalDate?, today: LocalDate, dismiss: (
             initialDisplayedMonthMillis = millis(selected ?: today),
             yearRange = 1..9999,
         )
-        DatePickerDialog(
-            onDismissRequest = dismiss,
-            colors = DatePickerDefaults.colors(containerColor = Tokens.p.surface),
-            confirmButton = {
-                QuietButton(text = S("common.done"), enabled = state.selectedDateMillis != null, onClick = {
-                    state.selectedDateMillis?.let { save(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                })
-            },
-            dismissButton = { QuietButton(text = S("common.cancel"), onClick = dismiss) },
-        ) {
-            DatePicker(state = state, showModeToggle = false, colors = DatePickerDefaults.colors(containerColor = Tokens.p.surface))
+        // Our own window in place of DatePickerDialog: the sizes above must be set inside the window to count.
+        Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            PickerSize(DATE_TEXT, DATE_BOX_DP) {
+                Surface(modifier = Modifier.requiredWidth(DATE_BOX_DP.dp), shape = DatePickerDefaults.shape, color = Tokens.p.surface) {
+                    Column {
+                        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                            DatePicker(state = state, showModeToggle = false, colors = DatePickerDefaults.colors(containerColor = Tokens.p.surface))
+                        }
+                        Row(Modifier.align(Alignment.End).padding(horizontal = Tokens.inner, vertical = Tokens.inner),
+                            horizontalArrangement = Arrangement.spacedBy(Tokens.inner)) {
+                            QuietButton(text = S("common.cancel"), onClick = dismiss)
+                            QuietButton(text = S("common.done"), enabled = state.selectedDateMillis != null, onClick = {
+                                state.selectedDateMillis?.let { save(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                            })
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -94,7 +138,7 @@ internal fun ThemedTimePicker(label: String, initial: LocalTime, dismiss: () -> 
         ThemedDialog(
             onDismissRequest = dismiss,
             title = { HoursText(label) },
-            text = { TimePicker(state = state) },
+            text = { PickerSize(TIME_TEXT) { TimePicker(state = state) } },
             confirmButton = { QuietButton(text = S("common.done"), onClick = { save(LocalTime.of(state.hour, state.minute)) }) },
             dismissButton = { QuietButton(text = S("common.cancel"), onClick = dismiss) },
         )

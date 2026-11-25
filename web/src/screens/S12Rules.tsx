@@ -80,7 +80,8 @@ export function Rules() {
 
 export const readRuleJob: JobHandler = async (job, { payload, modelIndex }) => {
   const owner = app.store;
-  if (!job.approved && !app.state.consent.text_features.includes(job.feature)) {
+  // A Send pressed for this page, or a saved yes where the feature may be remembered (this one may not).
+  if (!job.approved && !(app.state.consent.text_features.includes(job.feature) && app.hybrid.preview.canRemember(job.feature))) {
     throw new HybridError('declined', 'rule page needs approval');
   }
   const workspace = app.repo.snap().workspace;

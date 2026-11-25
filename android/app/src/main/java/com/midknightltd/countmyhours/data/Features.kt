@@ -39,8 +39,8 @@ val AppFeatures: List<Feature>
 const val MODEL_TEST = "model_test"
 
 internal fun Core.registerModelTest() {
-    // Every feature that can send asks every time: no "Do not ask again", and no saved yes counts.
-    whatGoesUp.canRememberFor = { it !in setOf(SHIFT_READER, RULE_READER, PAYROLL_NOTE, MODEL_TEST) }
+    // Every feature asks every time: no "Do not ask again", no saved yes.
+    whatGoesUp.canRememberFor = { false }
     router.register(Feature(MODEL_TEST, Mode.ONLY_ON_DEVICE, { config.models("cloud_models_light") }))
 }
 

@@ -14,8 +14,8 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 
 /**
- * Every Count My Hours feature that can send asks every time: What goes up offers no "Do not ask again" and no saved yes
- * counts. The kit's sheet asks the app's rule (WhatGoesUp.canRemember), so the app must set it.
+ * Every Count My Hours feature asks every time: What goes up offers no
+ * "Do not ask again" and no saved yes counts.
  */
 @RunWith(RobolectricTestRunner::class)
 class AsksEveryTimeTest {
@@ -27,7 +27,10 @@ class AsksEveryTimeTest {
     @Test fun noSendingFeatureMayBeRemembered() {
         val core = DebugWorld(scope).core
         kotlinx.coroutines.runBlocking { core.start() }
-        val remembered = listOf(SHIFT_READER, RULE_READER, PAYROLL_NOTE, MODEL_TEST).filter { core.whatGoesUp.canRemember(it) }
+        val features = core.router.featureIds()
+        assertEquals(6, features.size, "registered: $features")
+        features.forEach { core.whatGoesUp.setSkip(it, true) }
+        val remembered = features.filter { core.whatGoesUp.canRemember(it) || core.whatGoesUp.skipFor(it) }
         assertEquals(emptyList<String>(), remembered)
     }
 }
