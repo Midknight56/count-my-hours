@@ -81,15 +81,7 @@ class KeyboardBigTest(private val name: String) {
     private fun window() = rule.onAllNodes(isRoot()).onFirst()
 
     /** Why an element does not show whole between the status bar and the keyboard; null when it does. */
-    private fun hidden(n: SemanticsNode): String? {
-        val d = rule.density.density
-        val b = n.boundsInRoot
-        // A text box taller than the room over the keyboard (a long note) cannot show whole: a quarter of the screen of it.
-        val tall = n.size.height / d > keyboardTop - 24f
-        val whole = (if (tall) b.height / d >= 568f / 4f else b.height + 1f >= n.size.height) && b.width + 1f >= n.size.width
-        return if (whole && b.top / d >= 23.5f && b.bottom / d <= keyboardTop + 0.5f) null
-        else "shows ${(b.height / d).toInt()} of ${(n.size.height / d).toInt()} dp, from ${(b.top / d).toInt()} to ${(b.bottom / d).toInt()} (keyboard at ${keyboardTop.toInt()})"
-    }
+    private fun hidden(n: SemanticsNode, floor: Float) = shortfall(n, rule.density.density, floor, 24f, keyboardTop)
 
     private fun label(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
         ?: n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") ?: "field"
@@ -166,11 +158,11 @@ class KeyboardBigTest(private val name: String) {
             runCatching { field.performScrollTo() }
             rule.waitForIdle()
             val n = field.fetchSemanticsNode()
-            hidden(n)?.let { bad += "field ${i + 1} \"${label(n)}\" $it" }
+            hidden(n, FIELD_FLOOR)?.let { bad += "field ${i + 1} \"${label(n)}\" $it" }
             // A bar that is pinned (not a part of the page that scrolls) shows whole with the field.
             val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
             for (pinned in rule.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("bottom-action")) and !hasAnyAncestor(scrolls)).fetchSemanticsNodes()) {
-                hidden(pinned)?.let { bad += "with field ${i + 1}: pinned \"${label(pinned)}\" $it" }
+                hidden(pinned, BUTTON_FLOOR)?.let { bad += "with field ${i + 1}: pinned \"${label(pinned)}\" $it" }
             }
             if (i == 0) {
                 File("build/keyboard-big").mkdirs()
@@ -186,7 +178,7 @@ class KeyboardBigTest(private val name: String) {
         val last = rule.onAllNodes(main).onLast()
         runCatching { last.performScrollTo() }
         rule.waitForIdle()
-        hidden(last.fetchSemanticsNode())?.let { bad += "main button $it" }
+        hidden(last.fetchSemanticsNode(), BUTTON_FLOOR)?.let { bad += "main button $it" }
         val bmp = window().captureToImage().asAndroidBitmap()
         File("build/keyboard-big/$name-button.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         File("build/keyboard-big/$name.txt").writeText("$name fields $count\n" + bad.joinToString("\n"))

@@ -120,7 +120,8 @@ class KeyboardRoomTest(private val name: String) {
             rule.waitForIdle()
             val b = field.fetchSemanticsNode().boundsInRoot
             // 24 dp is the smallest a one line field text box can be and still show its words.
-            if (b.height / dp < 24f || b.bottom > top + 1f) bad += "field ${i + 1}: shows ${b.height / dp} dp, bottom ${b.bottom / dp} (keyboard top ${top / dp})"
+            val why = shortfall(field.fetchSemanticsNode(), dp, FIELD_FLOOR, 0f, top / dp)
+            if (why != null) bad += "field ${i + 1} $why"
             else println("$name field ${i + 1}: shows ${b.height / dp} dp, bottom ${b.bottom / dp} (keyboard top ${top / dp})")
             if (i == 0) picture(name)
         }
@@ -130,7 +131,8 @@ class KeyboardRoomTest(private val name: String) {
         rule.waitForIdle()
         val m = main.fetchSemanticsNode().boundsInRoot
         picture("$name-button")
-        if (m.height / dp < 44f || m.bottom > top + 1f) bad += "$button: shows ${m.height / dp} dp, bottom ${m.bottom / dp} (keyboard top ${top / dp})"
+        val why = shortfall(main.fetchSemanticsNode(), dp, BUTTON_FLOOR, 0f, top / dp)
+        if (why != null) bad += "$button $why"
         else println("$name $button: shows ${m.height / dp} dp, bottom ${m.bottom / dp} (keyboard top ${top / dp})")
         assertTrue(bad.isEmpty(), "$name:\n" + bad.joinToString("\n"))
     }
