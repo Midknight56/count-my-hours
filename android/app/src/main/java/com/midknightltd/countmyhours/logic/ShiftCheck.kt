@@ -3,18 +3,60 @@ package com.midknightltd.countmyhours.logic
 import kotlinx.serialization.json.*
 
 private val writtenTime = Regex("""\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])""", RegexOption.IGNORE_CASE)
-private val meridiem = Regex("""^\s+([ap]\.?m\.?)\b""", RegexOption.IGNORE_CASE)
+private val meridiem = Regex("""^\s+(?:[ap]\.?m\.?\b|in the (?:morning|afternoon|evening)\b)""", RegexOption.IGNORE_CASE)
 private val timePart = Regex("""[\p{L}\p{N}:]""")
 private val halfHour = Regex("""\b(?:half(?:[ -]an?)?|a half)[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val oneHour = Regex("""\b(?:a|one)[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val quarterHour = Regex("""\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val numberedBreak = Regex("""\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b""", RegexOption.IGNORE_CASE)
 
+// A quote may say a time or a break in words ("eight in the morning", "quarter to five", "forty five minute lunch").
+// The checks below read a copy of the quote with the words written as digits; nothing else changes.
+private val ones = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+private val teens = listOf("ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+private val tens = listOf("twenty", "thirty", "forty", "fifty")
+private val tensWord = Regex("""\b(twenty|thirty|forty|fifty)(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b""")
+private val smallWord = Regex("""\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b""")
+private val pastTo = Regex("""\b(?:a )?(quarter|half) (past|to) (\d{1,2})\b""")
+private val hourMinute = Regex("""(?<![\d:])(\d{1,2}) (?:(?:oh|o) (\d)|([1-5]\d))(?![\d:])""")
+private val oClock = Regex("""\b(\d{1,2}) ?o['’]? ?clock\b""")
+private val dayHalf = Regex("""\bin the (morning|afternoon|evening)\b""")
+
+private fun spokenNumbers(text: String): String {
+    val joined = tensWord.replace(text.lowercase()) { hit ->
+        ((tens.indexOf(hit.groupValues[1]) + 2) * 10 + ones.indexOf(hit.groupValues[2]) + 1).toString()
+    }
+    return smallWord.replace(joined) { hit ->
+        val word = hit.value
+        (if (word in ones) ones.indexOf(word) + 1 else teens.indexOf(word) + 10).toString()
+    }
+}
+
+private fun spokenTimes(quote: String): String {
+    var text = spokenNumbers(quote).replace("noon", "12:00 pm").replace("midday", "12:00 pm").replace("midnight", "12:00 am")
+    text = pastTo.replace(text) { hit ->
+        val (part, way, hourText) = hit.destructured
+        val hour = hourText.toInt()
+        when {
+            hour !in 1..12 -> hit.value
+            way == "past" -> "$hour:${if (part == "half") "30" else "15"}"
+            part == "quarter" -> "${if (hour == 1) 12 else hour - 1}:45"
+            else -> hit.value
+        }
+    }
+    text = oClock.replace(text) { it.groupValues[1] }
+    text = hourMinute.replace(text) { hit ->
+        val (hour, single, double) = hit.destructured
+        "$hour:${if (single.isNotEmpty()) "0$single" else double}"
+    }
+    return dayHalf.replace(text) { if (it.groupValues[1] == "morning") "am" else "pm" }
+}
+
 private fun timeAppears(quote: String, time: String): Boolean {
     if (!clockTime.matches(time)) return false
     val hour = time.take(2).toInt()
     val minute = time.takeLast(2).toInt()
-    return writtenTime.findAll(quote).any { hit ->
+    return writtenTime.findAll(spokenTimes(quote)).any { hit ->
         val (h, m, half) = hit.destructured
         val source = h.toInt()
         m.ifEmpty { "0" }.toInt() == minute && when {
@@ -41,7 +83,7 @@ private fun breakAppears(quote: String, minutes: Int): Boolean = when {
     halfHour.containsMatchIn(quote) -> minutes == 30
     oneHour.containsMatchIn(quote) -> minutes == 60
     quarterHour.containsMatchIn(quote) -> minutes == 15
-    else -> numberedBreak.findAll(quote).any {
+    else -> numberedBreak.findAll(spokenNumbers(quote)).any {
         val (value, unit) = it.destructured
         value.toDouble() * (if (unit.startsWith("h", true)) 60 else 1) == minutes.toDouble()
     }

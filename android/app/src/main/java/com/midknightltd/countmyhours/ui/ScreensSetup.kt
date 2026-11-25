@@ -58,6 +58,8 @@ fun SetupScreen(core: Core, nav: NavState) {
         HoursField(S("s02.own_name"), own, { own = it })
         HoursField(S("s02.employer_name"), employer, { employer = it })
         error?.let { ErrorLine(S(it)) }
+        // Start is off until the workspace has a name: say why.
+        if (!canStart) HoursText(S(if (clean.isEmpty()) "setup.name_required" else "setup.name_too_long"), small = true)
         ActionButton(text = S("s02.start"), primary = true, enabled = canStart, onClick = {
             val cents = units(rate, 100)
             val limit = threshold.toDoubleOrNull()
