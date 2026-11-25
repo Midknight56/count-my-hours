@@ -129,7 +129,8 @@ export function Setup() {
       <HoursInput id="own-name" label={t('s02.own_name')} value={own} set={setOwn} />
       <HoursInput id="employer-name" label={t('s02.employer_name')} value={employer} set={setEmployer} />
       {invalid && <p class="err" role="alert">{t('s02.invalid')}</p>}
-      <Button type="submit" kind="main" disabled={busy || !name.trim()}>{t('s02.start')}</Button>
+      <Button type="submit" kind="main" disabled={busy || !name.trim()} aria-describedby={name.trim() ? undefined : 'start-reason'}>{t('s02.start')}</Button>
+      {!name.trim() && <p id="start-reason" class="small">{t('setup.name_required')}</p>}
     </form>
   </HoursScreen>;
 }

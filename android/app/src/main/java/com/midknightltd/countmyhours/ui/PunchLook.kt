@@ -1,5 +1,13 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
@@ -296,11 +304,17 @@ internal fun PunchFieldRow(icon: String, label: String, value: String, set: (Str
                 AppIcon(icon, tint = cmh.punchInk)
                 Text(label, style = Type.bodyBold.copy(color = cmh.punchInk))
             }
+            // On focus the whole value is selected, so typing replaces it (typing 30 into "0" gave 300).
+            var field by remember { mutableStateOf(TextFieldValue(value)) }
+            var focused by remember { mutableStateOf(false) }
+            val current = if (field.text == value) field else TextFieldValue(value, TextRange(value.length))
+            // After the tap has placed its caret.
+            LaunchedEffect(focused) { if (focused) field = TextFieldValue(value, TextRange(0, value.length)) }
             BasicTextField(
-                value = value, onValueChange = set, singleLine = true, keyboardOptions = keyboard,
+                value = current, onValueChange = { field = it; if (it.text != value) set(it.text) }, singleLine = true, keyboardOptions = keyboard,
                 textStyle = Type.money.copy(color = cmh.punchInk, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(cmh.punchInk),
-                modifier = Modifier.width(96.dp).heightIn(min = 44.dp).semantics { contentDescription = label },
+                modifier = Modifier.width(96.dp).heightIn(min = 44.dp).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
                 decorationBox = { inner ->
                     Column(Modifier.heightIn(min = 44.dp), verticalArrangement = Arrangement.Center) {
                         inner()

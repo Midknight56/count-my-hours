@@ -18,10 +18,40 @@ const time24 = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const writtenTime = /\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])/gi;
 const timePart = /[\p{L}\p{N}:]/u;
 
+// A quote may say a time or a break in words ("eight in the morning", "quarter to five", "forty five minute lunch").
+// The checks below read a copy of the quote with the words written as digits; nothing else changes.
+const ones = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const teens = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const tens = ['twenty', 'thirty', 'forty', 'fifty'];
+const tensWord = /\b(twenty|thirty|forty|fifty)(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b/g;
+const smallWord = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/g;
+
+function spokenNumbers(text: string): string {
+  return text.toLowerCase()
+    .replace(tensWord, (_, ten: string, one?: string) => String((tens.indexOf(ten) + 2) * 10 + ones.indexOf(one ?? '') + 1))
+    .replace(smallWord, (word: string) => String(ones.includes(word) ? ones.indexOf(word) + 1 : teens.indexOf(word) + 10));
+}
+
+function spokenTimes(quote: string): string {
+  return spokenNumbers(quote)
+    .replace(/noon|midday/g, '12:00 pm')
+    .replace(/midnight/g, '12:00 am')
+    .replace(/\b(?:a )?(quarter|half) (past|to) (\d{1,2})\b/g, (whole: string, part: string, way: string, hourText: string) => {
+      const hour = Number(hourText);
+      if (hour < 1 || hour > 12) return whole;
+      if (way === 'past') return `${hour}:${part === 'half' ? '30' : '15'}`;
+      return part === 'quarter' ? `${hour === 1 ? 12 : hour - 1}:45` : whole;
+    })
+    .replace(/\b(\d{1,2}) ?o['’]? ?clock\b/g, '$1')
+    .replace(/(?<![\d:])(\d{1,2}) (?:(?:oh|o) (\d)|([1-5]\d))(?![\d:])/g,
+      (_, hour: string, single?: string, double?: string) => `${hour}:${single ? `0${single}` : double}`)
+    .replace(/\bin the (morning|afternoon|evening)\b/g, (_, half: string) => (half === 'morning' ? 'am' : 'pm'));
+}
+
 function timeAppears(quote: string, time: string): boolean {
   if (!time24.test(time)) return false;
   const [hour, minute] = time.split(':').map(Number);
-  for (const [, h, m, pm] of quote.matchAll(writtenTime)) {
+  for (const [, h, m, pm] of spokenTimes(quote).matchAll(writtenTime)) {
     const sourceHour = Number(h);
     if (Number(m ?? 0) !== minute) continue;
     if (pm) {
@@ -40,7 +70,7 @@ function timeQuoteEnd(line: string, quote: string, time: string, from: number): 
     if ((timePart.test(line[at - 1] ?? '') && timePart.test(quote[0]))
       || (timePart.test(line[end] ?? '') && timePart.test(quote[quote.length - 1]))) continue;
     // A quote of only the digits still has to respect an AM or PM written next to it.
-    const meridiem = /^\s+([ap]\.?m\.?)\b/i.exec(line.slice(end));
+    const meridiem = /^\s+(?:[ap]\.?m\.?\b|in the (?:morning|afternoon|evening)\b)/i.exec(line.slice(end));
     if (timeAppears(quote + (meridiem?.[0] ?? ''), time)) return end;
   }
   return -1;
@@ -50,7 +80,7 @@ function breakAppears(quote: string, minutes: number): boolean {
   if (/\b(?:half(?:[ -]an?)?|a half)[ -]hour\b/i.test(quote)) return minutes === 30;
   if (/\b(?:a|one)[ -]hour\b/i.test(quote)) return minutes === 60;
   if (/\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b/i.test(quote)) return minutes === 15;
-  for (const [, value, unit] of quote.matchAll(/\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b/gi)) {
+  for (const [, value, unit] of spokenNumbers(quote).matchAll(/\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b/gi)) {
     if (Number(value) * (/^h/i.test(unit) ? 60 : 1) === minutes) return true;
   }
   return false;

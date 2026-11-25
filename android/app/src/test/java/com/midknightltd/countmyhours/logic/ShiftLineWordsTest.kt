@@ -48,5 +48,6 @@ class ShiftLineWordsTest {
 
     @Test fun afternoonWordsAreNotMorning() {
         assertNull(check("Today eight in the evening to ten", "today", "08:00", "10:00", 0, "eight in the evening", "ten"))
+        assertNull(check("Today eight in the evening to ten", "today", "08:00", "10:00", 0, "eight", "ten"))
     }
 }
