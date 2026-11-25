@@ -27,7 +27,7 @@ class ScheduleDateRowTest {
 
     /** The columns head with "Mon 11/30": the phone model is asked for the date there, not the weekday alone. */
     @Test fun thePhoneIsAskedForTheColumnsDate() {
-        val shape = com.midknightltd.countmyhours.logic.Shared.text("prompts/f2_schedule_shape.txt")
+        val shape = com.midknightltd.countmyhours.logic.Shared.text("prompts/f2_schedule_device.txt")
         kotlin.test.assertTrue(shape.contains("the weekday and the date written at the top of that column"), shape)
     }
 

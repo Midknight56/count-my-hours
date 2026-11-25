@@ -39,8 +39,11 @@ internal suspend fun Core.checkedHours(
 ): HoursAnswer {
     val schema = featureSchema(id)
     // The phone model copied a whole schema in the prompt back as its answer, so it is shown a short shape instead.
-    // The shift line has its own device prompt, with one example. The schema guard below still checks every answer.
-    val request = if (side == Side.DEVICE && id != SHIFT_READER) prompt.plus(filledPrompt("${id}_shape", shapeValues)) else prompt
+    // The shift line and the schedule have their own device prompts, each with one example. The schema guard below
+    // still checks every answer.
+    val request = if (side == Side.DEVICE && id != SHIFT_READER && id != SCHEDULE_READER) {
+        prompt.plus(filledPrompt("${id}_shape", shapeValues))
+    } else prompt
     fun parse(text: String) = guard.shape(schema, text) as? JsonObject
     val result = router.checkedWithReason(id, request, { next, _ -> run(next) }, { text ->
         val row = parse(text)
@@ -152,8 +155,10 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     if (name.isBlank()) return null
     val path = hoursPrivateFile("schedule-name") ?: return null
     if (runCatching { env.store.putFile(path, name.trim().toByteArray()) }.isFailure) return null
-    val prompt = filledPrompt(SCHEDULE_READER, mapOf("name_on_schedule" to name.trim()))
-    val answer = readHoursDeviceAnswer(SCHEDULE_READER, KitPrompt(prompt, image, image.byteCount))
+    val prompt = filledPrompt("${SCHEDULE_READER}_device", mapOf("name_on_schedule" to name.trim()))
+    val example = exampleDays(prompt)
+    val answer = readHoursDeviceAnswer(SCHEDULE_READER, KitPrompt(prompt, image, image.byteCount),
+        check = { checkSchedule(it).toSet() != example })
     val rows = answer.data?.let(::checkSchedule)
     telemetry.log("schedule_read", mapOf("source" to if (rows == null) "none" else "device",
         "rows" to (rows?.size ?: 0).coerceAtMost(999), "result" to if (rows.isNullOrEmpty()) "blocked" else "success"))
@@ -175,6 +180,11 @@ private fun checkSendable(note: JsonObject): Boolean {
     val words = listOf("subject", "body").joinToString("\n") { signed.word(it).orEmpty() }
     return checkNote(signed) && words.none { it in "[]<>" } && !slotRun.containsMatchIn(words)
 }
+
+/** The days of the prompt's own example. A model that hands all of them back has not read the picture. */
+private fun exampleDays(prompt: String): Set<JsonObject> = checkSchedule(
+    Json.parseToJsonElement(prompt.substringAfter("Example answer: ").substringBefore('\n')).jsonObject,
+).toSet()
 
 /** The model's note as plain words: its subject and body are shown, copied and shared. */
 private fun JsonObject.plainNote(): JsonObject = JsonObject(this + listOf("subject", "body").mapNotNull { key ->

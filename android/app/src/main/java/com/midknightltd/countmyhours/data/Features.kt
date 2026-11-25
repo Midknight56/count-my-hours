@@ -18,6 +18,8 @@ internal const val SHIFT_READER = "f1_shift"
 internal const val SHIFT_DEVICE_TIMEOUT_MS = 20_000L
 /** One shift answered in about 90 tokens on the phone; this leaves room for two or three and stops a runaway. */
 internal const val SHIFT_DEVICE_ANSWER_TOKENS = 256
+/** A week of seven days is about 300 tokens; this leaves room for it and stops a runaway. */
+internal const val SCHEDULE_DEVICE_ANSWER_TOKENS = 512
 internal const val SCHEDULE_READER = "f2_schedule"
 internal const val STUB_READER = "f3_stub"
 internal const val RULE_READER = "f4_rules"
@@ -32,7 +34,8 @@ val AppFeatures: List<Feature>
     get() = listOf(
         Feature(SHIFT_READER, Mode.PREFER_ON_DEVICE, { emptyList() }, deviceTimeoutMs = SHIFT_DEVICE_TIMEOUT_MS,
             answerSchema = answerShape(SHIFT_READER), deviceAnswerTokens = SHIFT_DEVICE_ANSWER_TOKENS, temperature = 0f),
-        Feature(SCHEDULE_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(SCHEDULE_READER)),
+        Feature(SCHEDULE_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(SCHEDULE_READER),
+            deviceAnswerTokens = SCHEDULE_DEVICE_ANSWER_TOKENS, temperature = 0f),
         Feature(STUB_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(STUB_READER)),
         Feature(RULE_READER, Mode.ONLY_IN_CLOUD, { emptyList() }, cloudTimeoutMs = 120_000, answerSchema = answerShape(RULE_READER)),
         Feature(PAYROLL_NOTE, Mode.PREFER_IN_CLOUD, { emptyList() }, answerSchema = answerShape(PAYROLL_NOTE)),

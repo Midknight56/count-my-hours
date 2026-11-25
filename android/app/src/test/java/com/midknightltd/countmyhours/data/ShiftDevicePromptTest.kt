@@ -95,7 +95,8 @@ class ShiftDevicePromptTest {
         world.core.readStub("Gross 100.00")
         world.core.readSchedule("Sam", Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
         world.core.writePayrollNote("short")
-        for (id in listOf(STUB_READER, SCHEDULE_READER, PAYROLL_NOTE)) {
+        // The schedule has its own prompt with an example: ScheduleDevicePromptTest.
+        for (id in listOf(STUB_READER, PAYROLL_NOTE)) {
             val prompt = world.engine.calls.first { it.spec.feature == id }.prompt
             schemaWords.forEach { assertFalse(prompt.contains(it), "$id $it") }
             assertTrue(prompt.contains("shaped like this:\n{\""), "$id: $prompt")

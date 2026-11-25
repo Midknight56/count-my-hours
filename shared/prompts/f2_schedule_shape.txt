@@ -1,4 +1,0 @@
-Give as day the weekday and the date written at the top of that column.
-Answer with one JSON object and nothing else, shaped like this:
-{"days":[{"day":"<weekday and date as written>","start":"HH:MM","end":"HH:MM"}]}
-If you find no days, answer {"days":[]}.
