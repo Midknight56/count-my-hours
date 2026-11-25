@@ -40,7 +40,7 @@ internal suspend fun Core.checkedHours(
     val request = if (side == Side.DEVICE) {
         prompt.plus("Return only JSON. Answer shape: " + router.feature(id).answerSchema)
     } else prompt
-    fun parse(text: String) = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
+    fun parse(text: String) = guard.shape(schema, text) as? JsonObject
     val result = router.checkedWithReason(id, request, { next, _ -> run(next) }, { text ->
         val row = parse(text)
         when {
