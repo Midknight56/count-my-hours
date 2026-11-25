@@ -86,11 +86,13 @@ export function BackButton({ onClick, word = 'back' }: { onClick: () => void; wo
 export function TopBar() {
   const head = useHeadValue();
   const top = useLoose<HTMLElement>(1 / 5);
+  // At the top, on every draw: the name itself is drawn only while there is no Back.
+  const fitName = useFitLine<HTMLSpanElement>();
   return (
     <header class="topbar" ref={top}>
       {head?.back ? <BackButton onClick={head.back} word={head.backWord} /> : (
         <div class="mark" aria-label={appInfo.app_name}>
-          <span class="mark-row"><img class="app-icon" src="/icon.svg" alt="" /><span class="mark-name" ref={useFitLine<HTMLSpanElement>()}>{appInfo.app_name}</span></span>
+          <span class="mark-row"><img class="app-icon" src="/icon.svg" alt="" /><span class="mark-name" ref={fitName}>{appInfo.app_name}</span></span>
         </div>
       )}
       <StatusChips />
