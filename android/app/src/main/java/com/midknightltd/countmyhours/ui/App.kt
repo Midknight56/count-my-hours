@@ -1,5 +1,7 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
@@ -141,7 +143,9 @@ private fun ShellContent(
 
         val barTab = currentScreen.tab()
         // A task screen pins its next step at the bottom; the tab bar hides while it shows.
-        if (barTab != null && !LocalHead.current.hasBottom) {
+        // At a large text size the tabs also give their room to the page while the keyboard is up (87 dp stayed).
+        val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (barTab != null && !LocalHead.current.hasBottom && !(keyboardUp && headInPage)) {
             BottomBar(
                 current = barTab,
                 onSelect = { tab -> nav.replace(Screen.Main(tab)) },
