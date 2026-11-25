@@ -1,4 +1,5 @@
 import CountMyHoursLogic
+import HybridKit
 import SwiftUI
 
 struct HoursPayrollNoteScreen: View {
@@ -38,7 +39,16 @@ struct HoursPayrollNoteScreen: View {
           }
         }
         HoursAction(key: "common.save", primary: true) {
-          let note = missing.isEmpty ? Note(subject: subject, body: bodyText) : HoursNote.fill(displayed, values: slotValues)
+          let note: Note
+          if missing.isEmpty {
+            // Keep the original wording in fields the user did not edit.
+            note = Note(
+              subject: subject == plainAnswer(displayed.subject) ? displayed.subject : subject,
+              body: bodyText == plainAnswer(displayed.body) ? displayed.body : bodyText
+            )
+          } else {
+            note = HoursNote.fill(displayed, values: slotValues)
+          }
           save(note, sentAt: saved?.sentAt)
         }
         HoursAction(key: "common.cancel") { editing = false }
@@ -49,8 +59,8 @@ struct HoursPayrollNoteScreen: View {
         if !ready { ErrorLine(text: S.t("s10.unfilled")) }
         HoursButtonPair {
           HoursAction(key: "s10.edit", icon: T.icon.edit) {
-            subject = displayed.subject
-            bodyText = displayed.body
+            subject = plainAnswer(displayed.subject)
+            bodyText = plainAnswer(displayed.body)
             slotValues = [:]
             editing = true
             app.log("payroll_note_action", ["action": .word("edit"), "result": .word("success")])
@@ -97,7 +107,7 @@ struct HoursPayrollNoteScreen: View {
   }
 
   private func preview(_ content: String) -> Text {
-    HoursNote.parts(of: content).reduce(Text(verbatim: "")) { text, part in
+    HoursNote.parts(of: plainAnswer(content)).reduce(Text(verbatim: "")) { text, part in
       switch part {
       case let .text(value): return Text("\(text)\(Text(verbatim: value))")
       case let .blank(slot):
