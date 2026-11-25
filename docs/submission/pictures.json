@@ -1,6 +1,7 @@
 {
   "app": "Count My Hours",
   "base": "https://count-my-hours.web.app",
+  "note": "Screen 06.png was taken from the live site on 25 Nov 2026 (More, Cloud help on). The walk below saves its own 06.png, so take 06.png from the live site again after a walk.",
   "walk": [
     "tests/e2e/judge-walk.spec.ts"
   ],
