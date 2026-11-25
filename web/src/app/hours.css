@@ -81,6 +81,7 @@
 .vbar > span { display: block; width: var(--share, 0); height: 100%; background: repeating-linear-gradient(90deg, var(--punch-ink, var(--main)) 0 8px, transparent 8px 11px); }
 .gap-box { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border: 2px dashed var(--accent); border-radius: var(--radius); font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--punch-gap, var(--error)); }
 .gap-box .icon { flex: none; }
+.gap-box > span { flex: 1 1 0; min-width: 0; }
 .mono-values .row-value { font-family: var(--mono); }
 .section-title { margin: 6px 0 0; font-size: 20px; font-weight: 800; }
 
@@ -92,3 +93,7 @@
 
 /* The note box is as tall as the note (its height is set from its words in S10). */
 #payroll-body { height: var(--grow, auto); min-height: 96px; }
+
+/* A sheet's title keeps the standard gap (12 px) under the header row with Close and the status chips. */
+.sheet-head { gap: var(--gap); }
+

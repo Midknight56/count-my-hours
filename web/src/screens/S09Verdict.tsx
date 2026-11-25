@@ -2,6 +2,7 @@ import { HoursScreen, useHours } from '../app/hoursView';
 import { go } from '../app/route';
 import { BottomAction, Button, t } from '../ui/parts';
 import { Icon, ListCard, ListRow } from '../ui/frame';
+import { useFitWord } from '../ui/fit';
 import { verdictWeekLabel } from '../logic/hoursDates';
 import { hours, money, stubVerdict } from '../logic/verdict';
 
@@ -13,6 +14,8 @@ function Bar({ minutes, most }: { minutes: number; most: number }) {
 
 export function Verdict({ id }: { id?: string }) {
   const { workspace, data } = useHours();
+  // The short amount never splits at large text: its size steps down until the longest word fits the box.
+  const fitGap = useFitWord<HTMLSpanElement>();
   const stub = id ? data?.stubs.find((row) => row.id === id) : data?.stubs[0];
   const view = workspace && stub && stubVerdict(workspace, (data?.records ?? []).map(({ shift }) => shift), stub);
   // The line is "Paid 32 h. You logged 35.5 h. $52.50 short.": its sentences, each on its own line, as written.
@@ -28,7 +31,7 @@ export function Verdict({ id }: { id?: string }) {
             <p class="verdict-line">{fact}</p>
             <Bar minutes={index === 0 ? view.paid_minutes! : view.logged_minutes} most={most} />
           </div>;
-          if (bars && last) return <p class="gap-box" key={index}><Icon name="error" /><span>{fact}</span></p>;
+          if (bars && last) return <p class="gap-box" key={index}><Icon name="error" /><span ref={fitGap}>{fact}</span></p>;
           return <p class="verdict-line" key={index}>{fact}</p>;
         })}
       </section>

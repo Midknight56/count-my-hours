@@ -443,7 +443,16 @@ fun ListRow(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = Tokens.p.text)
+                    // A name whose longest word is wider than the row steps down until no line ends inside a word.
+                    var step by remember(name) { mutableFloatStateOf(1f) }
+                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp * step), color = Tokens.p.text, onTextLayout = { layout ->
+                        val text = layout.layoutInput.text.text
+                        val broken = (0 until layout.lineCount - 1).any { line ->
+                            val end = layout.getLineEnd(line, visibleEnd = false)
+                            end in 1 until text.length && !text[end - 1].isWhitespace() && !text[end].isWhitespace()
+                        }
+                        if (broken && step > 0.5f) step *= 0.95f
+                    })
                     if (sub != null) Text(sub, style = Type.small, color = Tokens.p.secondText)
                 }
                 if (value != null) Text(value, style = Type.body, color = Tokens.p.secondText)
