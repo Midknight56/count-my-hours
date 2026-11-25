@@ -34,7 +34,7 @@ enum HoursDemo {
                                     unpaidBreakMinutes: 0, source: .schedule, planned: true, note: "", struck: false)],
                         at: "2026-11-01T18:00:00.000Z")
     case "S03-short", "S07-match", "S07-gap", "S09-match", "S09-short", "S09-over", "S09-cannot-tell", "S09-rounding",
-         "S10-unfilled", "S10-offline", "S09-forty", "S09-forty-plus":
+         "S10-unfilled", "S10-offline", "S10-chip", "S09-forty", "S09-forty-plus":
       let atThreshold = screen == "S09-forty" || screen == "S09-forty-plus"
       let days = atThreshold ? ["02", "03", "04", "05", "06"] : ["02", "03", "09", "10"]
       let inputs = days.enumerated().map { index, day in
@@ -62,11 +62,10 @@ enum HoursDemo {
          let template = try? HoursNote.template(model: nil, shared: app.shared) {
         _ = app.saveHoursNote(HoursNote(id: saved.id, note: template, sentAt: nil))
       }
-    case "S12-pack", "S12-waiting":
+      if screen == "S10-chip" { enableCloudHelp(app) }
+    case "S12-pack", "S12-waiting", "S12-chip":
       // Cloud help was turned on earlier, so a page can wait offline with its consent record.
-      app.remoteFresh = true
-      app.answerEligibility(adult: true, country: app.cloudCountries.first)
-      app.setCloudHelp(true)
+      enableCloudHelp(app)
       // A slow model: the page stays waiting on the cloud while online.
       if screen == "S12-waiting" { (app.ai.backend as? FakeBackend)?.push(.slow(.seconds(120), .fail(.timeout))) }
     case "S12-cards":
@@ -78,6 +77,25 @@ enum HoursDemo {
   }
 
   private static let publicPage = "Keep a copy of the hours you worked."
+
+  private static func enableCloudHelp(_ app: AppModel) {
+    app.remoteFresh = true
+    app.answerEligibility(adult: true, country: app.cloudCountries.first)
+    app.setCloudHelp(true)
+  }
+
+  static func schedulePicture(on app: AppModel) -> FilePart? {
+    guard screen == "S06-chip", app.ai.autoScript else { return nil }
+    return FilePart(mimeType: "image/png", data: Data())
+  }
+
+  static func scriptSchedule(_ picture: FilePart, on app: AppModel) -> Bool {
+    guard let fixture = schedulePicture(on: app), picture.data == fixture.data,
+          let fake = app.ai.backend as? FakeBackend else { return false }
+    let answer = ScheduleAnswer(days: [.init(day: "2026-11-02", start: "09:00", end: "17:30")])
+    script(answer, on: fake, source: .onDevice)
+    return true
+  }
 
   static func scriptShift(_ input: CloudLine, on app: AppModel, reviewed: Bool) {
     guard app.ai.autoScript, app.ai.gate.isReady || reviewed, let fake = app.ai.backend as? FakeBackend else { return }

@@ -19,6 +19,13 @@ extension AppModel {
     return hoursRows(Self.cardsKind, as: HoursRuleCard.self).sorted { $0.id < $1.id }
   }
 
+  func hoursCardSide(_ card: HoursRuleCard) -> SourceChip.Side? {
+    // Queued cards use the job ID followed by their index. The applied job keeps the local source with the atomic save.
+    guard let separator = card.id.lastIndex(of: "-"),
+          let job = store.get("applied_job", String(card.id[..<separator]), as: AppliedJob.self) else { return nil }
+    return Self.side(job.ruleSource, reported: true)
+  }
+
   func startHours(_ settings: HoursSettings, names: HoursNames) -> Bool {
     guard workspace == nil, !storeUnreadable, !accountSwitching, !deletingData,
           settings.rateCents != nil, settings.period(on: today()) != nil,

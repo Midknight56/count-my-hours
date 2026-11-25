@@ -53,6 +53,7 @@ struct HoursRulesScreen: View {
         CardBox {
           VStack(alignment: .leading, spacing: T.space.cozy) {
             Text(S.t("s12." + card.topic)).font(T.bodyBold)
+            if let side = app.hoursCardSide(card) { SourceChip(side: side) }
             Text(card.quote).font(T.body)
             Text(card.sourceName).font(T.small).foregroundStyle(T.p.secondText)
           }

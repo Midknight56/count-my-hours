@@ -16,6 +16,7 @@ struct HoursScheduleScreen: View {
   @State private var rows: [Row] = []
   @State private var busy = false
   @State private var problem: String?
+  @State private var readSide: SourceChip.Side?
   /// LocalStore is not observed: a save here bumps this, so the planned list draws again.
   @State private var saves = 0
 
@@ -30,20 +31,25 @@ struct HoursScheduleScreen: View {
 
   var body: some View {
     HoursPageView(title: "s06.title", back: back) {
-      if app.canReadSchedulePhoto {
+      if app.canReadSchedulePhoto || demoPicture != nil {
         HoursField(key: "s06.name", value: writtenName)
-        PhotosPicker(selection: $item, matching: .images) {
-          Text(S.t("s06.camera")).frame(maxWidth: .infinity)
+        if let demoPicture {
+          HoursAction(key: "s06.camera") { picture = demoPicture }
+        } else {
+          PhotosPicker(selection: $item, matching: .images) {
+            Text(S.t("s06.camera")).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.sandbagSecond)
+          .accessibilityIdentifier("s06.camera")
+          .onChange(of: item) { _, value in Task { await load(value) } }
         }
-        .buttonStyle(.sandbagSecond)
-        .accessibilityIdentifier("s06.camera")
-        .onChange(of: item) { _, value in Task { await load(value) } }
         HoursAction(key: busy ? "common.reading" : "s06.read", id: "s06.read", primary: true) { read() }
           .disabled(busy || picture == nil || writtenName.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
       } else {
         Text(S.t("s06.no_model")).font(T.body).accessibilityIdentifier("s06.no_model")
       }
       if let problem { ErrorLine(text: S.t(problem)) }
+      if let readSide { SourceChip(side: readSide) }
       ForEach($rows) { $row in
         CardBox {
           VStack(alignment: .leading, spacing: T.gap) {
@@ -75,6 +81,14 @@ struct HoursScheduleScreen: View {
     }
   }
 
+  private var demoPicture: FilePart? {
+    #if DEBUG
+    HoursDemo.schedulePicture(on: app)
+    #else
+    nil
+    #endif
+  }
+
   private func plannedShifts(_: Int) -> [Shift] {
     app.hoursShifts.filter { $0.input.planned && !$0.input.struck }
   }
@@ -90,9 +104,12 @@ struct HoursScheduleScreen: View {
     busy = true
     problem = nil
     rows = []
+    readSide = nil
     let written = writtenName.wrappedValue
     Task {
-      let days = await app.readSchedule(picture, name: written) ?? []
+      let result = await app.readSchedule(picture, name: written)
+      readSide = result?.side
+      let days = result?.days ?? []
       let today = app.today()
       rows = days.enumerated().map { index, day in
         var draft = HoursShiftDraft(date: DayRef.resolveDayRef(day.day, today: today) ?? today, start: day.start, end: day.end)

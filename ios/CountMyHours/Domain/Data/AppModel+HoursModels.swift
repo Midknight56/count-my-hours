@@ -29,9 +29,14 @@ enum ShiftReading {
   case refused
   case noTimes
   case preview(CloudLine)
-  case proposals([ProposedShift])
+  case proposals([ProposedShift], SourceChip.Side?)
   /// Read by the shared rules with no model call: not an AI answer, so the Ledger does not count it.
   case ruled([ProposedShift])
+}
+
+private nonisolated struct HoursRulesJobResult: Codable {
+  let cards: [RuleAnswer.Card]
+  let readSource: AnswerSource?
 }
 
 extension AppModel {
@@ -77,7 +82,7 @@ extension AppModel {
 
   /// Reads the row for the name as written from a schedule photo, on the device only. Rows are proposals: each one is
   /// saved as a planned shift only when the person confirms it.
-  func readSchedule(_ picture: FilePart, name: String) async -> [ScheduleAnswer.Day]? {
+  func readSchedule(_ picture: FilePart, name: String) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?)? {
     let written = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !written.isEmpty, let prompt = prompt(.schedule, values: ["name_on_schedule": written]) else { return nil }
     var names = hoursNames
@@ -85,20 +90,25 @@ extension AppModel {
       names.nameOnSchedule = written
       guard saveHoursNames(names) else { return nil }
     }
-    let result = await hoursRouter.run(hoursSpec(.schedule), prompt: prompt, files: [picture]) { text in
+    var files = [picture]
+    #if DEBUG
+    // The scripted device handles the fixture as text because the router accepts files only on cloud routes.
+    if HoursDemo.scriptSchedule(picture, on: self) { files = [] }
+    #endif
+    let result = await hoursRouter.run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
       (try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8))) == nil
         ? .reject(reason: "schema", rule: "Return JSON with a days list.") : .pass
     }
-    guard let text = result.answer?.value,
-          let answer = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8)) else {
+    guard let answer = result.answer,
+          let schedule = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(answer.value.utf8)) else {
       log("schedule_read", ["source": .word("none"), "rows": .number(0),
                             "result": .word(result.failure == .deviceMissing ? "blocked" : "failed")])
       return nil
     }
-    let days = ScheduleCheck.checkSchedule(answer)
+    let days = ScheduleCheck.checkSchedule(schedule)
     log("schedule_read", ["source": .word("device"), "rows": .number(min(999, days.count)),
                           "result": .word(days.isEmpty ? "blocked" : "success")])
-    return days
+    return (days, Self.side(answer.source, reported: answer.sourceReported))
   }
 
   /// One read row confirmed: saved as a planned shift from the schedule.
@@ -177,10 +187,10 @@ extension AppModel {
                                                       today: text.date, zone: hoursZone) else { return .refused }
     log("shift_read", ["source": .word(answer.source == .onDevice ? "device" : "cloud"),
                        "rows": .number(shifts.count), "result": .word("success")])
-    return shifts.isEmpty ? .noTimes : .proposals(shifts)
+    return shifts.isEmpty ? .noTimes : .proposals(shifts, Self.side(answer.source, reported: answer.sourceReported))
   }
 
-  func readStub(_ text: String) async -> CheckedStub? {
+  func readStub(_ text: String) async -> (stub: CheckedStub, side: SourceChip.Side?)? {
     func logRead(_ source: String, _ result: String) {
       log("stub_read", ["source": .word(source), "input": .word("paste"), "result": .word(result)])
     }
@@ -199,7 +209,8 @@ extension AppModel {
       return nil
     }
     logRead("device", "success")
-    return StubCheck.checkStub(answer.value.checkedInput, sourceText: text)
+    return (StubCheck.checkStub(answer.value.checkedInput, sourceText: text),
+            Self.side(answer.source, reported: answer.sourceReported))
   }
 
   func prepareHoursQueue() async {
@@ -256,28 +267,29 @@ extension AppModel {
     guard let answer = result.answer else { throw HybridError(result.failure ?? .other) }
     let checked = RuleCheck.checkRules(job.payload, answer: answer.value.checkedInput, data: data)
     let safe = checked.filter { !containsHoursPrivateText($0.quote) && !HoursWords.hasAccusation($0.quote) }
-    return String(decoding: try JSONEncoder().encode(RuleAnswer(cards: safe)), as: UTF8.self)
+    let output = HoursRulesJobResult(cards: safe, readSource: answer.sourceReported ? answer.source : nil)
+    return String(decoding: try JSONEncoder().encode(output), as: UTF8.self)
   }
 
   func applyHoursRulesJob(_ job: CloudJob) -> Bool {
     guard job.kind == HoursFeature.rules.rawValue, job.status == .done else { return false }
     if workspace != nil, store.records["applied_job/\(job.id)"] == nil, let result = job.result,
-       let answer = try? JSONDecoder().decode(RuleAnswer.self, from: Data(result.utf8)), let data = hoursData {
-      let checked = RuleCheck.checkRules(job.payload, answer: answer, data: data)
+       let output = try? JSONDecoder().decode(HoursRulesJobResult.self, from: Data(result.utf8)), let data = hoursData {
+      let checked = RuleCheck.checkRules(job.payload, answer: RuleAnswer(cards: output.cards), data: data)
       let cards: [(String, String, any Encodable)] = checked.enumerated().compactMap { index, card in
         guard !containsHoursPrivateText(card.quote), !HoursWords.hasAccusation(card.quote) else { return nil }
         let id = "\(job.id)-\(index)"
         let output = HoursRuleCard(id: id, topic: card.topic, quote: card.quote, sourceName: S.t("s12.page"))
         return (Self.cardsKind, id, output)
       }
-      let saved = commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id))])
+      let saved = commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id, ruleSource: output.readSource))])
       log("hours_rules_read", ["source": .word("cloud"), "cards": .number(min(999, cards.count)),
                                "result": .word(saved ? "success" : "failed")])
     }
     return true
   }
 
-  func writeHoursNote(for stub: HoursStub) async -> HoursNote? {
+  func writeHoursNote(for stub: HoursStub) async -> (note: HoursNote, side: SourceChip.Side?)? {
     guard let review = hoursReview(stub), let settings = hoursSettings,
           let request = Slots.cloudBody(kind: review.gap.state.rawValue, tone: "polite"),
           let data = try? JSONEncoder().encode(request) else {
@@ -287,6 +299,7 @@ extension AppModel {
     let ready = flags.isCloudOn && online
     let models = ready ? config.modelList(ModelLists.lightKey) : []
     var note: Note?
+    var side: SourceChip.Side?
     if prompt(.note) != nil, !models.isEmpty {
       let body = String(decoding: data, as: UTF8.self)
       #if DEBUG
@@ -297,7 +310,10 @@ extension AppModel {
       let result = await hoursAnswer(spec, prompt: body, generating: HoursNoteAnswer.self) { answer in
         Slots.checkNote(answer.checkedInput) ? .pass : .reject(reason: "note_slots", rule: "Keep each slot and omit all digits.")
       }
-      note = result.answer?.value.checkedInput
+      if let answer = result.answer, Slots.checkNote(answer.value.checkedInput) {
+        note = answer.value.checkedInput
+        side = Self.side(answer.source, reported: answer.sourceReported)
+      }
     }
     guard let template = try? HoursNote.template(model: note, shared: shared) else {
       log("payroll_note_write", ["source": .word(note == nil ? "builtin" : "cloud"), "result": .word("failed")])
@@ -314,6 +330,6 @@ extension AppModel {
       "GAP_HOURS": gap.gapMinutes.map { HoursFormat.hours(abs($0)) } ?? "",
       "GAP_MONEY": gap.gapMoneyCents.map { HoursFormat.money(abs($0), currency: settings.currency) } ?? "",
     ]
-    return HoursNote(id: stub.id, note: HoursNote.fill(template, values: values), sentAt: nil)
+    return (HoursNote(id: stub.id, note: HoursNote.fill(template, values: values), sentAt: nil), side)
   }
 }

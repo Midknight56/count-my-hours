@@ -12,6 +12,7 @@ struct HoursPayrollNoteScreen: View {
   @State private var writing = false
   @State private var copied = false
   @State private var failed = false
+  @State private var readSide: SourceChip.Side?
 
   var body: some View {
     let saved = app.hoursNote(id)
@@ -20,10 +21,15 @@ struct HoursPayrollNoteScreen: View {
     }
     let ready = displayed.map(HoursNote.exportable) == true && !editing
     HoursPageView(title: "s10.title", back: back) {
-      if !editing {
-        HoursAction(key: "s10.write", id: "s10.write", icon: T.icon.write, action: write)
-          .fixedSize(horizontal: true, vertical: false)
-          .disabled(writing)
+      if !editing || readSide != nil {
+        FlowLayout(spacing: T.gap) {
+          if !editing {
+            HoursAction(key: "s10.write", id: "s10.write", icon: T.icon.write, action: write)
+              .fixedSize(horizontal: true, vertical: false)
+              .disabled(writing)
+          }
+          if let readSide { SourceChip(side: readSide) }
+        }
       }
       if editing, let displayed {
         let missing = HoursNote.missingSlots(in: displayed)
@@ -115,8 +121,9 @@ struct HoursPayrollNoteScreen: View {
     guard let stub = app.hoursStubs.first(where: { $0.id == id }), let scope = app.activeHoursScope?.id else { return }
     writing = true
     Task {
-      if let note = await app.writeHoursNote(for: stub), scope == app.activeHoursScope?.id {
-        failed = !app.saveHoursNote(note)
+      if let result = await app.writeHoursNote(for: stub), scope == app.activeHoursScope?.id {
+        failed = !app.saveHoursNote(result.note)
+        if !failed { readSide = result.side }
       } else {
         failed = true
       }
