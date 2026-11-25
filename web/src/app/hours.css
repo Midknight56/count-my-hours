@@ -84,6 +84,11 @@
 .gap-box .icon { flex: none; }
 .gap-box > span { flex: 1 1 0; min-width: 0; }
 .mono-values .row-value { font-family: var(--mono); }
+/* The week card and the pay table stand apart, as cards do. */
+.mono-values { display: flex; flex-direction: column; gap: var(--gap); }
+/* A label in a card is as wide as its words, and a quoted line is drawn as a quote. */
+.card > .chip { align-self: flex-start; }
+blockquote.quote { margin: 0; }
 /* Times, hours and money as the board draws them: the number face, body size, the text colour. */
 .row-sub .row-figure, .week-rows .row-sub .mono { font-size: 1rem; font-weight: 500; color: var(--text); }
 .week-rows .row-name { font-size: var(--fs-chip); font-weight: 600; }

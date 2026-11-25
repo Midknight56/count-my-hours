@@ -71,7 +71,7 @@ export function Rules() {
       {data.cards.map((card) => <article class="card stack-s" key={card.id}>
         <h3>{t(`s12.${card.topic}`)}</h3>
         <SourceChip source={card.readSource} />
-        <blockquote>{displayWords(card.quote)}</blockquote>
+        <blockquote class="quote">{displayWords(card.quote)}</blockquote>
         <p>{t('s12.source')}{': '}{displayWords(card.source_name)}</p>
       </article>)}
     </>}
