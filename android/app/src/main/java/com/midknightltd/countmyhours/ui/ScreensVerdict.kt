@@ -1,5 +1,6 @@
 package com.midknightltd.countmyhours.ui
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,19 +55,26 @@ fun VerdictScreen(core: Core, nav: NavState, id: String) {
             SectionTitle(S("s09.weeks"))
             ListCard {
                 report.totals.weeks.forEachIndexed { index, week ->
+                    val regular = hours(week.regularMinutes)
+                    val over = hours(week.overtimeMinutes)
                     ListRow(
                         name = formatWeekOf(week.start),
-                        sub = S("s09.regular") + " " + hours(week.regularMinutes) + "  ·  " + S("s12.overtime") + " " + hours(week.overtimeMinutes),
+                        nameStyle = Type.small.copy(fontWeight = FontWeight.SemiBold),
+                        subStyled = figures(S("s09.regular") + " " + regular + "  ·  " + S("s12.overtime") + " " + over, regular, over),
                         divider = index > 0,
                     )
                 }
             }
         }
         ListCard {
-            ListRow(name = S("s09.regular"), value = hours(report.totals.regularMinutes))
-            ListRow(name = S("s09.overtime"), value = hours(report.totals.overtimeMinutes), divider = true)
-            ListRow(name = S("s09.expected"), value = amount(gap.expectedGrossCents, settings.currency), divider = true)
-            units(stub.word("gross"), 100)?.let { ListRow(name = S("s09.gross"), value = amount(it, settings.currency), divider = true) }
+            // The pay table: plain labels, numbers in the number face, money heavier.
+            val label = Type.body
+            val number = Type.money
+            val money = number.copy(fontWeight = FontWeight.SemiBold)
+            ListRow(name = S("s09.regular"), value = hours(report.totals.regularMinutes), nameStyle = label, valueStyle = number)
+            ListRow(name = S("s09.overtime"), value = hours(report.totals.overtimeMinutes), divider = true, nameStyle = label, valueStyle = number)
+            ListRow(name = S("s09.expected"), value = amount(gap.expectedGrossCents, settings.currency), divider = true, nameStyle = label, valueStyle = money)
+            units(stub.word("gross"), 100)?.let { ListRow(name = S("s09.gross"), value = amount(it, settings.currency), divider = true, nameStyle = label, valueStyle = money) }
         }
         if (settings.rounding > 0) HoursText(roundingLine(report.rounded, settings.rounding, settings.currency))
     }

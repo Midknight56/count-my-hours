@@ -102,8 +102,9 @@ fun HomeScreen(core: Core, nav: NavState) {
                     active.forEachIndexed { index, shift ->
                         ListRow(
                             name = formatDay(shift.word("date").orEmpty()),
-                            sub = formatTimeRange(shift.word("start").orEmpty(), shift.word("end").orEmpty()) +
+                            subStyled = figures(formatTimeRange(shift.word("start").orEmpty(), shift.word("end").orEmpty()) +
                                 if (shift.flag("planned")) "  " + S("s06.planned") else "",
+                                formatTimeRange(shift.word("start").orEmpty(), shift.word("end").orEmpty())),
                             onClick = { nav.to(Screen.Shift(shift.word("id").orEmpty())) },
                             divider = index > 0,
                             modifier = Modifier.testTag("shift-row"),

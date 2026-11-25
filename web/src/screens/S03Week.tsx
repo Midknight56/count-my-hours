@@ -75,7 +75,7 @@ export function Week() {
       <Button onClick={() => go('stub-check')}>{t('s03.check_stub')}</Button>
     </div>
     {active.length ? <ListCard>{active.map((shift) => <ListRow key={shift.id} onClick={() => go('shift/' + shift.id)}
-      name={formatDay(shift.date)} sub={<>{shiftTimeLabel(shift.start, shift.end)}{shift.planned ? ` ${t('s06.planned')}` : ''}</>} />)}</ListCard>
+      name={formatDay(shift.date)} sub={<><span class="mono row-figure">{shiftTimeLabel(shift.start, shift.end)}</span>{shift.planned ? ` ${t('s06.planned')}` : ''}</>} />)}</ListCard>
       : <p>{t('s03.empty')}</p>}
   </HoursScreen>;
 }

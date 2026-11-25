@@ -37,14 +37,14 @@ export function Verdict({ id }: { id?: string }) {
       </section>
       {view.state === 'cannot_tell' && <p>{t('s09.missing')}</p>}
       <h2 class="section-title">{t('s09.weeks')}</h2>
-      <div class="mono-values"><ListCard label={t('s09.weeks')}>{view.totals.weeks.map((week) => <ListRow key={week.start} name={verdictWeekLabel(week.start)}
-        sub={<>{t('s09.regular')} <span class="mono">{hours(week.regular_minutes)}</span> · {t('s12.overtime')} <span class="mono">{hours(week.overtime_minutes)}</span></>} />)}</ListCard>
-      <ListCard>
+      <div class="mono-values"><div class="week-rows"><ListCard label={t('s09.weeks')}>{view.totals.weeks.map((week) => <ListRow key={week.start} name={verdictWeekLabel(week.start)}
+        sub={<>{t('s09.regular')} <span class="mono">{hours(week.regular_minutes)}</span> · {t('s12.overtime')} <span class="mono">{hours(week.overtime_minutes)}</span></>} />)}</ListCard></div>
+      <div class="pay-rows"><ListCard>
         <ListRow name={t('s09.regular')} value={hours(view.totals.regular_minutes)} />
         <ListRow name={t('s09.overtime')} value={hours(view.overtimeMinutes)} />
-        <ListRow name={t('s09.expected')} value={money(view.expected_gross_cents, workspace.currency)} />
-        {stub.gross !== null && <ListRow name={t('s09.gross')} value={money(Math.round(stub.gross * 100), workspace.currency)} />}
-      </ListCard></div>
+        <ListRow name={t('s09.expected')} value={<span class="money">{money(view.expected_gross_cents, workspace.currency)}</span>} />
+        {stub.gross !== null && <ListRow name={t('s09.gross')} value={<span class="money">{money(Math.round(stub.gross * 100), workspace.currency)}</span>} />}
+      </ListCard></div></div>
       <p>{view.roundingLine}</p>
       {(view.state === 'short' || view.state === 'over') &&
         <BottomAction><Button kind="main" wide onClick={() => go('payroll-note/' + stub.id)}><Icon name="edit_note" /><span>{t('s09.note')}</span></Button></BottomAction>}

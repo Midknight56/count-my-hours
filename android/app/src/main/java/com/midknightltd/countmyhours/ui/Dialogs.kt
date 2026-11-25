@@ -116,8 +116,8 @@ internal fun ThemedDatePicker(selected: LocalDate?, today: LocalDate, dismiss: (
                         Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                             DatePicker(state = state, showModeToggle = false, colors = DatePickerDefaults.colors(containerColor = Tokens.p.surface))
                         }
-                        Row(Modifier.align(Alignment.End).padding(horizontal = Tokens.inner, vertical = Tokens.inner),
-                            horizontalArrangement = Arrangement.spacedBy(Tokens.inner)) {
+                        // The system box's own room round its buttons: 6 at the end, 8 below.
+                        Row(Modifier.align(Alignment.End).padding(end = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(Tokens.inner)) {
                             QuietButton(text = S("common.cancel"), onClick = dismiss)
                             QuietButton(text = S("common.done"), enabled = state.selectedDateMillis != null, onClick = {
                                 state.selectedDateMillis?.let { save(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }

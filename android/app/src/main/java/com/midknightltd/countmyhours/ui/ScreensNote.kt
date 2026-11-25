@@ -3,6 +3,8 @@ package com.midknightltd.countmyhours.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,8 +80,10 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             HoursText(report?.gap?.line ?: S("s09.cannot_tell"))
             return@ScreenFrame
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-            ActionButton(text = S("s10.write"), kind = ActionKind.Second, icon = "edit_note", enabled = !busy, onClick = {
+        // Write is as wide as its words need (the board); what follows it drops under it when there is no room.
+        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+            verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+            ActionButton(text = S("s10.write"), modifier = Modifier.width(IntrinsicSize.Max), kind = ActionKind.Second, icon = "edit_note", enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
                     try {

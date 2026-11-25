@@ -83,6 +83,12 @@
 .gap-box .icon { flex: none; }
 .gap-box > span { flex: 1 1 0; min-width: 0; }
 .mono-values .row-value { font-family: var(--mono); }
+/* Times, hours and money as the board draws them: the number face, body size, the text colour. */
+.row-sub .row-figure, .week-rows .row-sub .mono { font-size: 1rem; font-weight: 500; color: var(--text); }
+.week-rows .row-name { font-size: var(--fs-chip); font-weight: 600; }
+.pay-rows .row-name { font-size: 1rem; font-weight: 400; }
+.pay-rows .row-value { font-weight: 500; }
+.pay-rows .money { font-weight: 600; }
 .section-title { margin: 6px 0 0; font-size: 20px; font-weight: 800; }
 
 /* Note to payroll: Write at the top, with the chip that says where it was written. */

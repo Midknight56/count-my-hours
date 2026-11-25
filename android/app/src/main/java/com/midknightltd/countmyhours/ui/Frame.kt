@@ -3,6 +3,8 @@ package com.midknightltd.countmyhours.ui
 // The frame shared by every app (redesign of 24 Nov 2026): icons, the status chips, the two-row header (Back or the
 // app name with the chips, then the screen's large title), the tab bar with icons, the pinned bar of a task screen,
 // and list rows. Words come from strings; nothing here changes what a screen does, only where things sit.
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -421,6 +423,12 @@ fun ListRow(
     chevron: Boolean = onClick != null,
     divider: Boolean = false,
     enabled: Boolean = true,
+    /** The name's style where a board draws it smaller or lighter than a list name. */
+    nameStyle: TextStyle? = null,
+    /** A second line with parts of its own style (times and hours in the number face); drawn in place of [sub]. */
+    subStyled: AnnotatedString? = null,
+    /** The value's style, its colour included, where a board draws it as a number in the text colour. */
+    valueStyle: TextStyle? = null,
 ) {
     // 6 dp above and below each row: the tap areas of two rows sit 12 dp apart, with the hairline in the gap.
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -445,7 +453,8 @@ fun ListRow(
                 Column {
                     // A name whose longest word is wider than the row steps down until no line ends inside a word.
                     var step by remember(name) { mutableFloatStateOf(1f) }
-                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp * step), color = Tokens.p.text, onTextLayout = { layout ->
+                    val named = nameStyle ?: Type.bodyBold.copy(fontSize = 18.sp)
+                    Text(name, style = named.copy(fontSize = named.fontSize * step), color = Tokens.p.text, onTextLayout = { layout ->
                         val text = layout.layoutInput.text.text
                         val broken = (0 until layout.lineCount - 1).any { line ->
                             val end = layout.getLineEnd(line, visibleEnd = false)
@@ -453,9 +462,12 @@ fun ListRow(
                         }
                         if (broken && step > 0.5f) step *= 0.95f
                     })
-                    if (sub != null) Text(sub, style = Type.small, color = Tokens.p.secondText)
+                    if (subStyled != null) Text(subStyled, style = Type.small.copy(lineHeight = 22.sp), color = Tokens.p.secondText)
+                    else if (sub != null) Text(sub, style = Type.small, color = Tokens.p.secondText)
                 }
-                if (value != null) Text(value, style = Type.body, color = Tokens.p.secondText)
+                if (value != null) {
+                    if (valueStyle == null) Text(value, style = Type.body, color = Tokens.p.secondText) else Text(value, style = valueStyle)
+                }
             }
             if (chevron) AppIcon("chevron_right", tint = Tokens.p.secondText)
         }
