@@ -95,7 +95,7 @@ struct HoursStubCheckScreen: View {
       }
       if pasting {
         HoursField(key: "s08.paste_label", value: $pasted, multiline: true).focused($pasteFocus)
-        HoursAction(key: busy ? "common.reading" : "common.next", id: "s08.read", primary: true, action: read)
+        HoursAction(key: busy ? (app.hoursCredentialWaitKey(for: .stub) ?? "common.reading") : "common.next", id: "s08.read", primary: true, action: read)
           .disabled(busy || pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
       if let problem { ErrorLine(text: S.t(problem)) }

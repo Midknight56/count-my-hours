@@ -57,6 +57,12 @@ extension AppModel {
                  credentialClock: credentialClock, onCredentialWait: onCredentialWait)
   }
 
+  func runHoursRead<T: Generable>(_ spec: FeatureSpec, prompt: String, generating type: T.Type,
+                                 credentialClock: any HybridKit.Clock = SystemClock(),
+                                 check: @escaping @Sendable (T) -> CheckResult = { _ in .pass }) async -> RunOutcome<T> {
+    await hoursAnswer(spec, prompt: prompt, approved: true, generating: type, credentialClock: credentialClock, check: check)
+  }
+
   private func prompt(_ feature: HoursFeature, values: [String: String] = [:]) -> String? {
     let file = shared.appending(path: "prompts/" + feature.promptFile)
     guard let template = try? String(contentsOf: file, encoding: .utf8) else { return nil }
@@ -115,7 +121,12 @@ extension AppModel {
     // The scripted device handles the fixture as text because the router accepts files only on cloud routes.
     if HoursDemo.scriptSchedule(picture, on: self) { files = [] }
     #endif
-    let result = await hoursRouter().run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
+    let call = UUID()
+    defer { hoursCredentialWaits.removeValue(forKey: call) }
+    let router = hoursRouter { [weak self] _ in
+      await self?.showHoursCredentialWait(for: .schedule, call: call)
+    }
+    let result = await router.run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
       (try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8))) == nil
         ? .reject(reason: "schema", rule: "Return JSON with a days list.") : .pass
     }
@@ -223,7 +234,12 @@ extension AppModel {
     #if DEBUG
     HoursDemo.scriptStub(text, on: self)
     #endif
-    let result = await hoursRouter().run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
+    let call = UUID()
+    defer { hoursCredentialWaits.removeValue(forKey: call) }
+    let router = hoursRouter { [weak self] _ in
+      await self?.showHoursCredentialWait(for: .stub, call: call)
+    }
+    let result = await router.run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
     guard let answer = result.answer else {
       logRead("none", "failed")
       return nil

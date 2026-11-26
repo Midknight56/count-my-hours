@@ -43,7 +43,7 @@ struct HoursScheduleScreen: View {
           .accessibilityIdentifier("s06.camera")
           .onChange(of: item) { _, value in Task { await load(value) } }
         }
-        HoursAction(key: busy ? "common.reading" : "s06.read", id: "s06.read", primary: true) { read() }
+        HoursAction(key: busy ? (app.hoursCredentialWaitKey(for: .schedule) ?? "common.reading") : "s06.read", id: "s06.read", primary: true) { read() }
           .disabled(busy || picture == nil || writtenName.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
       } else {
         Text(S.t("s06.no_model")).font(T.body).accessibilityIdentifier("s06.no_model")
