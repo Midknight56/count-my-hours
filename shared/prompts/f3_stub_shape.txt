@@ -1,3 +1,3 @@
 Answer with one JSON object and nothing else, shaped like this:
-{"period_start":{"value":"<date as written>","quote":"<exact words>"},"period_end":{"value":"<date as written>","quote":"<exact words>"},"regular_hours":{"value":0,"quote":"<exact words>"},"overtime_hours":{"value":0,"quote":"<exact words>"},"rate":{"value":0,"quote":"<exact words>"},"gross":{"value":0,"quote":"<exact words>"}}
+{"period_start":{"value":"<date as written>","quote":"<label and value as written>"},"period_end":{"value":"<date as written>","quote":"<label and value as written>"},"regular_hours":{"value":0,"quote":"<label and value as written>"},"overtime_hours":{"value":0,"quote":"<label and value as written>"},"rate":{"value":0,"quote":"<label and value as written>"},"gross":{"value":0,"quote":"<label and value as written>"}}
 Put null in place of a field the stub does not show.
