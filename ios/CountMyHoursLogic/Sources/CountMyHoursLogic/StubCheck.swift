@@ -1,3 +1,5 @@
+import Foundation
+
 public struct Quoted<Value: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
     public let value: Value
     public let quote: String
@@ -101,24 +103,36 @@ public enum StubCheck {
         )
     }
 
-    private static func quoteIsGrounded(_ quote: String, sourceText: String?) -> Bool {
-        !quote.jsTrimmed.isEmpty && (sourceText?.literallyContains(quote) ?? true)
+    /// A label alone can ground a value only on a single pasted line with one token of that kind.
+    private static func wordsFor(_ quote: String, sourceText: String?, tokens: (String) -> [TextMatch],
+                                 matches: (TextMatch) -> Bool) -> String? {
+        guard !quote.jsTrimmed.isEmpty, sourceText?.literallyContains(quote) ?? true else { return nil }
+        if tokens(quote).contains(where: matches) { return quote }
+
+        let lines = sourceText?.replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: "\n").filter { $0.literallyContains(quote) }
+        guard let lines, lines.count == 1, let line = lines.first?.jsTrimmed, !line.isEmpty else { return nil }
+        let found = tokens(line)
+        guard found.count == 1, let token = found.first, matches(token) else { return nil }
+        return line
     }
 
     private static func checkDate(_ field: Quoted<String>?, sourceText: String?) -> Quoted<String>? {
-        guard let field, quoteIsGrounded(field.quote, sourceText: sourceText), let date = DayRef.writtenDate(field.value),
-              dateInQuote.all(in: field.quote).contains(where: { DayRef.writtenDate($0[0]!) == date }) else { return nil }
-        return Quoted(value: date, quote: field.quote)
+        guard let field, let date = DayRef.writtenDate(field.value),
+              let words = wordsFor(field.quote, sourceText: sourceText, tokens: dateInQuote.all(in:), matches: {
+                  DayRef.writtenDate($0[0]!) == date
+              }) else { return nil }
+        return Quoted(value: date, quote: words)
     }
 
     private static func checkNumber(_ field: Quoted<Double>?, sourceText: String?, max: Double, units: Double) -> Quoted<Int>? {
-        guard let field, quoteIsGrounded(field.quote, sourceText: sourceText),
-              field.value.isFinite, (0...max).contains(field.value) else { return nil }
-        let digits = dateInQuote.replacing(in: field.quote, with: " ")
-        let grounded = numberInQuote.all(in: digits).contains {
-            Double($0[0]!.filter { $0 != "," }) == field.value
-        }
-        guard grounded, let whole = Int(exactly: jsRound(field.value * units)), whole <= maxSafeInteger else { return nil }
-        return Quoted(value: whole, quote: field.quote)
+        guard let field, field.value.isFinite, (0...max).contains(field.value),
+              let words = wordsFor(field.quote, sourceText: sourceText, tokens: { text in
+                  numberInQuote.all(in: dateInQuote.replacing(in: text, with: " "))
+              }, matches: {
+                  Double($0[0]!.filter { $0 != "," }) == field.value
+              }),
+              let whole = Int(exactly: jsRound(field.value * units)), whole <= maxSafeInteger else { return nil }
+        return Quoted(value: whole, quote: words)
     }
 }
