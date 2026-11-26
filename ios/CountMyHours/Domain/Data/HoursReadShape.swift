@@ -30,25 +30,14 @@ nonisolated struct HoursReadShape {
         ["start", "end"].contains { key in row[key]?.stringValue.flatMap(compactClock) != nil }
       }) == true else { return nil }
     }
-    var input = raw
-    var omitted: [LeftOut] = []
-    if feature == .stub, var fields = raw.objectValue {
-      let required = schema.schema["required"]?.arrayValue?.compactMap(\.stringValue) ?? []
-      guard required.contains(where: { fields[$0] != nil }) else { return nil }
-      for key in required where fields[key] == nil {
-        fields[key] = .null
-        omitted.append(LeftOut(path: "/" + key, raw: .null))
-      }
-      input = .object(fields)
-    }
-    guard case let .success(repaired) = schema.salvageDeviceAnswer(input, retype: { path, text in
+    guard case let .success(repaired) = schema.salvageDeviceAnswer(raw, retype: { path, text in
       retype(feature, path: path, text: text)
     }) else { return nil }
     // The person must review the entire shift line when any shift entry is lost.
     if feature == .shift, repaired.leftOut.contains(where: {
       $0.path.wholeMatch(of: #//shifts/[0-9]+/#) != nil
     }) { return nil }
-    return Self(value: repaired.value, leftOut: repaired.leftOut + omitted)
+    return Self(value: repaired.value, leftOut: repaired.leftOut)
   }
 
   private static func parse(_ text: String, feature: HoursFeature) -> JSONValue? {
@@ -80,20 +69,7 @@ nonisolated struct HoursReadShape {
     case .schedule:
       guard path.wholeMatch(of: #//days/[0-9]+/(start|end)/#) != nil else { return nil }
       return compactClock(text).map(JSONValue.string)
-    case .stub:
-      switch path {
-      case "/regular_hours/value", "/overtime_hours/value":
-        return ValueReaders.number(text, allowedUnits: ["h", "hr", "hrs", "hour", "hours"]).map(JSONValue.number)
-      case "/rate/value":
-        let amount = text.trimmingCharacters(in: .whitespacesAndNewlines)
-          .wholeMatch(of: #/([$][0-9,.]+)\s*(?:/\s*(?:h|hr|hrs|hour)|per hour)/#.ignoresCase())?.1
-        return ValueReaders.number(amount.map(String.init) ?? text, allowedUnits: ["$"]).map(JSONValue.number)
-      case "/gross/value":
-        return ValueReaders.number(text, allowedUnits: ["$"]).map(JSONValue.number)
-      default:
-        return nil
-      }
-    case .rules, .note:
+    case .stub, .rules, .note:
       return nil
     }
   }

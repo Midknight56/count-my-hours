@@ -23,8 +23,8 @@ nonisolated enum HoursFeature: String {
 
   var repairsDeviceAnswer: Bool {
     switch self {
-    case .shift, .schedule, .stub: true
-    case .rules, .note: false
+    case .shift, .schedule: true
+    case .stub, .rules, .note: false
     }
   }
 
@@ -315,7 +315,7 @@ extension AppModel {
     return shifts.isEmpty ? .noTimes : .proposals(shifts, side)
   }
 
-  func readStub(_ text: String) async -> (stub: CheckedStub, side: SourceChip.Side?, leftOut: [LeftOut])? {
+  func readStub(_ text: String) async -> (stub: CheckedStub, side: SourceChip.Side?)? {
     func logRead(_ source: String, _ result: String) {
       log("stub_read", ["source": .word(source), "input": .word("paste"), "result": .word(result)])
     }
@@ -333,21 +333,12 @@ extension AppModel {
     return result
   }
 
-  func runStubRead(_ text: String?) async -> (stub: CheckedStub, side: SourceChip.Side?, leftOut: [LeftOut])? {
-    var spec = hoursSpec(.stub)
-    spec.instructions = (spec.instructions ?? "") + """
-
-    Answer with one JSON object. Each present field has value and quote. For example:
-    {"period_start":null,"period_end":null,"regular_hours":{"value":32,"quote":"Regular 32 hours"},
-    "overtime_hours":null,"rate":null,"gross":null}
-    """
-    let result = await checkHoursJSON(spec, prompt: text ?? "", rule: "Copy each value with its quote.") { value, source in
-      guard let stub = try? JSONDecoder().decode(StubAnswer.self, from: Data(value.serialized().utf8))
-      else { return nil as CheckedStub? }
-      return StubCheck.checkModelStub(stub, sourceText: text, device: source == .onDevice, readSlashDate: ValueReaders.date)
-    }
-    guard case let .answer(stub, _, side, leftOut) = result else { return nil }
-    return (stub, side, leftOut)
+  func runStubRead(_ text: String?) async -> (stub: CheckedStub, side: SourceChip.Side?)? {
+    let result = await hoursAnswer(hoursSpec(.stub), prompt: text ?? "", generating: HoursStubAnswer.self)
+    guard let answer = result.answer, !answer.sourceReported || answer.source == .onDevice else { return nil }
+    let stub = StubCheck.checkModelStub(answer.value.checkedInput, sourceText: text, device: true,
+                                       readSlashDate: ValueReaders.date)
+    return (stub, Self.side(answer.source, reported: answer.sourceReported))
   }
 
   func prepareHoursQueue() async {

@@ -25,7 +25,7 @@ struct WorkspaceFixture {
   private var folder: URL { FileManager.default.temporaryDirectory.appending(path: id) }
 
   func makeApp(steps: [FakeBackend.Step] = [], account: (any AccountRemote)? = nil, online: Bool = true,
-               shared: URL? = nil, backend: FakeBackend? = nil,
+               shared: URL? = nil, backend: (any ModelBackend)? = nil,
                finishedJobHandlers: [String: (CloudJob, Workspace) -> Workspace?] = [:]) -> AppModel {
     AppModel(shared: shared, folder: folder, defaults: UserDefaults(suiteName: id)!,
              backend: backend ?? FakeBackend(steps), online: online, account: account,
