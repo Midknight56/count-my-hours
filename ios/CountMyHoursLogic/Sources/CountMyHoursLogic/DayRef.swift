@@ -15,6 +15,21 @@ public enum DayRef {
     private static let dayFirst = regex(
         #"\A([0-9]{1,2})(?:st|nd|rd|th)?\#(jsSpace)+([a-z]+)\.?(?:,?\#(jsSpace)+([0-9]{4}))?\z"#
     )
+    private static let lineDate = {
+        let month = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+        // Use the same ASCII word boundaries and whitespace as the web patterns.
+        let start = #"(?<!(?-i:[A-Za-z0-9_]))"#
+        let end = #"(?!(?-i:[A-Za-z0-9_]))"#
+        let year = #"(?:,?\#(jsSpace)+([0-9]{4})\#(end))?"#
+        let parts = [
+            #"\#(start)[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}\#(end)"#,
+            #"\#(start)\#(month)\#(end)\.?\#(jsSpace)+([0-9]{1,2})(?:st|nd|rd|th)?(?![0-9]|:[0-9])\#(year)"#,
+            #"\#(start)([0-9]{1,2})(?:st|nd|rd|th)?\#(jsSpace)+(?:of\#(jsSpace)+)?\#(month)\#(end)\.?\#(year)"#,
+            #"(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?(?![0-9/])(?!\#(jsSpace)*(?:an?\#(jsSpace)+)?(?:hours?|hrs?|h\#(end)|days?|of\#(end)))"#,
+            #"\#(start)([0-9]{1,2})-([0-9]{1,2})-([0-9]{4})\#(end)"#,
+        ]
+        return regex(parts.joined(separator: "|"), options: .caseInsensitive)
+    }()
     private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -84,6 +99,26 @@ public enum DayRef {
         }
         let month = months.firstIndex { $0 == named.month || String($0.prefix(3)) == named.month }
         return calendarDate(year: named.year ?? currentYear, month: month.map { $0 + 1 }, day: named.day)
+    }
+
+    /// Each written date contributes its distinct, valid readings.
+    static func lineDates(_ line: String, today: String) -> [[String]] {
+        let year = String(today.prefix(4))
+        return lineDate.all(in: line).compactMap { hit -> [String]? in
+            if let month = hit[1] ?? hit[5], let day = hit[2] ?? hit[4] {
+                if month.lowercased() == "may", month != "May" { return nil }
+                let writtenYear = hit[3] ?? hit[6] ?? year
+                return writtenDate("\(month) \(day)", currentYear: writtenYear).map { [$0] }
+            }
+            if let first = hit[7] ?? hit[10], let second = hit[8] ?? hit[11] {
+                let writtenYear = hit[9] ?? hit[12] ?? year
+                let monthFirst = writtenDate("\(first)/\(second)", currentYear: writtenYear)
+                let dayFirst = writtenDate("\(second)/\(first)", currentYear: writtenYear)
+                let dates = [monthFirst, dayFirst == monthFirst ? nil : dayFirst].compactMap { $0 }
+                return dates.isEmpty ? nil : dates
+            }
+            return hit[0].flatMap { writtenDate($0) }.map { [$0] }
+        }
     }
 
     public static func resolveDayRef(_ ref: String, today: String) -> String? {

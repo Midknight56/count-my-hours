@@ -111,15 +111,26 @@ public enum ShiftCheck {
     public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String) throws -> [ProposedShift]? {
         let lower = line.lowercased()
         let source = line as NSString
+        let written = DayRef.lineDates(line, today: today)
+        let only = written.count == 1 && written[0].count == 1 ? written[0][0] : nil
+        func dated(_ ref: String) -> String? {
+            if let only { return only }
+            guard let named = DayRef.resolveDayRef(ref, today: today) else { return nil }
+            // With multiple readings, keep the model's date only if the line supports it.
+            if !written.isEmpty {
+                return written.contains { $0.contains(named) } ? named : nil
+            }
+            let ref = ref.lowercased()
+            return ref == "today" || lower.literallyContains(ref) ? named : nil
+        }
+
         var shifts: [ProposedShift] = []
         var previousEnd = 0
         for (index, item) in answer.shifts.enumerated() {
             let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: previousEnd)
             guard let firstQuoteEnd,
                   let endQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.end, time: item.end, from: firstQuoteEnd) else { return nil }
-            let ref = item.dayRef.lowercased()
-            guard ref == "today" || lower.literallyContains(ref),
-                  (0...maxSafeInteger).contains(item.breakMinutes) else { return nil }
+            guard (0...maxSafeInteger).contains(item.breakMinutes) else { return nil }
 
             // The break the line writes wins over the model's number; a break of 0 no longer passes when one is written.
             var nextStart = source.length
@@ -138,7 +149,7 @@ public enum ShiftCheck {
             }
             let pause = writtenBreak ?? item.breakMinutes
 
-            guard let date = DayRef.resolveDayRef(item.dayRef, today: today) else { return nil }
+            guard let date = dated(item.dayRef) else { return nil }
             let endDate = item.end <= item.start ? try DayRef.addDays(date, 1) : date
             guard let start = try Time.localStamp(date, time: item.start, zone: zone),
                   let end = try Time.localStamp(endDate, time: item.end, zone: zone) else { return nil }
