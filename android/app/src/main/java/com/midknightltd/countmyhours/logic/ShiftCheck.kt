@@ -100,6 +100,16 @@ fun shiftFromTimes(date: String, start: String, end: String, pause: Int, zone: S
 fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String): List<JsonObject>? {
     val items = answer["shifts"] as? JsonArray ?: return null
     var previousEnd = 0
+    // The line's own date wins over what the model calls it: it answered "today" for a line that names November 2.
+    val written = lineDates(line, today)
+    val only = written.singleOrNull()?.singleOrNull()
+    fun dated(ref: String): String? {
+        if (only != null) return only
+        val named = resolveDayRef(ref, today)
+        // Two dates, or a number date that reads two ways: kept only when the model names one of them.
+        if (written.isNotEmpty()) return named?.takeIf { date -> written.any { date in it } }
+        return named?.takeIf { ref.equals("today", true) || line.contains(ref, true) }
+    }
     return items.mapIndexed { index, item ->
         val row = item as? JsonObject ?: return null
         val ref = row.word("day_ref") ?: return null
@@ -110,7 +120,6 @@ fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String
         val first = timeQuoteEnd(line, quotes.word("start").orEmpty(), start, previousEnd)
         val endQuoteEnd = if (first < 0) -1 else timeQuoteEnd(line, quotes.word("end").orEmpty(), end, first)
         if (endQuoteEnd < 0) return null
-        if (!ref.equals("today", true) && !line.contains(ref, true)) return null
         val next = items.getOrNull(index + 1) as? JsonObject
         val nextQuote = next?.shape("quotes")?.word("start").orEmpty()
         val nextStart = if (next == null) line.length
@@ -122,7 +131,7 @@ fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String
             val evidence = quotes.word("break_min") ?: line
             if (!line.contains(evidence) || !breakAppears(evidence, pause)) return null
         }
-        val shift = shiftFromTimes(resolveDayRef(ref, today) ?: return null, start, end, writtenBreak ?: pause, zone) ?: return null
+        val shift = shiftFromTimes(dated(ref) ?: return null, start, end, writtenBreak ?: pause, zone) ?: return null
         if ((shiftMinutes(shift) ?: 0) !in 1..(16 * 60)) return null
         shift
     }

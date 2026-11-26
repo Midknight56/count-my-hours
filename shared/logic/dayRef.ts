@@ -62,6 +62,42 @@ export function scheduleDate(day: string, today: string): string | null {
   return found.sort((a, b) => gap(a) - gap(b))[0] ?? null;
 }
 
+const lineDateParts = [
+  String.raw`\b\d{4}-\d{1,2}-\d{1,2}\b`,
+  String.raw`\b((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))\b\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?![\d]|:\d)(?:,?\s+(\d{4})\b)?`,
+  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))\b\.?(?:,?\s+(\d{4})\b)?`,
+  String.raw`(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])(?!\s*(?:an?\s+)?(?:hours?|hrs?|h\b|days?|of\b))`,
+  String.raw`\b(\d{1,2})-(\d{1,2})-(\d{4})\b`,
+];
+
+/**
+ * The dates a typed shift line writes out, each with the dates it can mean: one for 2026-11-02, Nov 2 or 2 November,
+ * two for a number date such as 11/02. A weekday alone is not a written date, "1/2 hour" is not one, and "may" counts
+ * as a month only with its capital.
+ */
+export function lineDates(line: string, today: string): string[][] {
+  const found: string[][] = [];
+  const year = today.slice(0, 4);
+  for (const hit of line.matchAll(new RegExp(lineDateParts.map((part) => `(?:${part})`).join('|'), 'gi'))) {
+    const [text, m1, d1, y1, d2, m2, y2, a, c, y3, e, f, y4] = hit;
+    const month = m1 ?? m2;
+    let readings: Array<string | null>;
+    if (month) {
+      if (month.toLowerCase() === 'may' && month !== 'May') continue;
+      const written = y1 ?? y2;
+      readings = [writtenDate(`${month} ${d1 ?? d2}${written ? ` ${written}` : ''}`, year)];
+    } else if (a ?? e) {
+      const first = (a ?? e)!;
+      const second = (c ?? f)!;
+      const written = y3 ?? y4 ?? year;
+      readings = [calendarDate(written, Number(first), second), calendarDate(written, Number(second), first)];
+    } else readings = [writtenDate(text)];
+    const dates = [...new Set(readings.filter((date): date is string => date !== null))];
+    if (dates.length) found.push(dates);
+  }
+  return found;
+}
+
 export function resolveDayRef(ref: string, today: string): string | null {
   if (dateMillis(today) === null) return null;
   const word = ref.trim().toLowerCase();

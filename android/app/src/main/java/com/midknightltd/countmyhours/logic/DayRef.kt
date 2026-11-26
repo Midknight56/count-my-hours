@@ -49,6 +49,41 @@ fun scheduleDate(day: String, today: String): String? {
         .minByOrNull { kotlin.math.abs(requireNotNull(calendarDay(it)).toEpochDay() - now.toEpochDay()) }
 }
 
+private val lineDate = Regex(
+    listOf(
+        """\b\d{4}-\d{1,2}-\d{1,2}\b""",
+        """\b((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))\b\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?![\d]|:\d)(?:,?\s+(\d{4})\b)?""",
+        """\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))\b\.?(?:,?\s+(\d{4})\b)?""",
+        """(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])(?!\s*(?:an?\s+)?(?:hours?|hrs?|h\b|days?|of\b))""",
+        """\b(\d{1,2})-(\d{1,2})-(\d{4})\b""",
+    ).joinToString("|") { "(?:$it)" },
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * The dates a typed shift line writes out, each with the dates it can mean: one for 2026-11-02, Nov 2 or 2 November,
+ * two for a number date such as 11/02. A weekday alone is not a written date, "1/2 hour" is not one, and "may" counts
+ * as a month only with its capital.
+ */
+fun lineDates(line: String, today: String): List<List<String>> {
+    val year = today.take(4)
+    return lineDate.findAll(line).mapNotNull { hit ->
+        fun part(index: Int) = hit.groups[index]?.value
+        val month = part(1) ?: part(5)
+        val first = part(7) ?: part(10)
+        val readings = if (month != null) {
+            if (month.lowercase(Locale.ROOT) == "may" && month != "May") return@mapNotNull null
+            val written = part(3) ?: part(6)
+            listOf(writtenDate(month + " " + (part(2) ?: part(4)) + (written?.let { " $it" } ?: ""), year))
+        } else if (first != null) {
+            val second = requireNotNull(part(8) ?: part(11))
+            val written = part(9) ?: part(12) ?: year
+            listOf(calendarDate(written, first, second), calendarDate(written, second, first))
+        } else listOf(writtenDate(hit.value))
+        readings.filterNotNull().distinct().takeIf { it.isNotEmpty() }
+    }.toList()
+}
+
 fun resolveDayRef(ref: String, today: String): String? {
     if (calendarDay(today) == null) return null
     val word = ref.trim().lowercase(Locale.ROOT)

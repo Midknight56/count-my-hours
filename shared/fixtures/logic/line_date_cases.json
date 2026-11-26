@@ -1,0 +1,351 @@
+{
+ "note": "The live on device model (25 Nov) answered 'today' or 'yesterday' for a line that names its date, and 'today' was accepted: the shift was filed on the wrong day. dates is each shift's date, or null when the read is refused.",
+ "cases": [
+  {
+   "name": "real answer: today for a dated line",
+   "line": "2026-11-02: Started at 09:00 and finished at 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "real answer: yesterday for a dated line",
+   "line": "2026-11-02: Started at 09:00 and finished at 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "yesterday",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "real answer: the line's own date",
+   "line": "2026-11-02: Started at 09:00 and finished at 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "2026-11-02",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "a month word, the model says today",
+   "line": "Nov 2: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "day then month, the model says a weekday",
+   "line": "2 November, 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "monday",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "an ordinal with of",
+   "line": "2nd of November 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "a number date, read the month first way",
+   "line": "11/02: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "11/02",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-02"
+   ]
+  },
+  {
+   "name": "a number date, the model reads the day first",
+   "line": "11/02: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "2026-02-11",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-02-11"
+   ]
+  },
+  {
+   "name": "a number date, the model agrees with neither",
+   "line": "11/02: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "a number date that reads one way only",
+   "line": "25/11: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-25"
+   ]
+  },
+  {
+   "name": "two dates, the model names neither",
+   "line": "2026-11-02 or 2026-11-03: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "two dates, the model names one",
+   "line": "2026-11-02 or 2026-11-03: 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "2026-11-03",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-03"
+   ]
+  },
+  {
+   "name": "a half is not a date",
+   "line": "worked 09:00 to 17:30 with 1/2 hour lunch",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-25"
+   ]
+  },
+  {
+   "name": "may as a verb is not a month",
+   "line": "worked 09:00 to 17:30, 2 may leave early",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-25"
+   ]
+  },
+  {
+   "name": "no written date, today",
+   "line": "worked 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-11-25"
+   ]
+  },
+  {
+   "name": "no written date, a day the line does not name",
+   "line": "worked 09:00 to 17:30",
+   "today": "2026-11-25",
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "yesterday",
+      "start": "09:00",
+      "end": "17:30",
+      "break_min": 0,
+      "quotes": {
+       "start": "09:00",
+       "end": "17:30"
+      }
+     }
+    ]
+   },
+   "dates": null
+  }
+ ]
+}

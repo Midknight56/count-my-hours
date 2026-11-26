@@ -1,4 +1,4 @@
-import { addDays, dateMillis, resolveDayRef, weekday } from './dayRef';
+import { lineDates, addDays, dateMillis, resolveDayRef, weekday } from './dayRef';
 import { localStamp, shiftMinutes } from './time';
 import { readWrittenBreak } from './shiftRules';
 import { containsDeviceOnly, removeNames, type DeviceOnlyText } from './ruleCheck';
@@ -89,6 +89,16 @@ function breakAppears(quote: string, minutes: number): boolean {
 /** A rejected proposal leaves the original line available for the pickers. */
 export function checkShiftLine(line: string, answer: ShiftAnswer, today: string, zone: string) {
   const lower = line.toLowerCase();
+  // The line's own date wins over what the model calls it: it answered "today" for a line that names November 2.
+  const written = lineDates(line, today);
+  const only = written.length === 1 && written[0]!.length === 1 ? written[0]![0]! : null;
+  const dated = (ref: string): string | null => {
+    if (only) return only;
+    const named = resolveDayRef(ref, today);
+    // Two dates, or a number date that reads two ways: kept only when the model names one of them.
+    if (written.length) return named && written.some((readings) => readings.includes(named)) ? named : null;
+    return ref.toLowerCase() === 'today' || lower.includes(ref.toLowerCase()) ? named : null;
+  };
   const shifts = [];
   let previousEnd = 0;
   for (const [index, item] of answer.shifts.entries()) {
@@ -96,7 +106,6 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     const firstQuoteEnd = timeQuoteEnd(line, quotes.start, start, previousEnd);
     const endQuoteEnd = firstQuoteEnd < 0 ? -1 : timeQuoteEnd(line, quotes.end, end, firstQuoteEnd);
     if (endQuoteEnd < 0) return null;
-    if (day_ref.toLowerCase() !== 'today' && !lower.includes(day_ref.toLowerCase())) return null;
     if (!Number.isSafeInteger(break_min) || break_min < 0) return null;
     const next = answer.shifts[index + 1];
     const nextStart = next ? timeQuoteEnd(line, next.quotes.start, next.start, endQuoteEnd) - next.quotes.start.length : line.length;
@@ -107,7 +116,7 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
       const evidence = quotes.break_min ?? line;
       if (!line.includes(evidence) || !breakAppears(evidence, break_min)) return null;
     }
-    const date = resolveDayRef(day_ref, today);
+    const date = dated(day_ref);
     if (!date) return null;
     const first = localStamp(date, start, zone);
     const last = localStamp(end <= start ? addDays(date, 1) : date, end, zone);
