@@ -51,9 +51,11 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                     } finally { busy = false }
                 }
             })
-        } else HoursText(S("s06.no_model"))
+        } else {
+            HoursText(if (gate is GateState.CheckFailed) gateLine(gate) else S("s06.no_model"))
+        }
         if (busy) WaitCard(S("common.reading"))
-        messageKey?.let { ErrorLine(S(it)) }
+        messageKey?.takeUnless { gate is GateState.CheckFailed && it == "s06.missed" }?.let { ErrorLine(S(it)) }
         SourceChip(source)
         for ((index, named) in rows) {
             val (day, row) = named

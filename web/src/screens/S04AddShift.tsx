@@ -65,7 +65,7 @@ export function AddShift() {
     setMessage('');
     setSource(null);
     try {
-      let result = await readShift(input, today, zone());
+      let result = await readShift(input, today, zone(), gate);
       if (result.kind === 'pickers' && result.reason === 'no_model' && owner === app.store) {
         const workspace = app.repo.snap().workspace as HoursWorkspace | null;
         result = await offerShiftCloud(input, today, workspace ?? {});

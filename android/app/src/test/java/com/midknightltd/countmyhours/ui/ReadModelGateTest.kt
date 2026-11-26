@@ -30,8 +30,12 @@ class ReadModelGateTest {
 
     private val shiftLine = "2026-11-02: Started at 09:00 and finished at 17:30"
 
-    private fun open(cloud: Boolean = false, screen: (DebugWorld) -> Screen): DebugWorld {
-        val world = DebugWorld(scope, device = FakeDeviceControl(DeviceStatus.DOWNLOADABLE),
+    private fun open(
+        cloud: Boolean = false,
+        device: FakeDeviceControl = FakeDeviceControl(DeviceStatus.DOWNLOADABLE),
+        screen: (DebugWorld) -> Screen,
+    ): DebugWorld {
+        val world = DebugWorld(scope, device = device,
             world = FakeWorld(deviceAvailable = false, online = cloud), online = cloud, today = PunchSeed.DAY)
         runBlocking { world.core.start() }
         PunchSeed.story(world.core)
@@ -107,8 +111,8 @@ class ReadModelGateTest {
         rule.onNode(hasContentDescription(S("s10.body")) and hasSetTextAction()).assertExists()
     }
 
-    private fun approveCloudRead(world: DebugWorld) {
-        rule.waitUntil(5000) {
+    private fun approveCloudRead(world: DebugWorld, approvalTimeoutMillis: Long = 5000) {
+        rule.waitUntil(approvalTimeoutMillis) {
             rule.waitForIdle()
             rule.onAllNodesWithTag("up-sheet").fetchSemanticsNodes().isNotEmpty()
         }
@@ -128,6 +132,37 @@ class ReadModelGateTest {
         rule.onNodeWithContentDescription(S("s04.line")).performTextInput(shiftLine)
         rule.onNodeWithText(S("s04.read")).assertIsEnabled().performScrollTo().performClick()
         approveCloudRead(world)
+    }
+
+    @Test fun aFailedShiftCheckOffersTypingWithoutBlamingTheLine() {
+        val device = FakeDeviceControl(beforeStatus = { error("status failed") })
+        open(device = device) { Screen.AddShift }
+        rule.onNodeWithContentDescription(S("s04.line")).performTextInput(shiftLine)
+        rule.onNodeWithText(S("s04.read")).assertIsEnabled().performScrollTo().performClick()
+        rule.onNodeWithText("Could not check the on device model. Try again.").assertExists()
+        rule.onNodeWithText(S("gate.type_it")).assertIsEnabled()
+        rule.onNodeWithText(S("s04.could_not_read")).assertDoesNotExist()
+    }
+
+    @Test fun aTimedOutShiftCheckKeepsNormalCloudApproval() {
+        var timeOut = false
+        val device = FakeDeviceControl(beforeStatus = { if (timeOut) awaitCancellation() else error("status failed") })
+        val world = open(cloud = true, device = device) { Screen.AddShift }
+        world.engine.script(FakeAnswer(SHIFT_READER, match = shiftLine, obj = walkShift("2026-11-02", "17:30")))
+        rule.onNodeWithContentDescription(S("s04.line")).performTextInput(shiftLine)
+        rule.runOnIdle { timeOut = true }
+        rule.onNodeWithText(S("s04.read")).assertIsEnabled().performScrollTo().performClick()
+        approveCloudRead(world, approvalTimeoutMillis = 10_000)
+        assertTrue(world.core.gate.state.value == GateState.CheckFailed(timedOut = true))
+    }
+
+    @Test fun aFailedScheduleCheckKeepsTypingAvailable() {
+        val device = FakeDeviceControl(beforeStatus = { error("status failed") })
+        open(device = device) { Screen.Schedule }
+        rule.onNodeWithText("Could not check the on device model. Try again.").assertExists()
+        rule.onNodeWithText(S("s06.type")).assertIsEnabled()
+        rule.onNodeWithText(S("s06.camera")).assertDoesNotExist()
+        rule.onNodeWithText(S("s06.missed")).assertDoesNotExist()
     }
 
     @Test fun writeAsksBeforeUsingTheCloud() {

@@ -51,4 +51,17 @@ class ModelBannerTest {
         assertTrue(typed && sent)
     }
 
+    @Test fun aTimedOutCheckUsesOneLineAndKeepsBothButtons() {
+        var typed = false
+        var sent = false
+        rule.setContent { ModelMissingCard(GateState.CheckFailed(timedOut = true), true, { typed = true }, { sent = true }) }
+        rule.onNodeWithText("Could not check the on device model. Try again.").assertExists()
+        rule.onNodeWithText(S("gate.missing")).assertDoesNotExist()
+        rule.onNodeWithText(S("gate.phone_none")).assertDoesNotExist()
+        rule.onNodeWithText(S("gate.error")).assertDoesNotExist()
+        rule.onNodeWithTag("model-type").performClick()
+        rule.onNodeWithTag("model-cloud").performClick()
+        assertTrue(typed && sent)
+    }
+
 }

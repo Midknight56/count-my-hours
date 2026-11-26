@@ -9,6 +9,7 @@ import com.midknightltd.hybridkit.ai.RunResult
 import com.midknightltd.hybridkit.core.FailureKind
 import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Side
+import com.midknightltd.hybridkit.gate.GateState
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
@@ -119,7 +120,9 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
         return value
     }
 
-    val offered = if (device?.failure?.kind == FailureKind.DEVICE_MISSING && cloudOpen() && online) preview() else null
+    val failure = device?.failure?.kind
+    val checkFailed = (gate.state.value as? GateState.CheckFailed)?.timedOut == true && failure == FailureKind.TIMEOUT
+    val offered = if ((failure == FailureKind.DEVICE_MISSING || checkFailed) && cloudOpen() && online) preview() else null
     if (offered != null && approveHoursText(SHIFT_READER, offered.word("line").orEmpty()) &&
         workspace.value.record?.id == workspaceId && cloudOpen() && online && preview() == offered) {
         val clean = offered.word("line").orEmpty()

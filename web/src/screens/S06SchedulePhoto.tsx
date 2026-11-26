@@ -5,6 +5,7 @@ import { formatDay } from '@shared/logic/display';
 import type { Attachment } from '@kit';
 import { HoursInput, HoursScreen, hoursRepo, useHours } from '../app/hoursView';
 import { app, guarded } from '../app/core';
+import { modelCheckFailed } from '../app/modelStatus';
 import { todayIso } from '../app/format';
 import { go } from '../app/route';
 import { isScheduleExample, prompts } from '../ai/features';
@@ -34,9 +35,10 @@ export function SchedulePhoto() {
     let input: Attachment | null = null;
     const owner = app.store;
     try {
-      if ((await app.hybrid.gate.check(['text', 'image'])).kind === 'available') input = await photoPart(picture);
+      const gate = await app.hybrid.gate.check(['text', 'image']);
+      if (gate.kind === 'available') input = await photoPart(picture);
       if (!input) {
-        setMessage('s06.no_model');
+        setMessage(modelCheckFailed(gate) ? 'gate.check_failed' : 's06.no_model');
         app.telemetry.log('schedule_read', { source: 'none', rows: 0, result: 'blocked' });
         return;
       }

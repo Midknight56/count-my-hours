@@ -4,7 +4,9 @@ import { localStamp, shiftMinutes } from '@shared/logic/time';
 import { readShiftByRules } from '@shared/logic/shiftRules';
 import type { DeviceOnlyText } from '@shared/logic/ruleCheck';
 import type { Shift } from '@shared/logic/record';
+import type { GateState } from '@kit';
 import { app, askUp, cloudOpen } from '../app/core';
+import { modelCheckFailed } from '../app/modelStatus';
 import { prompts, shiftReader } from '../ai/features';
 import { t } from '../app/strings';
 import { deviceSources } from '../data/hours';
@@ -33,9 +35,13 @@ async function checkedShift(input: CloudLine, zone: string, call: () => Promise<
   }
 }
 
-export async function readShift(line: string, today: string, zone: string) {
+export async function readShift(line: string, today: string, zone: string, gate?: GateState) {
   const shifts = readShiftByRules(line, today, zone);
   if (shifts) return { kind: 'proposal' as const, shifts, source: 'rules' as const, reported: true };
+  // The stored failed check may be old: ask again, and use the phone model when it answers now.
+  if (gate && modelCheckFailed(gate) && (await app.hybrid.gate.check(['text'])).kind !== 'available') {
+    return pickers('no_model');
+  }
   const input = { line, date: today, weekday: t(`s02.${weekdayKeys[weekday(today)]}`) };
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

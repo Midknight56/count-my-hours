@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { GateState } from '@kit';
 import { t, Button } from './parts';
 import { app, useApp, cloudOpen } from '../app/core';
+import { modelCheckFailed } from '../app/modelStatus';
 import { time } from '../app/format';
 import { useHasCloudUser, waitMessageKey } from './waitMessage';
 
@@ -34,11 +35,12 @@ export function ReadModelCard({ gate, onType }: {
   gate: GateState | undefined; onType: () => void;
 }) {
   if (!gate || gate.kind === 'available') return null;
+  const checkFailed = modelCheckFailed(gate);
   const reason = gate.kind === 'downloading'
     ? t('gate.downloading', { pct: Math.round(gate.progress * 100) }) : gateReason(gate.kind);
   return <div class="card" data-state="model-missing">
-    <strong>{t('gate.not_ready')}</strong>
-    {reason && <span class="small">{reason}</span>}
+    <strong>{t(checkFailed ? 'gate.check_failed' : 'gate.not_ready')}</strong>
+    {!checkFailed && reason && <span class="small">{reason}</span>}
     <div class="row-btns">
       <Button onClick={onType}>{t('gate.type_it')}</Button>
       {gate.kind === 'downloadable' && <Button onClick={async () => {
@@ -56,10 +58,11 @@ export function ModelMissing({ onType, onCloud }: { onType?: () => void; onCloud
   // Downloading shows the bar under the top bar instead (3a); manual work stays available.
   if (s.gate.kind === 'available' || s.gate.kind === 'downloading') return null;
   const cloud = !!onCloud && s.online && cloudOpen();
+  const checkFailed = modelCheckFailed(s.gate);
   return (
     <div class="card" data-state="model-missing">
-      <strong>{t('gate.missing')}</strong>
-      <span class="small">{gateReason(s.gate.kind)}</span>
+      <strong>{t(checkFailed ? 'gate.check_failed' : 'gate.missing')}</strong>
+      {!checkFailed && <span class="small">{gateReason(s.gate.kind)}</span>}
       {(onType || cloud) && <div class="row-btns">
         {onType && <Button onClick={onType}>{t('gate.type_it')}</Button>}
         {cloud && <Button onClick={onCloud}>{t('gate.use_cloud')}</Button>}
