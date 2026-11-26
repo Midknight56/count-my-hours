@@ -12,7 +12,9 @@ export async function readPaycheck(source: string | Attachment) {
     attachments: photo ? [source] : undefined,
   });
   if (!result.ok || !result.value) return null;
-  const fields = checkStub(result.value, photo ? undefined : source);
+  // The route is device-only, even when the backend leaves the source chip unknown.
+  const device = !result.sourceReported || result.source === 'device';
+  const fields = checkStub(result.value, photo ? undefined : source, device);
   const values = [
     fields.period_start, fields.period_end, fields.regular_minutes, fields.overtime_minutes, fields.rate_cents, fields.gross_cents,
   ] as const;

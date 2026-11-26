@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "name": "unmarked nine to five",
+      "answer": { "days": [{ "day": "Mon 10/12", "start_written": "9:00", "end_written": "5:00", "start": "09:00", "end": "17:00" }] },
+      "expected": [{ "day": "Mon 10/12", "start": "09:00", "end": "17:00" }]
+    },
+    {
+      "name": "unmarked seven to three thirty",
+      "answer": { "days": [{ "day": "Mon 10/12", "start_written": "7:00", "end_written": "3:30", "start": "07:00", "end": "15:30" }] },
+      "expected": [{ "day": "Mon 10/12", "start": "07:00", "end": "15:30" }]
+    },
+    {
+      "name": "written night shift overrides the model's conversion",
+      "answer": { "days": [{ "day": "Mon 10/12", "start_written": "10:00 PM", "end_written": "6:00 AM", "start": "10:00", "end": "18:00" }] },
+      "expected": [{ "day": "Mon 10/12", "start": "22:00", "end": "06:00" }]
+    },
+    {
+      "name": "unmarked twenty hour shift stays blank",
+      "answer": { "days": [{ "day": "Mon 10/12", "start_written": "10:00", "end_written": "6:00", "start": "10:00", "end": "06:00" }] },
+      "expected": [{ "day": "Mon 10/12", "start": "", "end": "" }]
+    },
+    {
+      "name": "unmarked ten minute shift stays blank",
+      "answer": { "days": [{ "day": "Mon 10/12", "start_written": "9:00", "end_written": "9:10", "start": "09:00", "end": "09:10" }] },
+      "expected": [{ "day": "Mon 10/12", "start": "", "end": "" }]
+    },
+    {
+      "name": "unmarked times need matching hours and minutes",
+      "answer": { "days": [
+        { "day": "Mon 10/12", "start_written": "9:00", "end_written": "5:00", "start": "10:00", "end": "17:00" },
+        { "day": "Tue 10/13", "start_written": "7:00", "end_written": "3:30", "start": "07:00", "end": "15:00" }
+      ] },
+      "expected": [
+        { "day": "Mon 10/12", "start": "", "end": "" },
+        { "day": "Tue 10/13", "start": "", "end": "" }
+      ]
+    },
+    {
+      "name": "copied 24 hour cues override the model's conversion",
+      "answer": { "days": [
+        { "day": "Mon 10/12", "start_written": "0700", "end_written": "15:30", "start": "19:00", "end": "03:30" },
+        { "day": "Tue 10/13", "start_written": "0:00", "end_written": "08:00", "start": "12:00", "end": "20:00" }
+      ] },
+      "expected": [
+        { "day": "Mon 10/12", "start": "07:00", "end": "15:30" },
+        { "day": "Tue 10/13", "start": "00:00", "end": "08:00" }
+      ]
+    },
+    {
+      "name": "the duration bounds include 15 minutes and 16 hours",
+      "answer": { "days": [
+        { "day": "Mon 10/12", "start_written": "9:00", "end_written": "9:15", "start": "09:00", "end": "09:15" },
+        { "day": "Tue 10/13", "start_written": "10:00", "end_written": "2:00", "start": "10:00", "end": "02:00" }
+      ] },
+      "expected": [
+        { "day": "Mon 10/12", "start": "09:00", "end": "09:15" },
+        { "day": "Tue 10/13", "start": "10:00", "end": "02:00" }
+      ]
+    }
+  ]
+}

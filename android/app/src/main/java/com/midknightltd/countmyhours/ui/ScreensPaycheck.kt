@@ -78,6 +78,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
             input = "type"
             messageKey = null
         })
+        if (input != "type") ReadModelCard(core, gate, onType = { input = "type"; messageKey = null })
         if (canRead && !busy) when (input) {
             "photo" -> {
                 ActionButton(text = S("s06.camera"), onClick = camera.capture)

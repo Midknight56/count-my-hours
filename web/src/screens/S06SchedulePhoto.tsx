@@ -7,22 +7,27 @@ import { HoursInput, HoursScreen, hoursRepo, useHours } from '../app/hoursView';
 import { app, guarded } from '../app/core';
 import { todayIso } from '../app/format';
 import { go } from '../app/route';
-import { prompts } from '../ai/features';
+import { isScheduleExample, prompts } from '../ai/features';
 import { Button, SourceChip, t, type ChipSource } from '../ui/parts';
 import { ShiftFields, type ShiftDraft } from './S04AddShift';
 import { shiftFromFields, zone } from '../logic/addShift';
 import { canUsePhoto, photoPart } from '../logic/photos';
 import { displayWords, shiftTimeLabel } from '../logic/hoursDates';
+import { ReadModelCard, usePhotoGate } from '../ui/modelCard';
 
 export function SchedulePhoto() {
   const { workspace, data } = useHours();
   const [name, setName] = useState<string>();
   const [picture, setPicture] = useState<File>();
-  const [rows, setRows] = useState<Array<{ id: number; draft: ShiftDraft }>>([]);
+  const [rows, setRows] = useState<Array<{ id: number; day: string; draft: ShiftDraft }>>([]);
   const [source, setSource] = useState<ChipSource>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const photoInput = useRef<HTMLInputElement>(null);
+  const photos = canUsePhoto();
+  const photoGate = usePhotoGate(photos);
+  const gate = photos ? photoGate : { kind: 'no_api' as const };
+  const needsModel = gate && gate.kind !== 'available';
   const writtenName = name ?? workspace?.name_on_schedule ?? '';
 
   async function read() {
@@ -52,9 +57,11 @@ export function SchedulePhoto() {
       });
       if (owner !== app.store) return;
       const today = todayIso();
-      const found = result.ok && result.value ? checkSchedule(result.value).map(({ day, start, end }, id) => ({
-        id, draft: { date: scheduleDate(day, today) ?? '', start, end, pause: '0' },
-      })) : [];
+      const checked = result.ok && result.value
+        ? checkSchedule(result.value, !result.sourceReported || result.source === 'device') : [];
+      const found = isScheduleExample(checked) ? [] : checked.map(({ day, start, end }, id) => ({
+        id, day, draft: { date: scheduleDate(day, today) ?? '', start, end, pause: '0' },
+      }));
       setRows(found);
       if (result.ok) setSource(result.sourceReported ? result.source : 'unknown');
       if (!found.length) setMessage('s06.missed');
@@ -86,7 +93,7 @@ export function SchedulePhoto() {
   }
 
   return <HoursScreen id="S6" title={t('s06.title')} back="home" task>
-    {canUsePhoto() ? <>
+    {photos ? <>
       <HoursInput id="schedule-name" label={t('s06.name')} value={writtenName} set={setName} />
       <input ref={photoInput} type="file" accept="image/jpeg,image/png" capture="environment"
         onChange={(event) => setPicture(event.currentTarget.files?.[0])} />
@@ -94,12 +101,14 @@ export function SchedulePhoto() {
       {picture && <span class="small">{displayWords(picture.name)}</span>}
       <Button kind="main" disabled={busy || !picture || !writtenName.trim()} onClick={() => void read()}>{t('s06.read')}</Button>
     </> : <p>{t('s06.no_model')}</p>}
-    {message && <p role="status">{t(message)}</p>}
+    <ReadModelCard gate={gate} onType={() => go('add-shift')} />
+    {message && !(needsModel && message === 's06.missed') && <p role="status">{t(message)}</p>}
     <SourceChip source={source} />
-    {rows.map(({ id, draft }) => <form class="card stack" key={id}
+    {rows.map(({ id, day, draft }) => <form class="card stack" key={id}
       onSubmit={(event) => { event.preventDefault(); void confirm(id, draft); }}>
+      {(!draft.start || !draft.end) && <p class="small flush">{t('s06.enter_times', { day: displayWords(day) })}</p>}
       <ShiftFields value={draft} onChange={(next) => setRows((current) =>
-        current.map((row) => row.id === id ? { id, draft: next } : row))} prefix={'schedule-' + id} screen="s06" />
+        current.map((row) => row.id === id ? { ...row, draft: next } : row))} prefix={'schedule-' + id} screen="s06" />
       {!draft.date && <p class="small flush">{t('common.real_date')}</p>}
       <Button type="submit" disabled={busy}>{t('s06.confirm')}</Button>
     </form>)}

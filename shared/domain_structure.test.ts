@@ -170,7 +170,7 @@ const screenKeys = {
   `,
   s06: `
     title camera name read confirm planned worked edit
-    type missed no_model
+    type missed no_model enter_times
   `,
   s07: `
     title add period open match gap empty

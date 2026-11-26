@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.focus.FocusRequester
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
+import com.midknightltd.hybridkit.gate.GateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -17,6 +18,11 @@ import kotlinx.serialization.json.*
 fun AddShiftScreen(core: Core, nav: NavState) {
     val scope = rememberCoroutineScope()
     val today = core.today()
+    val gate by core.gate.state.collectAsState()
+    val online by core.env.signal.online.collectAsState()
+    val privateData by core.privateData.collectAsState()
+    val needsModel = gate !is GateState.Ready && gate !is GateState.Checking &&
+        !(online && privateData.consent?.cloudHelpOn == true && core.cloudOpen())
     var line by remember { mutableStateOf("") }
     var drafts by remember { mutableStateOf(listOf(ShiftFields(today))) }
     var typed by remember { mutableStateOf(false) }
@@ -67,9 +73,10 @@ fun AddShiftScreen(core: Core, nav: NavState) {
             source = null
         })
         }
+        if (needsModel) ReadModelCard(core, gate, onType = { if (!busy) startFocus.requestFocus() })
         if (busy) WaitCard(S("common.reading"))
         else {
-            messageKey?.let { ErrorLine(S(it)) }
+            messageKey?.takeUnless { needsModel && it == "s04.could_not_read" }?.let { ErrorLine(S(it)) }
             drafts.forEachIndexed { index, fields ->
                 key(index) {
                     // The source chip sits inside the first card, as on the board.

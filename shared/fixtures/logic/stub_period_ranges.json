@@ -1,0 +1,247 @@
+{
+  "cases": [
+    {
+      "name": "recorded paste",
+      "source": "Pay period: Oct 1 - Oct 14, 2026\nRegular 72.00 hrs @ 18.50\nOvertime 4.00\nGross $1,443.00",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "period_end": {
+          "value": "Oct 14, 2026",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 72,
+          "quote": "Regular 72.00 hrs @ 18.50"
+        },
+        "overtime_hours": {
+          "value": 4,
+          "quote": "Overtime 4.00"
+        },
+        "rate": {
+          "value": 18.5,
+          "quote": "Regular 72.00 hrs @ 18.50"
+        },
+        "gross": {
+          "value": 1443,
+          "quote": "Gross $1,443.00"
+        }
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": {
+        "value": "2026-10-01",
+        "quote": "Pay period: Oct 1 - Oct 14, 2026"
+      }
+    },
+    {
+      "name": "recorded photo quote",
+      "source": null,
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "period_end": {
+          "value": "Oct 14, 2026",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 72,
+          "quote": "Regular 72.00 hrs @ 18.50"
+        },
+        "overtime_hours": {
+          "value": 4,
+          "quote": "Overtime 4.00"
+        },
+        "rate": {
+          "value": 18.5,
+          "quote": "Regular 72.00 hrs @ 18.50"
+        },
+        "gross": {
+          "value": 1443,
+          "quote": "Gross $1,443.00"
+        }
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": {
+        "value": "2026-10-01",
+        "quote": "Pay period: Oct 1 - Oct 14, 2026"
+      }
+    },
+    {
+      "name": "New Year range with short quote",
+      "source": "Dec 15 through Jan 14, 2027",
+      "answer": {
+        "period_start": {
+          "value": "Dec 15",
+          "quote": "Dec 15"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": {
+        "value": "2026-12-15",
+        "quote": "Dec 15"
+      }
+    },
+    {
+      "name": "end of a day-first range",
+      "source": null,
+      "answer": {
+        "period_start": null,
+        "period_end": {
+          "value": "31 Oct",
+          "quote": "1 to 31 Oct 2026"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_end",
+      "device": true,
+      "expected": {
+        "value": "2026-10-31",
+        "quote": "1 to 31 Oct 2026"
+      }
+    },
+    {
+      "name": "month written once",
+      "source": "October 1 – 31, 2026",
+      "answer": {
+        "period_start": null,
+        "period_end": {
+          "value": "Oct 31",
+          "quote": "31"
+        },
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_end",
+      "device": true,
+      "expected": {
+        "value": "2026-10-31",
+        "quote": "31"
+      }
+    },
+    {
+      "name": "wrong stated year is refused",
+      "source": "Pay period: Oct 1 - Oct 14, 2026\nRegular 72.00 hrs @ 18.50\nOvertime 4.00\nGross $1,443.00",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1, 2025",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": null
+    },
+    {
+      "name": "short quote must cover the end it claims",
+      "source": "Pay period: Oct 1 - Oct 14, 2026\nRegular 72.00 hrs @ 18.50\nOvertime 4.00\nGross $1,443.00",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Oct 14"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": null
+    },
+    {
+      "name": "another date cannot supply the year",
+      "source": "Oct 1 - Oct 14\nPaid Oct 19, 2026",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Oct 1"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": null
+    },
+    {
+      "name": "conflicting ranges are refused",
+      "source": "Oct 1 - Oct 14, 2026\nOct 1 - Oct 14, 2027",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Oct 1"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": null
+    },
+    {
+      "name": "range repair stays on the device path",
+      "source": "Pay period: Oct 1 - Oct 14, 2026\nRegular 72.00 hrs @ 18.50\nOvertime 4.00\nGross $1,443.00",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1",
+          "quote": "Pay period: Oct 1 - Oct 14, 2026"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": false,
+      "expected": null
+    },
+    {
+      "name": "impossible leap day",
+      "source": null,
+      "answer": {
+        "period_start": {
+          "value": "Feb 29",
+          "quote": "Feb 29 to Mar 14, 2026"
+        },
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": null,
+        "gross": null
+      },
+      "side": "period_start",
+      "device": true,
+      "expected": null
+    }
+  ]
+}

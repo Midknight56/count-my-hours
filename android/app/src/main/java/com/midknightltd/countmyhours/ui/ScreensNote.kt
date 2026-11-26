@@ -17,12 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
+import com.midknightltd.hybridkit.gate.GateState
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 @Composable
 fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
     val workspace by core.workspace.collectAsState()
+    val gate by core.gate.state.collectAsState()
+    val online by core.env.signal.online.collectAsState()
+    val privateData by core.privateData.collectAsState()
+    val needsModel = gate !is GateState.Ready && gate !is GateState.Checking &&
+        !(online && privateData.consent?.cloudHelpOn == true && core.cloudOpen())
     val ws = workspace.record?.id
     val settings = remember(workspace) { core.hoursSettings() }
     val stub = remember(workspace, id) { core.stubRecords().firstOrNull { it.word("id") == id } }
@@ -35,6 +41,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
     var template by remember(ws, id) { mutableStateOf<JsonObject?>(null) }
     var source by remember(ws, id) { mutableStateOf<String?>(null) }
     var deviceTimedOut by remember(ws, id) { mutableStateOf(false) }
+    var manual by remember(ws, id) { mutableStateOf(false) }
     var edited by remember(ws, id) { mutableStateOf<Pair<String, String>?>(null) }
     var editing by remember(ws, id) { mutableStateOf(false) }
     var sent by remember(ws, id) { mutableStateOf(stub != null && core.payrollNoteSent(id)) }
@@ -44,7 +51,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
         report?.let { fillNote(templateRow, it.noteValues(own.trim(), employer.trim())) }
     }
     val note = edited ?: filled?.let { it.word("subject").orEmpty() to it.word("body").orEmpty() }
-    val ready = !busy && (filled != null || (deviceTimedOut && edited != null)) &&
+    val ready = !busy && (filled != null || ((deviceTimedOut || manual) && edited != null)) &&
         note != null && noteExportable(note.first, note.second)
 
     fun action(key: String, run: () -> Boolean) {
@@ -97,6 +104,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
                             deviceTimedOut = written.deviceTimedOut
                             edited = null
                             editing = false
+                            manual = false
                             status = null
                         }
                     } finally { busy = false }
@@ -105,10 +113,10 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             SourceChip(source)
         }
         if (busy) WaitCard(S("common.reading"))
-        if (deviceTimedOut) ErrorLine(S("s10.device_timeout"))
+        if (deviceTimedOut && !needsModel) ErrorLine(S("s10.device_timeout"))
         if (template != null) {
-            HoursField(S("s02.own_name"), own, { own = it; edited = null })
-            HoursField(S("s02.employer_name"), employer, { employer = it; edited = null })
+            HoursField(S("s02.own_name"), own, { own = it; if (!manual) edited = null })
+            HoursField(S("s02.employer_name"), employer, { employer = it; if (!manual) edited = null })
             if (note != null) {
                 if (editing) {
                     HoursField(S("s10.subject"), note.first, { edited = it to note.second })
@@ -135,6 +143,17 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
                 })
             }
         }
+        if (needsModel) ReadModelCard(core, gate, onType = {
+            if (!busy) {
+                template = builtinNote()
+                edited = "" to ""
+                editing = true
+                manual = true
+                source = null
+                deviceTimedOut = false
+                status = null
+            }
+        })
         status?.let { if (it == "s10.copied") HoursText(S(it)) else ErrorLine(S(it)) }
     }
 }

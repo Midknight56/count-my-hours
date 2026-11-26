@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.midknightltd.countmyhours.data.Core
 import com.midknightltd.hybridkit.gate.GateState
+import kotlinx.coroutines.launch
 
 /** The S20 sentence for a gate state (spec A 11); the card below gives it as the reason. */
 fun gateLine(g: GateState): String = when (g) {
@@ -50,6 +52,26 @@ fun ModelMissingCard(gate: GateState, cloud: Boolean, onType: () -> Unit, onClou
             // Stacked: a button fills its row, so two on one row left Use the cloud with no width.
             ActionButton(text = S("gate.type_it"), onClick = onType, modifier = Modifier.fillMaxWidth().testTag("model-type"))
             if (cloud) ActionButton(text = S("gate.use_cloud"), kind = ActionKind.Second, onClick = onCloud, modifier = Modifier.fillMaxWidth().testTag("model-cloud"))
+        }
+    }
+}
+
+@Composable
+internal fun ReadModelCard(core: Core, gate: GateState, onType: () -> Unit) {
+    if (gate is GateState.Ready || gate is GateState.Checking) return
+    CardBox(modifier = Modifier.fillMaxWidth().testTag("model-missing")) {
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+            Text(text = S("gate.not_ready"), style = Type.bodyBold, color = Tokens.p.text)
+            Text(text = gateLine(gate), style = Type.small, color = Tokens.p.secondText)
+            ActionButton(text = S("gate.type_it"), onClick = onType)
+            if (gate is GateState.CanDownload) ActionButton(text = S("gate.get"), onClick = {
+                core.env.scope.launch {
+                    if (core.gate.state.value !is GateState.CanDownload) return@launch
+                    core.telemetry.log("model_get_start", mapOf("platform" to "android"))
+                    val result = core.gate.download()
+                    core.telemetry.log("model_get_end", mapOf("platform" to "android", "ok" to if (result is GateState.Ready) "1" else "0"))
+                }
+            })
         }
     }
 }

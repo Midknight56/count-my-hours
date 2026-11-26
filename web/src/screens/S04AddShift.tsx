@@ -2,12 +2,13 @@ import { useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Shift as ShiftRow } from '@shared/logic/record';
 import { todayIso } from '../app/format';
-import { app, guarded } from '../app/core';
+import { app, cloudOpen, guarded, useApp } from '../app/core';
 import { HoursInput, HoursScreen, hoursRepo } from '../app/hoursView';
 import { go } from '../app/route';
 import type { HoursWorkspace } from '../data/hours';
 import { BottomAction, Button, SourceChip, t, type ChipSource } from '../ui/parts';
 import { offerShiftCloud, readShift, shiftFromFields, zone } from '../logic/addShift';
+import { ReadModelCard } from '../ui/modelCard';
 
 function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_break_min'>) {
   return { date: shift.date, start: shift.start.slice(11, 16), end: shift.end.slice(11, 16), pause: String(shift.unpaid_break_min) };
@@ -28,6 +29,8 @@ export function ShiftFields({ value, onChange, prefix, screen, lead }: {
 }
 
 export function AddShift() {
+  const { gate, online } = useApp();
+  const needsModel = gate.kind !== 'available' && !(online && cloudOpen());
   const [line, setLine] = useState('');
   const [drafts, setDrafts] = useState([blank()]);
   const [typed, setTyped] = useState(false);
@@ -45,6 +48,10 @@ export function AddShift() {
 
   function couldNotRead() {
     manual('s04.could_not_read');
+    focusStart();
+  }
+
+  function focusStart() {
     const start = form.current?.elements.namedItem('add-shift-0-start');
     if (start instanceof HTMLInputElement) start.focus();
   }
@@ -107,7 +114,9 @@ export function AddShift() {
         {typed && <Button disabled={pending !== null} onClick={() => manual()}>{t('s04.manual')}</Button>}
       </div>
     </div>
-    {(pending === 'read' || message) && <p role="status">{t(pending === 'read' ? 'common.reading' : message)}</p>}
+    {needsModel && <ReadModelCard gate={gate} onType={focusStart} />}
+    {(pending === 'read' || (message && !(needsModel && message === 's04.could_not_read'))) &&
+      <p role="status">{t(pending === 'read' ? 'common.reading' : message)}</p>}
     <form ref={form} class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04" lead={index === 0 ? <SourceChip source={source} /> : undefined}
         onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}

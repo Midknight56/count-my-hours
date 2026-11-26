@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { Note } from '@shared/logic/slots';
-import { app, guarded, toast } from '../app/core';
+import { builtinNote, type Note } from '@shared/logic/slots';
+import { app, cloudOpen, guarded, toast } from '../app/core';
 import { HoursInput, HoursScreen, useHours } from '../app/hoursView';
 import { BottomAction, Button, Field, SourceChip, t, type ChipSource } from '../ui/parts';
 import { Icon } from '../ui/frame';
 import { isNoteSent, markNoteSent, noteActions, writeNote } from '../logic/payrollNote';
 import { payrollPeriodSlot, displayWords } from '../logic/hoursDates';
 import { hours, money, stubVerdict } from '../logic/verdict';
+import { ReadModelCard } from '../ui/modelCard';
 
 export function PayrollNote({ id }: { id?: string }) {
-  const { workspace, data } = useHours();
+  const { workspace, data, gate, online } = useHours();
+  const needsModel = gate.kind !== 'available' && !(online && cloudOpen());
   const owner = app.store;
   const stub = id ? data?.stubs.find((row) => row.id === id) : data?.stubs[0];
   const view = workspace && stub && stubVerdict(workspace, (data?.records ?? []).map(({ shift }) => shift), stub);
@@ -22,6 +24,7 @@ export function PayrollNote({ id }: { id?: string }) {
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState<ChipSource>(null);
   const [deviceTimedOut, setDeviceTimedOut] = useState(false);
+  const [manual, setManual] = useState(false);
   // The note box is as tall as the note, so all of it shows (a browser with no field-sizing grows it here).
   const bodyBox = useRef<HTMLTextAreaElement>(null);
 
@@ -56,8 +59,18 @@ export function PayrollNote({ id }: { id?: string }) {
     window.addEventListener('resize', grow);
     return () => window.removeEventListener('resize', grow);
   }, [noteBody, !!draft]);
-  const ready = (filled?.canCopy || (deviceTimedOut && edited)) && note && note.subject.trim() && note.body.trim() &&
+  const ready = (filled?.canCopy || ((deviceTimedOut || manual) && edited)) && note && note.subject.trim() && note.body.trim() &&
     !/[{}]/.test(note.subject + note.body);
+
+  function typeNote() {
+    if (busy) return;
+    setManual(true);
+    setDraft(builtinNote());
+    setEdited({ subject: '', body: '' });
+    setSource(null);
+    setDeviceTimedOut(false);
+    setEditing(true);
+  }
 
   async function write() {
     if (!kind || busy) return;
@@ -74,6 +87,7 @@ export function PayrollNote({ id }: { id?: string }) {
       setDraft(result);
       setEdited(undefined);
       setEditing(false);
+      setManual(false);
     } finally {
       setBusy(false);
     }
@@ -108,7 +122,8 @@ export function PayrollNote({ id }: { id?: string }) {
         <Button onClick={() => void write()} disabled={busy}><Icon name="edit_note" /><span>{t('s10.write')}</span></Button>
         <SourceChip source={source} />
       </div>
-      {deviceTimedOut && <p role="status">{t('s10.device_timeout')}</p>}
+      {needsModel && <ReadModelCard gate={gate} onType={typeNote} />}
+      {deviceTimedOut && !needsModel && <p role="status">{t('s10.device_timeout')}</p>}
       {draft && <>
         {!filled?.canCopy && <>
           {!ready && <p>{t('s10.unfilled')}</p>}

@@ -6,7 +6,10 @@ import kotlinx.serialization.json.*
 private const val MONTH = """(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"""
 private const val DAY = """\d{1,2}(?:st|nd|rd|th)?"""
 private val dateToken = Regex("""\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|$MONTH\s+$DAY,?\s+\d{4}|$DAY\s+$MONTH,?\s+\d{4})\b""", RegexOption.IGNORE_CASE)
-private val numberToken = Regex("""(?<![\w.,+-])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\w.,]\d|\d)""")
+private val stubNumbers by lazy { Shared.json("tables/stub_numbers.json") }
+private val numberToken by lazy { Regex(stubNumbers.word("number")!!) }
+private val multiplierSuffix by lazy { Regex(stubNumbers.word("multiplierSuffix")!!, RegexOption.IGNORE_CASE) }
+private val premium by lazy { Regex(stubNumbers.word("premium")!!, RegexOption.IGNORE_CASE) }
 val stubFields = linkedMapOf("period_start" to "period_start", "period_end" to "period_end",
     "regular_hours" to "regular_minutes", "overtime_hours" to "overtime_minutes", "rate" to "rate_cents", "gross" to "gross_cents")
 
@@ -31,23 +34,50 @@ private fun wordsFor(quote: String, source: String?, holds: (String) -> Boolean,
     return line.takeIf { it.isNotEmpty() && count(it) == 1 && holds(it) }
 }
 
-fun checkStub(answer: JsonObject, source: String? = null): JsonObject {
+private fun numbers(text: String): Sequence<MatchResult> =
+    numberToken.findAll(dateToken.replace(text) { " ".repeat(it.value.length) })
+        .filterNot { multiplierSuffix.containsMatchIn(text.substring(it.range.last + 1)) }
+
+private fun numberWords(quote: String, source: String?, value: java.math.BigDecimal, rate: Boolean): String? {
+    fun matches(token: String) = token.replace(",", "").toBigDecimal().compareTo(value) == 0
+    fun allowed(text: String) = !rate || !premium.containsMatchIn(text)
+    fun holds(text: String) = allowed(text) && numbers(text).any { matches(it.value) }
+    if (source == null) return quote.takeIf(::holds)
+    if (!holds(quote)) {
+        if (numberToken.findAll(quote).any { matches(it.value) }) return null
+        return wordsFor(quote, source, ::holds) { numbers(it).count() }
+    }
+    // Check the whole pasted line so a cropped quote cannot hide a suffix or a premium label.
+    return quote.takeIf {
+        numbers(source).any { token ->
+            val offset = token.range.first
+            val earliest = (token.range.last + 1 - quote.length).coerceAtLeast(0)
+            if (!matches(token.value) || source.indexOf(quote, earliest) !in 0..offset) return@any false
+            if (!rate) return@any true
+            val nextLine = source.indexOf('\n', offset).takeIf { it >= 0 } ?: source.length
+            allowed(source.substring(source.lastIndexOf('\n', offset) + 1, nextLine))
+        }
+    }
+}
+
+fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = false): JsonObject {
     val fields = stubFields.mapValues { (key, _) ->
         val field = answer.shape(key) ?: return@mapValues JsonNull
         val quote = field.word("quote")?.takeIf { it.isNotBlank() && (source == null || source.contains(it)) }
             ?: return@mapValues JsonNull
         val value = field.word("value") ?: return@mapValues JsonNull
         if (key.startsWith("period_")) {
-            val date = writtenDate(value) ?: return@mapValues JsonNull
-            val words = wordsFor(quote, source, { text -> dateToken.findAll(text).any { writtenDate(it.value) == date } },
-                { dateToken.findAll(it).count() }) ?: return@mapValues JsonNull
-            return@mapValues quoted(JsonPrimitive(date), words)
+            val date = writtenDate(value)
+            if (date != null) {
+                val words = wordsFor(quote, source, { text -> dateToken.findAll(text).any { writtenDate(it.value) == date } },
+                    { dateToken.findAll(it).count() })
+                if (words != null) return@mapValues quoted(JsonPrimitive(date), words)
+            }
+            val ranged = if (device) datedByRange(source ?: quote, quote, value, key == "period_start") else null
+            return@mapValues if (ranged != null) quoted(JsonPrimitive(ranged), quote) else JsonNull
         }
         val number = value.toBigDecimalOrNull() ?: return@mapValues JsonNull
-        fun numbers(text: String) = numberToken.findAll(dateToken.replace(text, " "))
-        val words = wordsFor(quote, source,
-            { text -> numbers(text).any { it.value.replace(",", "").toBigDecimal().compareTo(number) == 0 } },
-            { numbers(it).count() }) ?: return@mapValues JsonNull
+        val words = numberWords(quote, source, number, key == "rate") ?: return@mapValues JsonNull
         val hours = key.endsWith("_hours")
         val whole = units(value, if (hours) 60 else 100, if (hours) 400 else null) ?: return@mapValues JsonNull
         quoted(JsonPrimitive(whole), words)

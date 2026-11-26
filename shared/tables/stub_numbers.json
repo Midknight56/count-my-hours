@@ -1,0 +1,5 @@
+{
+  "number": "(?<![\\w.,+-])(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![\\w.,]\\d|\\d)",
+  "multiplierSuffix": "^[ \\t]*[x×]",
+  "premium": "\\b(?:over[ -]?time|o\\.?t\\.?|double[ -]?time|d\\.?t\\.?|time[ -]and[ -a-z]*half|premium|differential|shift[ -]diff|holiday[ -](?:pay|rate|shift))\\b"
+}

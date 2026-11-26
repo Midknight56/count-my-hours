@@ -25,7 +25,8 @@ internal const val STUB_READER = "f3_stub"
 internal const val RULE_READER = "f4_rules"
 internal const val PAYROLL_NOTE = "f5_note"
 
-internal fun featureSchema(id: String) = "ai/$id.schema.json"
+internal fun featureSchema(id: String) =
+    if (id == SCHEDULE_READER) "ai/f2_schedule_device.schema.json" else "ai/$id.schema.json"
 
 /** The answer schema as the cloud takes it: the kit inlines every ref, here and in schemas/domain_enums.json. */
 private fun answerShape(id: String): String = flatSchemaText(featureSchema(id)) { Shared.text("schemas/$it") }

@@ -89,6 +89,7 @@
   "s06.worked": "Worked as planned",
   "s06.edit": "Edit",
   "s06.type": "Type the shifts",
+  "s06.enter_times": "{day}. Enter the missing times.",
   "s06.missed": "Your row could not be read. Type the shifts.",
   "s06.no_model": "Type the shifts on this device.",
   "s07.title": "Pay stubs",

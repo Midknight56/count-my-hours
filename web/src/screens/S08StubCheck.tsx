@@ -7,11 +7,12 @@ import { canUsePhoto, photoPart } from '../logic/photos';
 import { emptyStub, stubFields, stubKeys, stubLabels, type StubInputs } from '../logic/stub';
 import { savedVerdict, stubVerdict } from '../logic/verdict';
 import { displayWords } from '../logic/hoursDates';
+import { ReadModelCard, usePhotoGate } from '../ui/modelCard';
 
 type Input = 'photo' | 'paste' | 'type';
 
 export function StubCheck() {
-  const { workspace, data } = useHours();
+  const { workspace, data, gate } = useHours();
   const reader = usePaycheckReader();
   const [input, setInput] = useState<Input>('type');
   const [values, setValues] = useState(emptyStub);
@@ -24,6 +25,7 @@ export function StubCheck() {
   const [busy, setBusy] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const photos = canUsePhoto();
+  const photoGate = usePhotoGate(input === 'photo');
 
   async function select(next: Input) {
     setInput(next);
@@ -93,6 +95,7 @@ export function StubCheck() {
       <Button aria-pressed={input === 'paste'} disabled={busy} onClick={() => select('paste')}>{t('s08.paste')}</Button>
       <Button aria-pressed={input === 'type'} disabled={busy} onClick={() => select('type')}>{t('s08.type')}</Button>
     </div>
+    {input !== 'type' && <ReadModelCard gate={input === 'photo' ? photoGate : gate} onType={() => void select('type')} />}
     {input === 'photo' && reader.photoReady && <>
       <input ref={photoInput} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy}
         onChange={(event) => { void read('photo', event.currentTarget.files?.[0]).catch(() => setMessage('s08.no_model')); }} />

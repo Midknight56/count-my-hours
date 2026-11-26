@@ -142,7 +142,7 @@ internal suspend fun Core.readStubWithSource(text: String?, image: Bitmap?): Hou
     val row = answer.data
     telemetry.log("stub_read", mapOf("source" to if (row == null) "none" else "device",
         "input" to if (image == null) "paste" else "photo", "result" to if (row == null) "blocked" else "success"))
-    return row?.let { HoursRead(checkStub(it, text.takeIf { image == null }), answer.source) }
+    return row?.let { HoursRead(checkStub(it, text.takeIf { image == null }, device = true), answer.source) }
 }
 
 suspend fun Core.readSchedule(name: String, bytes: ByteArray): List<JsonObject>? =
@@ -158,8 +158,8 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     val prompt = filledPrompt("${SCHEDULE_READER}_device", mapOf("name_on_schedule" to name.trim()))
     val example = exampleDays(prompt)
     val answer = readHoursDeviceAnswer(SCHEDULE_READER, KitPrompt(prompt, image, image.byteCount),
-        check = { checkSchedule(it).toSet() != example })
-    val rows = answer.data?.let(::checkSchedule)
+        check = { checkSchedule(it, copied = true).toSet() != example })
+    val rows = answer.data?.let { checkSchedule(it, copied = true) }
     telemetry.log("schedule_read", mapOf("source" to if (rows == null) "none" else "device",
         "rows" to (rows?.size ?: 0).coerceAtMost(999), "result" to if (rows.isNullOrEmpty()) "blocked" else "success"))
     return rows?.let { HoursRead(it, answer.source) }
@@ -183,7 +183,7 @@ private fun checkSendable(note: JsonObject): Boolean {
 
 /** The days of the prompt's own example. A model that hands all of them back has not read the picture. */
 private fun exampleDays(prompt: String): Set<JsonObject> = checkSchedule(
-    Json.parseToJsonElement(prompt.substringAfter("Example answer: ").substringBefore('\n')).jsonObject,
+    Json.parseToJsonElement(prompt.substringAfter("Example answer: ").substringBefore('\n')).jsonObject, copied = true,
 ).toSet()
 
 /** The model's note as plain words: its subject and body are shown, copied and shared. */

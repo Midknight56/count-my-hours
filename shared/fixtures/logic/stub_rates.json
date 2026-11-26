@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "name": "recorded paste",
+      "source": "Regular       72.00     1,332.00\nOvertime 1.5x  4.00       111.00\nGross pay               1,443.00\nOct 1, 2026 - Oct 14, 2026",
+      "answer": {
+        "period_start": {
+          "value": "Oct 1, 2026",
+          "quote": "Oct 1, 2026"
+        },
+        "period_end": {
+          "value": "Oct 14, 2026",
+          "quote": "Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 72,
+          "quote": "Regular 72.00"
+        },
+        "overtime_hours": {
+          "value": 4,
+          "quote": "Overtime 4.00"
+        },
+        "rate": {
+          "value": 1.5,
+          "quote": "Overtime 1.5x"
+        },
+        "gross": {
+          "value": 1443,
+          "quote": "Gross pay 1,443.00"
+        }
+      },
+      "field": "rate_cents",
+      "expected": null
+    },
+    {
+      "name": "recorded photo quote",
+      "source": null,
+      "answer": {
+        "period_start": {
+          "value": "Oct 1, 2026",
+          "quote": "Oct 1, 2026"
+        },
+        "period_end": {
+          "value": "Oct 14, 2026",
+          "quote": "Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 72,
+          "quote": "Regular 72.00"
+        },
+        "overtime_hours": {
+          "value": 4,
+          "quote": "Overtime 4.00"
+        },
+        "rate": {
+          "value": 1.5,
+          "quote": "Overtime 1.5x"
+        },
+        "gross": {
+          "value": 1443,
+          "quote": "Gross pay 1,443.00"
+        }
+      },
+      "field": "rate_cents",
+      "expected": null
+    },
+    {
+      "name": "times sign in hours",
+      "source": null,
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": {
+          "value": 1.5,
+          "quote": "Overtime 1.5 ×"
+        },
+        "rate": null,
+        "gross": null
+      },
+      "field": "overtime_minutes",
+      "expected": null
+    },
+    {
+      "name": "premium hourly rate",
+      "source": null,
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": {
+          "value": 27.75,
+          "quote": "Night shift differential 27.75"
+        },
+        "gross": null
+      },
+      "field": "rate_cents",
+      "expected": null
+    },
+    {
+      "name": "cropped premium quote",
+      "source": "OT @ 27.75",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": null,
+        "rate": {
+          "value": 27.75,
+          "quote": "27.75"
+        },
+        "gross": null
+      },
+      "field": "rate_cents",
+      "expected": null
+    },
+    {
+      "name": "cropped multiplier",
+      "source": "Extra 1.5x, actual 1.5 hours",
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": {
+          "value": 1.5,
+          "quote": "Extra 1.5"
+        },
+        "rate": null,
+        "gross": null
+      },
+      "field": "overtime_minutes",
+      "expected": null
+    },
+    {
+      "name": "real hours beside a multiplier",
+      "source": null,
+      "answer": {
+        "period_start": null,
+        "period_end": null,
+        "regular_hours": null,
+        "overtime_hours": {
+          "value": 4,
+          "quote": "Overtime 1.5x 4.00"
+        },
+        "rate": null,
+        "gross": null
+      },
+      "field": "overtime_minutes",
+      "expected": {
+        "value": 240,
+        "quote": "Overtime 1.5x 4.00"
+      }
+    }
+  ]
+}

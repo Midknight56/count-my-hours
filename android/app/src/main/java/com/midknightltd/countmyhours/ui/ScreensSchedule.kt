@@ -17,7 +17,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
     val today = core.today()
     var name by remember(ws) { mutableStateOf(core.hoursNames()["name_on_schedule"].orEmpty()) }
     var photo by remember(ws) { mutableStateOf<HoursPhoto?>(null) }
-    var rows by remember(ws) { mutableStateOf<Map<Int, ShiftFields>>(emptyMap()) }
+    var rows by remember(ws) { mutableStateOf<Map<Int, Pair<String, ShiftFields>>>(emptyMap()) }
     var source by remember(ws) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
@@ -43,7 +43,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                         val found = core.readScheduleWithSource(person, image.bitmap)
                         if (core.workspace.value.record?.id == ws) {
                             rows = found?.value.orEmpty().mapIndexed { index, row ->
-                                index to scheduleFields(row, today)
+                                index to (row.word("day").orEmpty() to scheduleFields(row, today))
                             }.toMap()
                             source = found?.source
                             messageKey = if (rows.isEmpty()) "s06.missed" else null
@@ -52,14 +52,18 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                 }
             })
         } else HoursText(S("s06.no_model"))
+        ReadModelCard(core, gate, onType = { nav.to(Screen.AddShift) })
         if (busy) WaitCard(S("common.reading"))
-        messageKey?.let { ErrorLine(S(it)) }
+        messageKey?.takeUnless { gate !is GateState.Ready && it == "s06.missed" }?.let { ErrorLine(S(it)) }
         SourceChip(source)
-        for ((index, row) in rows) {
+        for ((index, named) in rows) {
+            val (day, row) = named
             key(index) {
                 CardBox {
                     Column {
-                        ShiftEditor(row, "s04", today) { rows = rows + (index to it) }
+                        if (row.start.isBlank() || row.end.isBlank())
+                            HoursText(S("s06.enter_times", "day" to displayWords(day)))
+                        ShiftEditor(row, "s04", today) { rows = rows + (index to (day to it)) }
                         ActionButton(text = S("s06.confirm"), enabled = !busy, onClick = {
                             val shift = row.proposal()
                             if (shift == null) messageKey = "s04.bad_shift"

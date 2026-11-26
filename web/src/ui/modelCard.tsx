@@ -1,6 +1,8 @@
 // The "model missing" card (3a) and the waiting card for a used up cloud limit.
+import { useEffect, useState } from 'preact/hooks';
+import type { GateState } from '@kit';
 import { t, Button } from './parts';
-import { useApp, cloudOpen } from '../app/core';
+import { app, useApp, cloudOpen } from '../app/core';
 import { time } from '../app/format';
 import { useHasCloudUser, waitMessageKey } from './waitMessage';
 
@@ -10,6 +12,43 @@ export function gateReason(kind: string): string {
   if (kind === 'downloadable' || kind === 'downloading') return t('gate.downloadable');
   if (kind === 'error') return t('gate.error');
   return '';
+}
+
+/** Check image support separately from text support. This check never starts a download. */
+export function usePhotoGate(active: boolean): GateState | undefined {
+  const { gate } = useApp();
+  const [checked, setChecked] = useState<{ base: GateState; photo: GateState }>();
+  useEffect(() => {
+    if (!active || gate.kind === 'no_api' || gate.kind === 'downloading' || gate.kind === 'error') return;
+    let current = true;
+    void app.hybrid.gate.check(['text', 'image']).then((photo) => {
+      if (current) setChecked({ base: gate, photo });
+    });
+    return () => { current = false; };
+  }, [active, gate]);
+  if (checked?.base === gate) return checked.photo;
+  return gate.kind === 'available' ? undefined : gate;
+}
+
+export function ReadModelCard({ gate, onType }: {
+  gate: GateState | undefined; onType: () => void;
+}) {
+  if (!gate || gate.kind === 'available') return null;
+  const reason = gate.kind === 'downloading'
+    ? t('gate.downloading', { pct: Math.round(gate.progress * 100) }) : gateReason(gate.kind);
+  return <div class="card" data-state="model-missing">
+    <strong>{t('gate.not_ready')}</strong>
+    {reason && <span class="small">{reason}</span>}
+    <div class="row-btns">
+      <Button onClick={onType}>{t('gate.type_it')}</Button>
+      {gate.kind === 'downloadable' && <Button onClick={async () => {
+        if (app.hybrid.gate.current().kind === 'downloading') return;
+        app.telemetry.log('model_get_start', { platform: 'web' });
+        const result = await app.hybrid.gate.get();
+        app.telemetry.log('model_get_end', { platform: 'web', ok: result.kind === 'available' ? '1' : '0' });
+      }}>{t('gate.get')}</Button>}
+    </div>
+  </div>;
 }
 
 export function ModelMissing({ onType, onCloud }: { onType?: () => void; onCloud?: () => void }) {
