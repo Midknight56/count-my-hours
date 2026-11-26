@@ -30,10 +30,12 @@ it('refuses a digit in model wording and shows the built in note', async () => {
 
 it('blocks Copy and Share while one slot is empty', async () => {
   const { noteActions } = await loadNote();
-  const values = { NAME: 'Worker', PERIOD: 'Nov 2 to Nov 15', HOURS_LOGGED: '35.5 h',
+  const values = { NAME: 'Worker', EMPLOYER: 'Payroll', PERIOD: 'Nov 2 to Nov 15', HOURS_LOGGED: '35.5 h',
     HOURS_PAID: '32 h', GAP_HOURS: '3.5 h', GAP_MONEY: '$52.50' };
-  expect(noteActions(builtinNote(), values)).toMatchObject({ canCopy: false, canShare: false });
-  expect(noteActions(builtinNote(), { ...values, EMPLOYER: 'Payroll' })).toMatchObject({ canCopy: true, canShare: true });
+  expect(noteActions(builtinNote(), { ...values, NAME: '' })).toMatchObject({ canCopy: false, canShare: false });
+  expect(noteActions(builtinNote(), values)).toMatchObject({ canCopy: true, canShare: true });
+  // An employer is not needed: the note is written without one.
+  expect(noteActions(builtinNote(), { ...values, EMPLOYER: '' })).toMatchObject({ canCopy: true, canShare: true });
 });
 
 it('saves Mark as sent for the correct stub across a read from disk', async () => {

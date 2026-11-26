@@ -1,0 +1,144 @@
+{
+ "cases": [
+  {
+   "name": "the real cloud note says hours once",
+   "template": {
+    "subject": "Inquiry regarding pay for {{PERIOD}}",
+    "body": "Dear Payroll Team, I hope this note finds you well. I am reviewing my records for {{PERIOD}} at {{EMPLOYER}} and wanted to kindly request a brief review of my hours. According to my personal tracking, I logged {{HOURS_LOGGED}} hours, but the paystub shows {{HOURS_PAID}} hours. This leaves a difference of {{GAP_HOURS}} hours, amounting to approximately {{GAP_MONEY}}. Could you please take a moment to look into this when you have a chance to ensure everything is correct? Thank you so much for your time and assistance. Best regards, {{NAME}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "Bayside Grocers",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Inquiry regarding pay for Nov 2 to Nov 15",
+    "body": "Dear Payroll Team, I hope this note finds you well. I am reviewing my records for Nov 2 to Nov 15 at Bayside Grocers and wanted to kindly request a brief review of my hours. According to my personal tracking, I logged 35.5 hours, but the paystub shows 32 hours. This leaves a difference of 3.5 hours, amounting to approximately $52.50. Could you please take a moment to look into this when you have a chance to ensure everything is correct? Thank you so much for your time and assistance. Best regards, Alex"
+   }
+  },
+  {
+   "name": "any letter case and short forms",
+   "template": {
+    "subject": "Hours for {{PERIOD}}",
+    "body": "Logged {{HOURS_LOGGED}} HRS, paid {{HOURS_PAID}} Hr, a {{GAP_HOURS}}-hour gap. {{GAP_MONEY}} {{NAME}} {{EMPLOYER}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "Bayside Grocers",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Hours for Nov 2 to Nov 15",
+    "body": "Logged 35.5 HRS, paid 32 Hr, a 3.5-hour gap. $52.50 Alex Bayside Grocers"
+   }
+  },
+  {
+   "name": "two unit words, and a unit word before the value",
+   "template": {
+    "subject": "Hours for {{PERIOD}}",
+    "body": "Logged hours {{HOURS_LOGGED}}, paid {{HOURS_PAID}} h hours, gap {{GAP_HOURS}}H. {{GAP_MONEY}} {{NAME}} {{EMPLOYER}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "Bayside Grocers",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Hours for Nov 2 to Nov 15",
+    "body": "Logged hours 35.5, paid 32 hours, gap 3.5H. $52.50 Alex Bayside Grocers"
+   }
+  },
+  {
+   "name": "a value with no unit word beside it keeps its own",
+   "template": {
+    "subject": "Hours for {{PERIOD}}",
+    "body": "Logged: {{HOURS_LOGGED}}. Paid {{HOURS_PAID}} hourly, gap {{GAP_HOURS}}. Here. {{GAP_MONEY}} {{NAME}} {{EMPLOYER}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "Bayside Grocers",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Hours for Nov 2 to Nov 15",
+    "body": "Logged: 35.5 h. Paid 32 h hourly, gap 3.5 h. Here. $52.50 Alex Bayside Grocers"
+   }
+  },
+  {
+   "name": "no employer drops at and the name",
+   "template": {
+    "subject": "Inquiry regarding pay for {{PERIOD}}",
+    "body": "Dear Payroll Team, I hope this note finds you well. I am reviewing my records for {{PERIOD}} at {{EMPLOYER}} and wanted to kindly request a brief review of my hours. According to my personal tracking, I logged {{HOURS_LOGGED}} hours, but the paystub shows {{HOURS_PAID}} hours. This leaves a difference of {{GAP_HOURS}} hours, amounting to approximately {{GAP_MONEY}}. Could you please take a moment to look into this when you have a chance to ensure everything is correct? Thank you so much for your time and assistance. Best regards, {{NAME}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Inquiry regarding pay for Nov 2 to Nov 15",
+    "body": "Dear Payroll Team, I hope this note finds you well. I am reviewing my records for Nov 2 to Nov 15 and wanted to kindly request a brief review of my hours. According to my personal tracking, I logged 35.5 hours, but the paystub shows 32 hours. This leaves a difference of 3.5 hours, amounting to approximately $52.50. Could you please take a moment to look into this when you have a chance to ensure everything is correct? Thank you so much for your time and assistance. Best regards, Alex"
+   }
+  },
+  {
+   "name": "no employer leaves a plain greeting",
+   "template": {
+    "subject": "{{EMPLOYER}} hours for {{PERIOD}}",
+    "body": "Dear {{EMPLOYER}}, please check {{HOURS_LOGGED}}, {{HOURS_PAID}}, {{GAP_HOURS}} with {{EMPLOYER}}'s team. {{GAP_MONEY}} {{NAME}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "  ",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "hours for Nov 2 to Nov 15",
+    "body": "Hello, please check 35.5 h, 32 h, 3.5 h with the team. $52.50 Alex"
+   }
+  },
+  {
+   "name": "no employer after a greeting word",
+   "template": {
+    "subject": "Hours for {{PERIOD}}",
+    "body": "Hello {{EMPLOYER}}, please check {{HOURS_LOGGED}}, {{HOURS_PAID}}, {{GAP_HOURS}}, {{GAP_MONEY}}. {{NAME}}"
+   },
+   "values": {
+    "NAME": "Alex",
+    "EMPLOYER": "",
+    "PERIOD": "Nov 2 to Nov 15",
+    "HOURS_LOGGED": "35.5 h",
+    "HOURS_PAID": "32 h",
+    "GAP_HOURS": "3.5 h",
+    "GAP_MONEY": "$52.50"
+   },
+   "filled": {
+    "subject": "Hours for Nov 2 to Nov 15",
+    "body": "Hello, please check 35.5 h, 32 h, 3.5 h, $52.50. Alex"
+   }
+  }
+ ]
+}

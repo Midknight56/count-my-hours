@@ -9,6 +9,7 @@ import { addShift, editShift, strikeShift, buildCsv, type Shift } from './record
 import type { RoundingMinutes } from './time';
 import cases from '../fixtures/logic/pay.json';
 import record from '../fixtures/logic/record.json';
+import noteFillCases from '../fixtures/logic/note_fill_cases.json';
 
 describe('shift length', () => {
   it.each(cases.time)('$name', ({ shift, minutes }) => {
@@ -79,6 +80,11 @@ describe('day and note', () => {
 
   it('refuses a digit in the proposed payroll note', () => {
     expect(checkNote(cases.note.digits)).toBe(false);
+  });
+
+  it.each(noteFillCases.cases)('$name', ({ template, values, filled }) => {
+    expect(checkNote(template)).toBe(true);
+    expect(fillNote(template, values)).toEqual(filled);
   });
 
   it('fills slots on the device and blocks export when one is empty', () => {

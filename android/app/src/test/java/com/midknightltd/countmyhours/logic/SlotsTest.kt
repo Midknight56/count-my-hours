@@ -4,6 +4,15 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class SlotsTest {
+    @Test fun fillsTheSharedNoteCases() {
+        TestShared.install()
+        for (row in TestShared.cases(TestShared.fixture("logic/note_fill_cases.json"), "cases")) {
+            val values = row.obj("values").mapValues { it.value.jsonPrimitive.content }
+            assertTrue(checkNote(row.obj("template")), row.word("name"))
+            assertEquals(row.obj("filled"), fillNote(row.obj("template"), values), row.word("name"))
+        }
+    }
+
     @Test fun rejectsDigitsAndBlocksUnfilledSlots() {
         TestShared.install()
         val row = TestShared.fixture("logic/pay.json").obj("note")
