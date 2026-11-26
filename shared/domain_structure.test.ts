@@ -187,6 +187,7 @@ const screenKeys = {
   s10: `
     title write edit copy share mark_sent sent subject
     body unfilled copied builtin_subject builtin_body
+    device_timeout
   `,
   s11: `
     title empty pdf csv save_copy col_id col_date col_start
