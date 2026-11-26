@@ -95,7 +95,7 @@ final class HoursScreenTests: HoursUITestCase {
   /// iPhone has no device model that reads pictures and F2 never goes to the cloud, so S06 says to type the shifts
   /// and still lists planned shifts.
   func testS06SchedulePhoto() {
-    let planned = show("S06-planned", title: "Schedule photo",
+    let planned = show("S06-planned", title: "Schedule",
                        checks: ["Type the shifts on this device.", "Planned"])
     XCTAssertTrue(planned.buttons["s06.type"].exists)
     XCTAssertTrue(planned.buttons["s06.edit"].exists)

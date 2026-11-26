@@ -8,6 +8,10 @@ nonisolated enum HoursWords {
     text.localizedCaseInsensitiveContains(["wage", "theft"].joined(separator: " "))
   }
 
+  static func text(_ key: String) -> String {
+    HoursPlatformWord.table.table[key] ?? S.t(key)
+  }
+
   static let screenKeys: Set<String> = {
     let domain = WordTable(url: AppInfo.sharedURL.appending(path: "tables/strings.domain.en.json"))
     return Set(domain.table.keys)
@@ -19,6 +23,8 @@ nonisolated enum HoursWords {
 
 nonisolated enum HoursPlatformWord: String, CaseIterable {
   case stubsTab = "tab.stubs"
+  case typedScheduleTitle = "s06.title_typed"
+  case typedScheduleButton = "s03.schedule_typed"
   case slotName = "s10.slot_name"
   case slotEmployer = "s10.slot_employer"
   case slotPeriod = "s10.slot_period"

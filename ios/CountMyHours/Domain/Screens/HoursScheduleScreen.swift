@@ -29,8 +29,13 @@ struct HoursScheduleScreen: View {
     Binding(get: { name ?? app.hoursNames.nameOnSchedule }, set: { name = $0 })
   }
 
+  static func titleKey(canReadSchedulePhoto: Bool, hasDemoPicture: Bool) -> String {
+    canReadSchedulePhoto || hasDemoPicture ? "s06.title" : "s06.title_typed"
+  }
+
   var body: some View {
-    HoursPageView(title: "s06.title", back: back) {
+    HoursPageView(title: Self.titleKey(canReadSchedulePhoto: app.canReadSchedulePhoto,
+                                       hasDemoPicture: demoPicture != nil), back: back) {
       if app.canReadSchedulePhoto || demoPicture != nil {
         HoursField(key: "s06.name", value: writtenName)
         if let demoPicture {

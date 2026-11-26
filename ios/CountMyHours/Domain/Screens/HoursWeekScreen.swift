@@ -11,6 +11,10 @@ struct HoursWeekScreen: View {
   let openShift: (String) -> Void
   @State private var week: String?
 
+  static func scheduleKey(canReadSchedulePhoto: Bool) -> String {
+    canReadSchedulePhoto ? "s03.schedule" : "s03.schedule_typed"
+  }
+
   private var firstDay: String {
     if let week { return week }
     let now = app.today()
@@ -84,7 +88,7 @@ struct HoursWeekScreen: View {
 
       HoursAction(key: "s03.add_shift", primary: true, icon: T.icon.plus, action: add)
       HoursButtonPair {
-        HoursAction(key: "s03.schedule", action: schedule)
+        HoursAction(key: Self.scheduleKey(canReadSchedulePhoto: app.canReadSchedulePhoto), id: "s03.schedule", action: schedule)
         HoursAction(key: "s03.check_stub", action: check).disabled(app.hoursSettings == nil)
       }
       if weekShifts.isEmpty {

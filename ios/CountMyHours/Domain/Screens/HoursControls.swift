@@ -15,11 +15,11 @@ struct HoursPageView<Content: View, Footer: View>: View {
     let inline = textSize.isAccessibilitySize && keyboardUp
     VStack(spacing: T.space.none) {
       if let back {
-        Header(title: S.t(title)) {
+        Header(title: HoursWords.text(title)) {
           Button(action: back) { BackLabel(text: S.t("common.back")) }.accessibilityIdentifier("common.back")
         }
       } else {
-        Header(title: S.t(title), row1: false) { EmptyView() }
+        Header(title: HoursWords.text(title), row1: false) { EmptyView() }
       }
       ScrollView {
         VStack(alignment: .leading, spacing: T.gap) {
@@ -88,9 +88,9 @@ struct HoursAction: View {
   private var button: some View {
     Button(action: action) {
       if let icon {
-        HStack(spacing: T.pad) { SymbolIcon(icon); Text(S.t(key)) }.accessibilityElement(children: .combine)
+        HStack(spacing: T.pad) { SymbolIcon(icon); Text(HoursWords.text(key)) }.accessibilityElement(children: .combine)
       } else {
-        Text(S.t(key))
+        Text(HoursWords.text(key))
       }
     }
     .accessibilityIdentifier(id ?? key)

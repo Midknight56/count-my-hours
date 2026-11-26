@@ -15,13 +15,13 @@ struct HoursStringKeysTests {
       .appending(path: "CountMyHours/Domain/Screens")
     let files = try FileManager.default.contentsOfDirectory(at: sourceFolder, includingPropertiesForKeys: nil)
     let keyPattern = #/(?:"((?:s[0-9]{2}|common|up|err|export|setup)\.[a-z][a-z0-9_]*(?:-[a-z]+)?)")/#
-    let accessibilityIDs: Set<String> = ["s03.week_total", "s08.read", "s09.line", "s09.overtime-value",
-                                         "s10.rendered_body", "s11.export_ready"]
+    let separatelyResolvedKeys: Set<String> = ["s03.week_total", "s03.schedule_typed", "s06.title_typed", "s08.read",
+                                               "s09.line", "s09.overtime-value", "s10.rendered_body", "s11.export_ready"]
     for file in files where file.pathExtension == "swift" {
       let code = try String(contentsOf: file, encoding: .utf8)
       for match in code.matches(of: keyPattern) {
         let key = String(match.1)
-        #expect(accessibilityIDs.contains(key) || S.table.table[key] != nil, "\(key)")
+        #expect(separatelyResolvedKeys.contains(key) || S.table.table[key] != nil, "\(key)")
       }
     }
     #expect(Set([2, 3, 4, 5, 7, 8, 9, 10, 11, 12]).allSatisfy { id in
