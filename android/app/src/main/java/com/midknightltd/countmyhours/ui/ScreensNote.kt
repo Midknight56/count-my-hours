@@ -34,6 +34,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
     var employer by remember(ws, id) { mutableStateOf(names["employer_name"].orEmpty()) }
     var template by remember(ws, id) { mutableStateOf<JsonObject?>(null) }
     var source by remember(ws, id) { mutableStateOf<String?>(null) }
+    var deviceTimedOut by remember(ws, id) { mutableStateOf(false) }
     var edited by remember(ws, id) { mutableStateOf<Pair<String, String>?>(null) }
     var editing by remember(ws, id) { mutableStateOf(false) }
     var sent by remember(ws, id) { mutableStateOf(stub != null && core.payrollNoteSent(id)) }
@@ -43,7 +44,8 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
         report?.let { fillNote(templateRow, it.noteValues(own.trim(), employer.trim())) }
     }
     val note = edited ?: filled?.let { it.word("subject").orEmpty() to it.word("body").orEmpty() }
-    val ready = !busy && filled != null && note != null && noteExportable(note.first, note.second)
+    val ready = !busy && (filled != null || (deviceTimedOut && edited != null)) &&
+        note != null && noteExportable(note.first, note.second)
 
     fun action(key: String, run: () -> Boolean) {
         val ok = runCatching(run).getOrDefault(false)
@@ -85,12 +87,14 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
             ActionButton(text = S("s10.write"), modifier = Modifier.width(IntrinsicSize.Max), kind = ActionKind.Second, icon = "edit_note", enabled = !busy, onClick = {
                 busy = true
+                deviceTimedOut = false
                 scope.launch {
                     try {
                         val written = core.writePayrollNoteWithSource(kind)
                         if (core.workspace.value.record?.id == ws) {
                             template = written.value
                             source = written.source
+                            deviceTimedOut = written.deviceTimedOut
                             edited = null
                             editing = false
                             status = null
@@ -101,6 +105,7 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             SourceChip(source)
         }
         if (busy) WaitCard(S("common.reading"))
+        if (deviceTimedOut) ErrorLine(S("s10.device_timeout"))
         if (template != null) {
             HoursField(S("s02.own_name"), own, { own = it; edited = null })
             HoursField(S("s02.employer_name"), employer, { employer = it; edited = null })
@@ -116,7 +121,8 @@ fun PayrollNoteScreen(core: Core, nav: NavState, id: String) {
             }
             if (!ready && !busy) ErrorLine(S("s10.unfilled"))
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                if (!editing) ActionButton(text = S("s10.edit"), enabled = !busy && note != null, icon = "edit", modifier = Modifier.weight(1f), kind = ActionKind.Second, onClick = {
+                if (!editing) ActionButton(text = S("s10.edit"), enabled = !busy && (note != null || deviceTimedOut), icon = "edit", modifier = Modifier.weight(1f), kind = ActionKind.Second, onClick = {
+                    if (note == null) edited = "" to ""
                     editing = true
                     core.telemetry.log("payroll_note_action", mapOf("action" to "edit", "result" to "success"))
                 })

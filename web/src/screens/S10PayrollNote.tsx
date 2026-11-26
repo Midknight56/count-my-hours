@@ -21,6 +21,7 @@ export function PayrollNote({ id }: { id?: string }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState<ChipSource>(null);
+  const [deviceTimedOut, setDeviceTimedOut] = useState(false);
   // The note box is as tall as the note, so all of it shows (a browser with no field-sizing grows it here).
   const bodyBox = useRef<HTMLTextAreaElement>(null);
 
@@ -55,16 +56,18 @@ export function PayrollNote({ id }: { id?: string }) {
     window.addEventListener('resize', grow);
     return () => window.removeEventListener('resize', grow);
   }, [noteBody, !!draft]);
-  const ready = filled && filled.canCopy && note && note.subject.trim() && note.body.trim() &&
+  const ready = (filled?.canCopy || (deviceTimedOut && edited)) && note && note.subject.trim() && note.body.trim() &&
     !/[{}]/.test(note.subject + note.body);
 
   async function write() {
     if (!kind || busy) return;
     setBusy(true);
+    setDeviceTimedOut(false);
     try {
-      const result = await writeNote(kind, (side) => {
+      const result = await writeNote(kind, (side, timedOut) => {
         if (owner !== app.store) return;
         setSource(side === 'builtin' ? null : side);
+        setDeviceTimedOut(timedOut);
         app.telemetry.log('payroll_note_write', { source: side === 'unknown' ? 'none' : side, result: 'success' });
       });
       if (owner !== app.store) return;
@@ -105,9 +108,10 @@ export function PayrollNote({ id }: { id?: string }) {
         <Button onClick={() => void write()} disabled={busy}><Icon name="edit_note" /><span>{t('s10.write')}</span></Button>
         <SourceChip source={source} />
       </div>
+      {deviceTimedOut && <p role="status">{t('s10.device_timeout')}</p>}
       {draft && <>
         {!filled?.canCopy && <>
-          <p>{t('s10.unfilled')}</p>
+          {!ready && <p>{t('s10.unfilled')}</p>}
           <HoursInput id="payroll-name" label={t('s02.own_name')} value={name} set={setOwn} />
           <HoursInput id="payroll-employer" label={t('s02.employer_name')} value={employerName} set={setEmployer} />
         </>}
@@ -121,7 +125,8 @@ export function PayrollNote({ id }: { id?: string }) {
           </Field>
         </>}
         <div class="btn-pair">
-          <Button disabled={!note || busy} onClick={() => {
+          <Button disabled={busy || (!note && !deviceTimedOut)} onClick={() => {
+            if (!note) setEdited({ subject: '', body: '' });
             setEditing(!editing);
             if (editing) app.telemetry.log('payroll_note_action', { action: 'edit', result: 'success' });
           }}><Icon name="edit" /><span>{t(editing ? 'common.done' : 's10.edit')}</span></Button>

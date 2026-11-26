@@ -7,12 +7,14 @@ import { app, guarded, useApp } from '../app/core';
 import { Button, Field, SourceChip, t } from '../ui/parts';
 import { displayWords, ruleReadLabel } from '../logic/hoursDates';
 import { queueRules, rulePageInput } from '../logic/rules';
+import { useHasCloudUser, waitMessageKey } from '../ui/waitMessage';
 
 const federal = pack[0];
 
 export function Rules() {
   const { workspace, data } = useHours();
-  const { jobs, online } = useApp();
+  const { jobs, online, account } = useApp();
+  const hasUser = useHasCloudUser(account);
   const [opened, setOpened] = useState(false);
   const [text, setText] = useState('');
   const [name, setName] = useState('');
@@ -65,7 +67,10 @@ export function Rules() {
       <Button kind="main" type="submit" disabled={busy || !text.trim() || !name.trim()}>{t('s12.read')}</Button>
     </form>}
     {(failed || job?.status === 'failed' || (job?.status === 'done' && !job.result)) && <p role="status">{t('s12.no_cards')}</p>}
-    {job && ['waiting', 'waiting_quota', 'running', 'paused'].includes(job.status) && <p role="status">{t(online ? 's12.waiting_cloud' : 's12.queued')}</p>}
+    {job && ['waiting', 'waiting_quota', 'running', 'paused'].includes(job.status) && <>
+      {!online && <p>{t('wait.signal')}</p>}
+      <p role="status">{t(online ? waitMessageKey(online, hasUser, job.lastError) ?? 's12.waiting_cloud' : 's12.queued')}</p>
+    </>}
     {!!data?.cards.length && <>
       <h2>{t('s12.cards')}</h2>
       {data.cards.map((card) => <article class="card stack-s" key={card.id}>

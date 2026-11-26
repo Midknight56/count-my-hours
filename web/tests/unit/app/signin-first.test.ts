@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { boot, stop, openGate } from './boot';
 
 let core: Awaited<ReturnType<typeof boot>>;
-afterEach(async () => { await stop(core); vi.resetModules(); });
+afterEach(async () => { await stop(core); vi.useRealTimers(); vi.resetModules(); });
 
 /** A stand in Firebase whose quiet sign in takes 50 ms, and a log of "was there a user" at each model call. */
 function slowFirebase() {
@@ -28,6 +28,30 @@ const note = (source: 'cloud' | 'device') => {
 };
 
 describe('a Firebase user before a cloud call', () => {
+  it.each(['generate', 'stream'] as const)('answers on a ready device during pending sign in with %s', async (method) => {
+    core = await boot('&device=available');
+    await openGate(core);
+    const f = slowFirebase();
+    core.app.demo!.scripts.push({ match: 'Say hello.', steps: [{ text: 'Test response.', source: 'device' }] });
+    vi.useFakeTimers();
+    const answered = vi.fn();
+    const failed = vi.fn();
+    const onText = method === 'stream' ? vi.fn() : undefined;
+    const call = core.app.hybrid.router.run<string>('model_test', { prompt: 'Say hello.' },
+      { mode: 'PREFER_ON_DEVICE', consentGiven: true, ...(onText ? { onText } : {}) });
+    void call.then(answered, failed);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(answered).toHaveBeenCalledWith(expect.objectContaining({ source: 'device', text: 'Test response.' }));
+      expect(f.userAtCall).toEqual([false]);
+      expect(f.signIns).toBe(1);
+      if (onText) expect(onText).toHaveBeenCalledWith('Test response.', 'Test response.');
+    } finally {
+      await vi.advanceTimersByTimeAsync(50);
+      await call;
+    }
+  });
+
   it('two cloud reads at once with no user yet: both wait for one sign in', async () => {
     core = await boot('');
     await core.saveConsent({ sync_on: false });

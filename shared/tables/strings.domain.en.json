@@ -142,6 +142,7 @@
   "s10.subject": "Subject",
   "s10.body": "Note",
   "s10.unfilled": "Fill every blank before you copy or share.",
+  "s10.device_timeout": "This device could not read it. Try again or type it.",
   "s10.copied": "Copied",
   "s10.builtin_subject": "Hours for {{PERIOD}}",
   "s10.builtin_body": "Hello {{EMPLOYER}}, could you please check my hours for {{PERIOD}}? I logged {{HOURS_LOGGED}} and my stub shows {{HOURS_PAID}}. The gap is {{GAP_HOURS}} and {{GAP_MONEY}}. Thank you, {{NAME}}",

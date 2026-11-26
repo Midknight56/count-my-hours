@@ -193,8 +193,10 @@ private fun JsonObject.plainNote(): JsonObject = JsonObject(this + listOf("subje
 
 suspend fun Core.writePayrollNote(kind: String): JsonObject = writePayrollNoteWithSource(kind).value
 
-internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<JsonObject> {
-    val body = noteCloudBody(kind, "polite") ?: return HoursRead(builtinNote(), null)
+internal data class PayrollNoteRead(val value: JsonObject, val source: String?, val deviceTimedOut: Boolean = false)
+
+internal suspend fun Core.writePayrollNoteWithSource(kind: String): PayrollNoteRead {
+    val body = noteCloudBody(kind, "polite") ?: return PayrollNoteRead(builtinNote(), null)
     val text = body.toString()
     val prompt = KitPrompt(filledPrompt(PAYROLL_NOTE) + "\n\n" + text)
     val ws = workspace.value.record?.id
@@ -214,5 +216,6 @@ internal suspend fun Core.writePayrollNoteWithSource(kind: String): HoursRead<Js
         else -> "builtin"
     }, "result" to "success"))
     val answer = cloud?.takeIf { it.data != null } ?: device
-    return HoursRead(answer?.data?.signed()?.plainNote() ?: builtinNote(), answer?.source)
+    return PayrollNoteRead(answer?.data?.signed()?.plainNote() ?: builtinNote(), answer?.source,
+        deviceTimedOut = device?.failure?.kind == FailureKind.TIMEOUT)
 }

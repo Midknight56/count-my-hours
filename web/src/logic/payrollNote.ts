@@ -1,11 +1,13 @@
 import { builtinNote, checkNote, cloudBody, fillNote, type GapKind, type Note, type SlotValues } from '@shared/logic/slots';
 import type { OwnerStore } from '../data/ownerStore';
-import { plainAnswer } from '@kit';
+import { HybridError, plainAnswer } from '@kit';
 import { app, cloudOpen } from '../app/core';
 import { prompts } from '../ai/features';
 
-export async function writeNote(kind: GapKind, onSource?: (source: 'device' | 'cloud' | 'unknown' | 'builtin') => void): Promise<Note> {
+export async function writeNote(kind: GapKind,
+  onSource?: (source: 'device' | 'cloud' | 'unknown' | 'builtin', deviceTimedOut: boolean) => void): Promise<Note> {
   const body = cloudBody(kind, 'polite');
+  let deviceTimedOut = false;
   try {
     if (body) {
       const result = await app.hybrid.router.run<Note>('f5_note', { prompt: prompts.note + '\n' + JSON.stringify(body) },
@@ -13,14 +15,14 @@ export async function writeNote(kind: GapKind, onSource?: (source: 'device' | 'c
       // The model's words as plain text: they are shown, copied and shared.
       const plain = result.value && { subject: plainAnswer(result.value.subject), body: plainAnswer(result.value.body) };
       if (plain && checkNote(plain) && !/\p{L}\s*[\u2010-\u2015-]\s*\p{L}/u.test(plain.subject + '\n' + plain.body)) {
-        onSource?.(result.sourceReported ? result.source : 'unknown');
+        onSource?.(result.sourceReported ? result.source : 'unknown', false);
         return plain;
       }
     }
-  } catch {
-    // The built in note works when either side of the call is unavailable.
+  } catch (error) {
+    deviceTimedOut = error instanceof HybridError && error.kind === 'timeout' && error.source === 'device';
   }
-  onSource?.('builtin');
+  onSource?.('builtin', deviceTimedOut);
   return builtinNote();
 }
 
