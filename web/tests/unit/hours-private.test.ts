@@ -38,6 +38,18 @@ it('writes private workspace fields to the device without sending them in a sync
   }
 });
 
+it('pulls from the account when the workspace holds private fields', async () => {
+  const store = createMemoryOwnerStore('accounts/private-pull');
+  const repo = createRepo({ store });
+  await repo.createWorkspace(withWorkspaceFields({ name: 'My job', ...privateFields }));
+  const memory = createMemoryRemote();
+  await replay(store, memory, { canSync: () => true });
+  const local = await store.all('records');
+  await repo.pullChildren(memory);
+  expect(await store.all('records')).toEqual(local);
+  expect(JSON.stringify([...memory.docs])).not.toContain(privateFields.own_name);
+});
+
 it('sends only the shown clean F1 line after approval', async () => {
   const load = modules['../../src/logic/addShift.ts'];
   expect(load, 'F1 cloud preview and send are missing').toBeTypeOf('function');

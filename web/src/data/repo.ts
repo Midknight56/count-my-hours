@@ -196,7 +196,8 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       const rows = await remote.children(workspace.id);
       if (rows.length === 0 && remote.isFreshEmptyMemoryRemote?.()) return;
       // If anything was journaled during the read, retry on the next sync instead of applying an old snapshot.
-      await savePull(workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
+      // The saved workspace holds fields that stay on this device, so its cloud form is what gets checked.
+      await savePull(cloudBody(workspacePath(workspace.id), workspace) as Workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
         new Map([...baseline.rows].filter(([path]) => !baseline.pending.has(path))), baseline.seq);
     },
   };
