@@ -21,6 +21,13 @@ nonisolated enum HoursFeature: String {
     }
   }
 
+  var repairsDeviceAnswer: Bool {
+    switch self {
+    case .shift, .schedule, .stub: true
+    case .rules, .note: false
+    }
+  }
+
   var title: String { S.t("up.feature_" + rawValue) }
 }
 
@@ -32,6 +39,11 @@ enum ShiftReading {
   case proposals([ProposedShift], SourceChip.Side?)
   /// Read by the shared rules with no model call: not an AI answer, so the Ledger does not count it.
   case ruled([ProposedShift])
+}
+
+nonisolated enum HoursReadResult<Value> {
+  case answer(Value, source: AnswerSource, side: SourceChip.Side?, leftOut: [LeftOut])
+  case failed(FailureKind)
 }
 
 private nonisolated struct HoursRulesJobResult: Codable {
@@ -74,14 +86,22 @@ extension AppModel {
     FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: [],
                 instructions: feature == .stub || feature == .note ? prompt(feature) : nil,
                 deviceTimeout: .seconds(feature == .shift ? 20 : 90),
-                deviceAnswerTokens: feature == .stub ? 1_200 : 900, deviceAfterCloud: false)
+                deviceAnswerTokens: feature == .stub ? 1_200 : 900, deviceAfterCloud: false,
+                deviceSalvage: feature.repairsDeviceAnswer)
   }
 
-  /// Every cloud capable read goes through here: when the route goes to the cloud the person is asked first (or the
-  /// caller already showed the exact text: `approved`), and Not now keeps the read on the phone.
   func hoursAnswer<T: Generable>(_ spec: FeatureSpec, prompt: String, approved: Bool = false, generating type: T.Type,
                                  credentialClock: any HybridKit.Clock = SystemClock(),
                                  check: @escaping @Sendable (T) -> CheckResult = { _ in .pass }) async -> RunOutcome<T> {
+    await withHoursRouter(spec, prompt: prompt, approved: approved, credentialClock: credentialClock) { router, spec in
+      await router.run(spec, prompt: prompt, generating: type, check: check)
+    }
+  }
+
+  /// Every cloud-capable read uses the same consent and credential-wait path.
+  private func withHoursRouter<Value>(_ spec: FeatureSpec, prompt: String, approved: Bool,
+                                      credentialClock: any HybridKit.Clock = SystemClock(),
+                                      run: (HybridRouter, FeatureSpec) async -> Value) async -> Value {
     var spec = spec
     let feature = HoursFeature(rawValue: spec.id)
     let call = UUID()
@@ -97,7 +117,45 @@ extension AppModel {
     defer {
       if hoursCredentialWaits[call] != nil { hoursCredentialWaits.removeValue(forKey: call) }
     }
-    return await router.run(spec, prompt: prompt, generating: type, check: check)
+    return await run(router, spec)
+  }
+
+  private func checkHoursJSON<Value: Sendable>(
+    _ spec: FeatureSpec, prompt: String, files: [FilePart] = [], approved: Bool = false,
+    rule: String, check: @escaping @Sendable (JSONValue, AnswerSource) -> Value?
+  ) async -> HoursReadResult<Value> {
+    guard let feature = HoursFeature(rawValue: spec.id),
+          let sharedSchema = guards[spec.id + ".schema.json"] else { return .failed(.badRequest) }
+    return await withHoursRouter(spec, prompt: prompt, approved: approved) { router, spec in
+      if spec.mode == .onlyInCloud {
+        let result = await router.runChecked(spec, prompt: prompt, schema: sharedSchema, files: files, check: { value in
+          check(value, .inCloud) == nil ? .reject(reason: "content", rule: rule) : .pass
+        })
+        guard let answer = result.answer else { return .failed(result.failure ?? .other) }
+        guard let value = check(answer.value, answer.source) else { return .failed(.badOutput) }
+        return .answer(value, source: answer.source, side: Self.side(answer.source, reported: answer.sourceReported),
+                       leftOut: answer.leftOut ?? [])
+      }
+
+      let deviceSchema = HoursReadShape.schema(for: feature, shared: sharedSchema)
+      let repair = spec.deviceSalvage
+      let shape: @Sendable (String, AnswerSource) -> HoursReadShape? = { text, source in
+        let schema = source == .onDevice ? deviceSchema : sharedSchema
+        return HoursReadShape.read(text, feature: feature, schema: schema, repair: repair && source == .onDevice)
+      }
+      // These policies need the original shape or the omissions before the router accepts an answer.
+      let result = await router.run(spec, prompt: prompt, files: files, checkWithSource: { text, source in
+        guard let fields = shape(text, source) else {
+          return .reject(reason: "schema", rule: "Return one JSON object with the requested fields.")
+        }
+        return check(fields.value, source) == nil ? .reject(reason: "content", rule: rule) : .pass
+      })
+      guard let answer = result.answer else { return .failed(result.failure ?? .other) }
+      guard let fields = shape(answer.value, answer.source),
+            let value = check(fields.value, answer.source) else { return .failed(.badOutput) }
+      return .answer(value, source: answer.source, side: Self.side(answer.source, reported: answer.sourceReported),
+                     leftOut: fields.leftOut)
+    }
   }
 
   /// Apple's on device model takes text only (the router sends a call with files to the cloud), and a schedule photo
@@ -125,12 +183,12 @@ extension AppModel {
 
   /// Reads the row for the name as written from a schedule photo, on the device only. Rows are proposals: each one is
   /// saved as a planned shift only when the person confirms it.
-  func readSchedule(_ picture: FilePart, name: String) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?)? {
+  func readSchedule(_ picture: FilePart, name: String) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?, droppedDays: [String])? {
     let written = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !written.isEmpty, let instructions = prompt(.schedule, values: ["name_on_schedule": written]) else { return nil }
     let prompt = instructions + """
 
-    For each day, also copy the start and end exactly as printed (including AM or PM, if present)
+    Return one JSON object with a days list. For each day, also copy the start and end exactly as printed (including AM or PM, if present)
     as start_written and end_written. Keep start and end as your own 24 hour conversion.
     For example, a shift shown as 7:00–3:30 could have start_written "7:00", end_written "3:30",
     start "07:00", and end "15:30" if that is how the schedule reads.
@@ -145,25 +203,26 @@ extension AppModel {
     // The scripted device handles the fixture as text because the router accepts files only on cloud routes.
     if HoursDemo.scriptSchedule(picture, on: self) { files = [] }
     #endif
-    let call = UUID()
-    defer { hoursCredentialWaits.removeValue(forKey: call) }
-    let router = hoursRouter { [weak self] _ in
-      await self?.showHoursCredentialWait(for: .schedule, call: call)
+    return await runScheduleRead(prompt, files: files)
+  }
+
+  func runScheduleRead(_ prompt: String, files: [FilePart] = []) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?, droppedDays: [String])? {
+    let result = await checkHoursJSON(hoursSpec(.schedule), prompt: prompt, files: files,
+                                      rule: "Copy the written times for each day.") { value, source in
+      guard let schedule = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(value.serialized().utf8))
+      else { return nil as [ScheduleAnswer.Day]? }
+      return ScheduleCheck.checkSchedule(schedule, device: source == .onDevice)
     }
-    let result = await router.run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
-      (try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8))) == nil
-        ? .reject(reason: "schema", rule: "Return JSON with a days list.") : .pass
-    }
-    guard let answer = result.answer,
-          let schedule = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(answer.value.utf8)) else {
+    switch result {
+    case let .failed(kind):
       log("schedule_read", ["source": .word("none"), "rows": .number(0),
-                            "result": .word(result.failure == .deviceMissing ? "blocked" : "failed")])
+                            "result": .word(kind == .deviceMissing ? "blocked" : "failed")])
       return nil
+    case let .answer(days, source, side, leftOut):
+      log("schedule_read", ["source": .word(source.rawValue), "rows": .number(min(999, days.count)),
+                            "result": .word(days.isEmpty ? "blocked" : "success")])
+      return (days, side, HoursReadShape.droppedScheduleDays(leftOut))
     }
-    let days = ScheduleCheck.checkSchedule(schedule, device: true)
-    log("schedule_read", ["source": .word("device"), "rows": .number(min(999, days.count)),
-                          "result": .word(days.isEmpty ? "blocked" : "success")])
-    return (days, Self.side(answer.source, reported: answer.sourceReported))
   }
 
   /// One read row confirmed: saved as a planned shift from the schedule.
@@ -190,8 +249,8 @@ extension AppModel {
     let result = await runShift(text, spec: hoursSpec(.shift))
     switch result {
     case .answer:
-      return shiftReading(result, text: text)
-    case let .failed(kind, _):
+      return shiftReading(result)
+    case let .failed(kind):
       guard [.deviceMissing, .deviceBusy, .deviceQuota, .contextTooLong].contains(kind) else { return .refused }
       if !hoursReadCloudModels.isEmpty, let preview = shiftCloudPreview(line, today: date) {
         return .preview(preview)
@@ -216,40 +275,47 @@ extension AppModel {
     // The person reviewed this exact line on the preview, so the send is only logged.
     var spec = hoursSpec(.shift)
     spec.mode = .onlyInCloud
+    spec.deviceSalvage = false
     spec.allowedModes = [.onlyInCloud]
     spec.cloudModels = models
     let result = await runShift(input, spec: spec, approved: true)
-    return shiftReading(result, text: input)
+    return shiftReading(result)
   }
 
   private func shiftPrompt(_ input: CloudLine) -> String? {
-    prompt(.shift, values: ["line": input.line, "date": input.date, "weekday": input.weekday])
+    guard let instructions = prompt(.shift, values: ["line": input.line, "date": input.date, "weekday": input.weekday])
+    else { return nil }
+    return instructions + """
+
+    Return one JSON object with a shifts list. In quotes, use start, end and, when present, break_min.
+    Example answer: {"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":0,
+    "quotes":{"start":"9 AM","end":"5 PM"}}]}
+    """
   }
 
-  private func runShift(_ input: CloudLine, spec: FeatureSpec, approved: Bool = false) async -> RunOutcome<HoursShiftAnswer> {
-    guard let prompt = shiftPrompt(input) else { return .failed(.badRequest, detail: HoursFeature.shift.rawValue) }
-    let zone = hoursZone
+  func runShift(_ input: CloudLine, spec: FeatureSpec, approved: Bool = false,
+                zone: String? = nil) async -> HoursReadResult<[ProposedShift]> {
+    guard let prompt = shiftPrompt(input) else { return .failed(.badRequest) }
+    let zone = zone ?? hoursZone
     #if DEBUG
     HoursDemo.scriptShift(input, on: self, reviewed: spec.mode == .onlyInCloud)
     #endif
-    return await hoursAnswer(spec, prompt: prompt, approved: approved, generating: HoursShiftAnswer.self) { answer in
-      if let _ = try? ShiftCheck.checkShiftLine(input.line, answer: answer.checkedInput, today: input.date, zone: zone) {
-        return .pass
-      }
-      return .reject(reason: "shift_check", rule: "Use only the exact time words in the line.")
+    return await checkHoursJSON(spec, prompt: prompt, approved: approved,
+                                rule: "Use only the exact time words in the line.") { value, _ in
+      guard let answer = try? JSONDecoder().decode(ShiftAnswer.self, from: Data(value.serialized().utf8))
+      else { return nil }
+      return try? ShiftCheck.checkShiftLine(input.line, answer: answer, today: input.date, zone: zone)
     }
   }
 
-  private func shiftReading(_ result: RunOutcome<HoursShiftAnswer>, text: CloudLine) -> ShiftReading {
-    guard let answer = result.answer,
-          let shifts = try? ShiftCheck.checkShiftLine(text.line, answer: answer.value.checkedInput,
-                                                      today: text.date, zone: hoursZone) else { return .refused }
-    log("shift_read", ["source": .word(answer.source == .onDevice ? "device" : "cloud"),
+  private func shiftReading(_ result: HoursReadResult<[ProposedShift]>) -> ShiftReading {
+    guard case let .answer(shifts, source, side, _) = result else { return .refused }
+    log("shift_read", ["source": .word(source.rawValue),
                        "rows": .number(shifts.count), "result": .word("success")])
-    return shifts.isEmpty ? .noTimes : .proposals(shifts, Self.side(answer.source, reported: answer.sourceReported))
+    return shifts.isEmpty ? .noTimes : .proposals(shifts, side)
   }
 
-  func readStub(_ text: String) async -> (stub: CheckedStub, side: SourceChip.Side?)? {
+  func readStub(_ text: String) async -> (stub: CheckedStub, side: SourceChip.Side?, leftOut: [LeftOut])? {
     func logRead(_ source: String, _ result: String) {
       log("stub_read", ["source": .word(source), "input": .word("paste"), "result": .word(result)])
     }
@@ -262,19 +328,26 @@ extension AppModel {
     #if DEBUG
     HoursDemo.scriptStub(text, on: self)
     #endif
-    let call = UUID()
-    defer { hoursCredentialWaits.removeValue(forKey: call) }
-    let router = hoursRouter { [weak self] _ in
-      await self?.showHoursCredentialWait(for: .stub, call: call)
+    let result = await runStubRead(text)
+    logRead(result == nil ? "none" : "device", result == nil ? "failed" : "success")
+    return result
+  }
+
+  func runStubRead(_ text: String?) async -> (stub: CheckedStub, side: SourceChip.Side?, leftOut: [LeftOut])? {
+    var spec = hoursSpec(.stub)
+    spec.instructions = (spec.instructions ?? "") + """
+
+    Answer with one JSON object. Each present field has value and quote. For example:
+    {"period_start":null,"period_end":null,"regular_hours":{"value":32,"quote":"Regular 32 hours"},
+    "overtime_hours":null,"rate":null,"gross":null}
+    """
+    let result = await checkHoursJSON(spec, prompt: text ?? "", rule: "Copy each value with its quote.") { value, source in
+      guard let stub = try? JSONDecoder().decode(StubAnswer.self, from: Data(value.serialized().utf8))
+      else { return nil as CheckedStub? }
+      return StubCheck.checkModelStub(stub, sourceText: text, device: source == .onDevice, readSlashDate: ValueReaders.date)
     }
-    let result = await router.run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
-    guard let answer = result.answer else {
-      logRead("none", "failed")
-      return nil
-    }
-    logRead("device", "success")
-    return (StubCheck.checkStub(answer.value.checkedInput, sourceText: text, device: true),
-            Self.side(answer.source, reported: answer.sourceReported))
+    guard case let .answer(stub, _, side, leftOut) = result else { return nil }
+    return (stub, side, leftOut)
   }
 
   func prepareHoursQueue() async {

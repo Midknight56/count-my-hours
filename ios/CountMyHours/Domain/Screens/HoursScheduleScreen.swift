@@ -14,6 +14,7 @@ struct HoursScheduleScreen: View {
   @State private var item: PhotosPickerItem?
   @State private var picture: FilePart?
   @State private var rows: [Row] = []
+  @State private var droppedDays: [String] = []
   @State private var busy = false
   @State private var problem: String?
   @State private var readSide: SourceChip.Side?
@@ -32,6 +33,10 @@ struct HoursScheduleScreen: View {
 
   static func titleKey(canReadSchedulePhoto: Bool, hasDemoPicture: Bool) -> String {
     canReadSchedulePhoto || hasDemoPicture ? "s06.title" : "s06.title_typed"
+  }
+
+  static func droppedDayMessage(_ day: String) -> String {
+    S.t(.scheduleDayLeftOut, ["day": plainAnswer(day)])
   }
 
   var body: some View {
@@ -59,6 +64,9 @@ struct HoursScheduleScreen: View {
       }
       if let problem, !(needsModel && problem == "s06.missed") { ErrorLine(text: S.t(problem)) }
       if let readSide { SourceChip(side: readSide) }
+      ForEach(droppedDays.indices, id: \.self) { index in
+        Text(Self.droppedDayMessage(droppedDays[index])).font(T.small)
+      }
       ForEach(rows) { row in
         CardBox {
           VStack(alignment: .leading, spacing: T.gap) {
@@ -124,11 +132,13 @@ struct HoursScheduleScreen: View {
     busy = true
     problem = nil
     rows = []
+    droppedDays = []
     readSide = nil
     let written = writtenName.wrappedValue
     Task {
       let result = await app.readSchedule(picture, name: written)
       readSide = result?.side
+      droppedDays = result?.droppedDays ?? []
       let days = result?.days ?? []
       let today = app.today()
       rows = days.map { day in
@@ -136,7 +146,7 @@ struct HoursScheduleScreen: View {
         draft.planned = true
         return Row(writtenDay: day.day, draft: draft)
       }
-      if rows.isEmpty { problem = "s06.missed" }
+      if rows.isEmpty && droppedDays.isEmpty { problem = "s06.missed" }
       busy = false
     }
   }
