@@ -21,7 +21,7 @@ struct HoursScheduleScreen: View {
   @State private var saves = 0
 
   private struct Row: Identifiable {
-    let id: Int
+    let id = UUID()
     var draft: HoursShiftDraft
   }
 
@@ -50,11 +50,11 @@ struct HoursScheduleScreen: View {
       }
       if let problem { ErrorLine(text: S.t(problem)) }
       if let readSide { SourceChip(side: readSide) }
-      ForEach($rows) { $row in
+      ForEach(rows) { row in
         CardBox {
           VStack(alignment: .leading, spacing: T.gap) {
-            HoursShiftPickers(prefix: "s04", draft: $row.draft)
-            HoursAction(key: "s06.confirm") { confirm(row) }.disabled(busy)
+            HoursShiftPickers(prefix: "s04", draft: draftBinding(for: row), suggestedDay: app.today())
+            HoursAction(key: "s06.confirm") { confirm(row) }.disabled(busy || row.draft.day == nil)
           }
         }
       }
@@ -93,6 +93,13 @@ struct HoursScheduleScreen: View {
     app.hoursShifts.filter { $0.input.planned && !$0.input.struck }
   }
 
+  private func draftBinding(for row: Row) -> Binding<HoursShiftDraft> {
+    // The picker can still read its binding while the confirmed row leaves the view.
+    Binding(get: { rows.first { $0.id == row.id }?.draft ?? row.draft }, set: { draft in
+      if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].draft = draft }
+    })
+  }
+
   private func load(_ item: PhotosPickerItem?) async {
     guard let data = try? await item?.loadTransferable(type: Data.self) else { picture = nil; return }
     let png = data.starts(with: [0x89, 0x50, 0x4E, 0x47])
@@ -111,10 +118,10 @@ struct HoursScheduleScreen: View {
       readSide = result?.side
       let days = result?.days ?? []
       let today = app.today()
-      rows = days.enumerated().map { index, day in
-        var draft = HoursShiftDraft(date: DayRef.resolveDayRef(day.day, today: today) ?? today, start: day.start, end: day.end)
+      rows = days.map { day in
+        var draft = HoursShiftDraft(date: DayRef.scheduleDate(day.day, today: today), start: day.start, end: day.end)
         draft.planned = true
-        return Row(id: index, draft: draft)
+        return Row(draft: draft)
       }
       if rows.isEmpty { problem = "s06.missed" }
       busy = false

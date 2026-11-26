@@ -15,6 +15,10 @@ public enum DayRef {
     private static let dayFirst = regex(
         #"\A([0-9]{1,2})(?:st|nd|rd|th)?\#(jsSpace)+([a-z]+)\.?(?:,?\#(jsSpace)+([0-9]{4}))?\z"#
     )
+    private static let weekdayWords = regex(
+        #"(?<![A-Za-z0-9_])(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|weds|wed|thurs|thur|thu|fri|sat)(?![A-Za-z0-9_])\.?"#
+    )
+    private static let scheduleSeparators = regex(#"[(),]|\#(jsSpace)+"#)
     private static let lineDate = {
         let month = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
         // Use the same ASCII word boundaries and whitespace as the web patterns.
@@ -119,6 +123,23 @@ public enum DayRef {
             }
             return hit[0].flatMap { writtenDate($0) }.map { [$0] }
         }
+    }
+
+    /// Read a schedule heading and choose the nearest year when the heading omits it.
+    public static func scheduleDate(_ day: String, today: String) -> String? {
+        guard let now = epochDay(today), let year = Int(today.prefix(4)) else { return nil }
+        let withoutWeekday = weekdayWords.replacing(in: day.lowercased(), with: " ")
+        let rest = scheduleSeparators.replacing(in: withoutWeekday, with: " ")
+            .split(separator: " ").joined(separator: " ")
+        if rest.isEmpty || rest == "today" || rest == "yesterday" {
+            return resolveDayRef(rest.isEmpty ? day : rest, today: today)
+        }
+
+        let candidates = [year - 1, year, year + 1].compactMap { guess -> (date: String, gap: Int)? in
+            guard let date = writtenDate(rest, currentYear: String(guess)), let epoch = epochDay(date) else { return nil }
+            return (date, abs(epoch - now))
+        }
+        return candidates.min { $0.gap < $1.gap }?.date
     }
 
     public static func resolveDayRef(_ ref: String, today: String) -> String? {

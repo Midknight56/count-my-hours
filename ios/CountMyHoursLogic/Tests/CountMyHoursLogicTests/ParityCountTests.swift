@@ -72,6 +72,7 @@ struct ParityCountTests {
         })
         replays[Fixtures.linePath] = ["cases": try Fixtures.lines().count]
         replays[LineDateTests.fixturePath] = ["cases": try LineDateTests.cases().count]
+        replays[ScheduleDateTests.fixturePath] = ["cases": try ScheduleDateTests.cases().count]
         replays[Fixtures.stubPath] = ["cases": try Fixtures.stubs().count]
         replays[Fixtures.shiftRulesPath] = ["cases": try Fixtures.shiftRules().count]
         replays[Fixtures.recordPath] = ["fixture": 1]

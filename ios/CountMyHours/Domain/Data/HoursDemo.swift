@@ -85,14 +85,19 @@ enum HoursDemo {
   }
 
   static func schedulePicture(on app: AppModel) -> FilePart? {
-    guard screen == "S06-chip", app.ai.autoScript else { return nil }
+    guard ["S06-chip", "S06-with-date", "S06-without-date"].contains(screen), app.ai.autoScript else { return nil }
     return FilePart(mimeType: "image/png", data: Data())
   }
 
   static func scriptSchedule(_ picture: FilePart, on app: AppModel) -> Bool {
     guard let fixture = schedulePicture(on: app), picture.data == fixture.data,
           let fake = app.ai.backend as? FakeBackend else { return false }
-    let answer = ScheduleAnswer(days: [.init(day: "2026-11-02", start: "09:00", end: "17:30")])
+    let day = switch screen {
+    case "S06-with-date": "Mon 11/30"
+    case "S06-without-date": "Mon"
+    default: "2026-11-02"
+    }
+    let answer = ScheduleAnswer(days: [.init(day: day, start: "09:00", end: "17:30")])
     script(answer, on: fake, source: .onDevice)
     return true
   }

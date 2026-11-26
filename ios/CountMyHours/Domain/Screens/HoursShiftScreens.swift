@@ -2,14 +2,14 @@ import CountMyHoursLogic
 import SwiftUI
 
 struct HoursShiftDraft {
-  var day: Date
+  var day: Date?
   var start: Date
   var end: Date
   var breakMinutes: Int
   var planned = false
 
-  init(date: String, start: String = "09:00", end: String = "17:00", breakMinutes: Int = 0) {
-    day = HoursPickerDate.date(date)
+  init(date: String?, start: String = "09:00", end: String = "17:00", breakMinutes: Int = 0) {
+    day = date.map(HoursPickerDate.date)
     self.start = HoursPickerDate.time(Self.clock(start))
     self.end = HoursPickerDate.time(Self.clock(end))
     self.breakMinutes = breakMinutes
@@ -20,14 +20,15 @@ struct HoursShiftDraft {
   }
 
   func input(_ id: String, source: ShiftSource, zone: String, note: String = "") -> ShiftInput? {
-    let day = HoursPickerDate.day(day)
+    guard let day else { return nil }
+    let date = HoursPickerDate.day(day)
     let starts = HoursPickerDate.clock(start)
     let ends = HoursPickerDate.clock(end)
     guard starts != ends,
-          let endDay = ends < starts ? try? DayRef.addDays(day, 1) : day,
-          let startStamp = try? Time.localStamp(day, time: starts, zone: zone),
+          let endDay = ends < starts ? try? DayRef.addDays(date, 1) : date,
+          let startStamp = try? Time.localStamp(date, time: starts, zone: zone),
           let endStamp = try? Time.localStamp(endDay, time: ends, zone: zone) else { return nil }
-    return ShiftInput(id: id, date: day, start: startStamp, end: endStamp, unpaidBreakMinutes: breakMinutes,
+    return ShiftInput(id: id, date: date, start: startStamp, end: endStamp, unpaidBreakMinutes: breakMinutes,
                       source: source, planned: planned, note: note, struck: false)
   }
 }
@@ -35,12 +36,25 @@ struct HoursShiftDraft {
 struct HoursShiftPickers: View {
   let prefix: String
   @Binding var draft: HoursShiftDraft
+  var suggestedDay: String? = nil
+  @State private var pickingDate = false
+  @State private var dateToPick = Date()
 
   var body: some View {
     HairRows {
       row(T.icon.date) {
-        HoursDatePicker(label: S.t(prefix + ".date"), selection: $draft.day, components: .date)
-          .accessibilityIdentifier(prefix + ".date")
+        if let selection = Binding($draft.day) {
+          HoursDatePicker(label: S.t(prefix + ".date"), selection: selection, components: .date)
+            .accessibilityIdentifier(prefix + ".date")
+        } else {
+          HoursLabeledRow(label: S.t(prefix + ".date")) {
+            Button(S.t("common.real_date")) {
+              dateToPick = suggestedDay.map(HoursPickerDate.date) ?? .now
+              pickingDate = true
+            }
+            .buttonStyle(.bordered)
+          }
+        }
       }
       row(T.icon.time) {
         HoursDatePicker(label: S.t(prefix + ".start"), selection: $draft.start, components: .hourAndMinute)
@@ -57,6 +71,17 @@ struct HoursShiftPickers: View {
       Toggle(S.t("s06.planned"), isOn: $draft.planned)
     }
     .font(T.smallBold)
+    .sheet(isPresented: $pickingDate) {
+      VStack(spacing: T.gap) {
+        DatePicker(S.t(prefix + ".date"), selection: $dateToPick, displayedComponents: .date)
+          .datePickerStyle(.graphical)
+        HoursAction(key: "common.done", primary: true) {
+          draft.day = dateToPick
+          pickingDate = false
+        }
+      }
+      .padding(T.edge)
+    }
   }
 
   /// A picker row with the board's icon at the right edge.
