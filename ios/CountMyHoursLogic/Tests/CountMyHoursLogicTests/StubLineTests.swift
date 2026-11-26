@@ -56,6 +56,30 @@ struct StubLineTests {
         #expect(value == fixture.expected)
     }
 
+    @Test func aCloudRateQuoteWithPremiumWordsIsRefused() {
+        let source = "Regular rate $18.50\nOvertime premium $27.75"
+        let answer = StubAnswer(rate: .init(value: 18.5, quote: source))
+        #expect(StubCheck.checkStub(answer, sourceText: source).rateCents == nil)
+    }
+
+    @Test func slashPeriodUsesTheOrderProvenByTheRange() {
+        let source = "Period 01/10/2026 to 14/10/2026"
+        let answer = StubAnswer(periodStart: .init(value: "01/10/2026", quote: source),
+                                periodEnd: .init(value: "14/10/2026", quote: source))
+        let checked = StubCheck.checkStub(answer, sourceText: source, device: true)
+        #expect(checked.periodStart?.value == "2026-10-01")
+        #expect(checked.periodEnd?.value == "2026-10-14")
+    }
+
+    @Test func ambiguousSlashPeriodDoesNotBorrowOrderFromUnrelatedDates() {
+        let source = "Period 10/01/2026 to 10/11/2026\nPaid October 1, 2026"
+        let answer = StubAnswer(periodStart: .init(value: "10/01/2026", quote: "10/01/2026"),
+                                periodEnd: .init(value: "10/11/2026", quote: "10/11/2026"))
+        let checked = StubCheck.checkStub(answer, sourceText: source, device: true)
+        #expect(checked.periodStart == nil)
+        #expect(checked.periodEnd == nil)
+    }
+
     static func cases() throws -> [StubLineCase] {
         try Fixtures.load(fixturePath, as: Cases<StubLineCase>.self).cases
     }

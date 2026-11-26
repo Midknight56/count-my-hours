@@ -7,6 +7,7 @@ struct HoursPayrollNoteScreen: View {
   let id: String
   let back: () -> Void
   @State private var editing = false
+  @State private var typing = false
   @State private var subject = ""
   @State private var bodyText = ""
   @State private var slotValues: [String: String] = [:]
@@ -17,6 +18,7 @@ struct HoursPayrollNoteScreen: View {
 
   var body: some View {
     let saved = app.hoursNote(id)
+    let needsModel = app.hoursReadModelCard(for: .note)
     let displayed = saved.map {
       Note(subject: HoursFormat.noteText($0.note.subject), body: HoursFormat.noteText($0.note.body))
     }
@@ -33,8 +35,19 @@ struct HoursPayrollNoteScreen: View {
           if let readSide { SourceChip(side: readSide) }
         }
       }
-      if editing, let displayed {
-        let missing = HoursNote.missingSlots(in: displayed)
+      if needsModel && !editing {
+        HoursReadModelCard(state: app.gateState, canUseDevice: true) {
+          if !writing {
+            subject = displayed.map { plainAnswer($0.subject) } ?? ""
+            bodyText = displayed.map { plainAnswer($0.body) } ?? ""
+            failed = false
+            typing = true
+            editing = true
+          }
+        }
+      }
+      if editing {
+        let missing = typing ? [] : displayed.map(HoursNote.missingSlots(in:)) ?? []
         if missing.isEmpty {
           HoursField(key: "s10.subject", value: $subject)
           HoursField(key: "s10.body", value: $bodyText, multiline: true)
@@ -50,15 +63,18 @@ struct HoursPayrollNoteScreen: View {
           if missing.isEmpty {
             // Keep the original wording in fields the user did not edit.
             note = Note(
-              subject: subject == plainAnswer(displayed.subject) ? displayed.subject : subject,
-              body: bodyText == plainAnswer(displayed.body) ? displayed.body : bodyText
+              subject: displayed.map { subject == plainAnswer($0.subject) ? $0.subject : subject } ?? subject,
+              body: displayed.map { bodyText == plainAnswer($0.body) ? $0.body : bodyText } ?? bodyText
             )
-          } else {
+          } else if let displayed {
             note = HoursNote.fill(displayed, values: slotValues)
+          } else {
+            return
           }
           save(note, sentAt: saved?.sentAt)
         }
-        HoursAction(key: "common.cancel") { editing = false }
+        .disabled(typing && !HoursNote.exportable(Note(subject: subject, body: bodyText)))
+        HoursAction(key: "common.cancel") { editing = false; typing = false }
       } else if let saved, let displayed {
         box("s10.subject") { preview(displayed.subject).font(T.body) }
         box("s10.body") { preview(displayed.body).font(T.body).accessibilityIdentifier("s10.rendered_body") }
@@ -146,7 +162,7 @@ struct HoursPayrollNoteScreen: View {
   @discardableResult
   private func save(_ note: Note, sentAt: String?) -> Bool {
     failed = !app.saveHoursNote(HoursNote(id: id, note: note, sentAt: sentAt))
-    if !failed { editing = false }
+    if !failed { editing = false; typing = false }
     copied = false
     return !failed
   }

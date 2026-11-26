@@ -76,6 +76,7 @@ struct HoursStubCheckScreen: View {
   }
 
   var body: some View {
+    let needsModel = app.hoursReadModelCard(for: .stub)
     HoursPageView(title: "s08.title", back: back) {
       if app.gateState == .ready {
         HStack {
@@ -90,13 +91,22 @@ struct HoursStubCheckScreen: View {
           }
         }
       }
-      if fallback || app.gateState != .ready {
+      if fallback && !needsModel {
         Text(S.t("s08.no_model")).font(T.small)
       }
       if pasting {
         HoursField(key: "s08.paste_label", value: $pasted, multiline: true).focused($pasteFocus)
         HoursAction(key: busy ? (app.hoursCredentialWaitKey(for: .stub) ?? "common.reading") : "common.next", id: "s08.read", primary: true, action: read)
           .disabled(busy || pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      }
+      if needsModel {
+        HoursReadModelCard(state: app.gateState, canUseDevice: true, typedHint: "s08.no_model") {
+          if !busy {
+            pasting = false
+            pasteFocus = false
+            problem = nil
+          }
+        }
       }
       if let problem { ErrorLine(text: S.t(problem)) }
       if !pasting, draft.side == .device { Text(S.t("s08.review")).font(T.body) }

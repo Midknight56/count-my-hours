@@ -139,8 +139,11 @@ public enum StubCheck {
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
     public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil, device: Bool = false) -> CheckedStub {
-        var start = checkDate(answer.periodStart, sourceText: sourceText, rangeSide: device ? .start : nil)
-        var end = checkDate(answer.periodEnd, sourceText: sourceText, rangeSide: device ? .end : nil)
+        let period = device ? PayPeriodRange.slashPeriod(start: answer.periodStart, end: answer.periodEnd, source: sourceText) : nil
+        var (start, end) = period ?? (
+            checkDate(answer.periodStart, sourceText: sourceText, rangeSide: device ? .start : nil),
+            checkDate(answer.periodEnd, sourceText: sourceText, rangeSide: device ? .end : nil)
+        )
         if let first = start, let last = end, first.value > last.value {
             start = nil
             end = nil
@@ -229,6 +232,7 @@ public enum StubCheck {
         func candidates(in text: String) -> [TextMatch] {
             numbers(text, device: device).filter { matches($0) && allowed($0, in: text) }
         }
+        if rate && !device && premium.first(in: quote) != nil { return nil }
         let quoted = candidates(in: quote)
         guard let source else { return quoted.isEmpty ? nil : quote }
         if source.literallyContains(quote), !quote.jsTrimmed.isEmpty {

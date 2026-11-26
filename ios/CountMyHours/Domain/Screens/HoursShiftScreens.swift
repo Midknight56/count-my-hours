@@ -3,15 +3,15 @@ import SwiftUI
 
 struct HoursShiftDraft {
   var day: Date?
-  var start: Date
-  var end: Date
+  var start: Date?
+  var end: Date?
   var breakMinutes: Int
   var planned = false
 
   init(date: String?, start: String = "09:00", end: String = "17:00", breakMinutes: Int = 0) {
     day = date.map(HoursPickerDate.date)
-    self.start = HoursPickerDate.time(Self.clock(start))
-    self.end = HoursPickerDate.time(Self.clock(end))
+    self.start = start.isEmpty ? nil : HoursPickerDate.time(Self.clock(start))
+    self.end = end.isEmpty ? nil : HoursPickerDate.time(Self.clock(end))
     self.breakMinutes = breakMinutes
   }
 
@@ -20,7 +20,7 @@ struct HoursShiftDraft {
   }
 
   func input(_ id: String, source: ShiftSource, zone: String, note: String = "") -> ShiftInput? {
-    guard let day else { return nil }
+    guard let day, let start, let end else { return nil }
     let date = HoursPickerDate.day(day)
     let starts = HoursPickerDate.clock(start)
     let ends = HoursPickerDate.clock(end)
@@ -39,6 +39,13 @@ struct HoursShiftPickers: View {
   var suggestedDay: String? = nil
   @State private var pickingDate = false
   @State private var dateToPick = Date()
+  @State private var pickingTime: ClockField?
+  @State private var timeToPick = Date()
+
+  private enum ClockField: String, Identifiable {
+    case start, end
+    var id: Self { self }
+  }
 
   var body: some View {
     HairRows {
@@ -56,14 +63,8 @@ struct HoursShiftPickers: View {
           }
         }
       }
-      row(T.icon.time) {
-        HoursDatePicker(label: S.t(prefix + ".start"), selection: $draft.start, components: .hourAndMinute)
-          .accessibilityIdentifier(prefix + ".start")
-      }
-      row(T.icon.time) {
-        HoursDatePicker(label: S.t(prefix + ".end"), selection: $draft.end, components: .hourAndMinute)
-          .accessibilityIdentifier(prefix + ".end")
-      }
+      clockRow(.start, selection: $draft.start)
+      clockRow(.end, selection: $draft.end)
       Stepper(value: $draft.breakMinutes, in: 0...960) {
         HoursValue(key: prefix + ".break", value: String(draft.breakMinutes))
       }
@@ -71,6 +72,20 @@ struct HoursShiftPickers: View {
       Toggle(S.t("s06.planned"), isOn: $draft.planned)
     }
     .font(T.smallBold)
+    .sheet(item: $pickingTime) { field in
+      VStack(spacing: T.gap) {
+        HoursDatePicker(label: S.t(prefix + "." + field.rawValue), selection: $timeToPick, components: .hourAndMinute)
+        HoursAction(key: "common.done", primary: true) {
+          switch field {
+          case .start: draft.start = timeToPick
+          case .end: draft.end = timeToPick
+          }
+          pickingTime = nil
+        }
+      }
+      .padding(T.gap)
+      .presentationDetents([.medium])
+    }
     .sheet(isPresented: $pickingDate) {
       VStack(spacing: T.gap) {
         DatePicker(S.t(prefix + ".date"), selection: $dateToPick, displayedComponents: .date)
@@ -81,6 +96,25 @@ struct HoursShiftPickers: View {
         }
       }
       .padding(T.edge)
+    }
+  }
+
+  private func clockRow(_ field: ClockField, selection: Binding<Date?>) -> some View {
+    let key = prefix + "." + field.rawValue
+    return row(T.icon.time) {
+      if let value = Binding(selection) {
+        HoursDatePicker(label: S.t(key), selection: value, components: .hourAndMinute)
+          .accessibilityIdentifier(key)
+      } else {
+        HoursLabeledRow(label: S.t(key)) {
+          Button(S.t(key)) {
+            timeToPick = HoursPickerDate.time(field == .start ? "09:00" : "17:00")
+            pickingTime = field
+          }
+          .buttonStyle(.bordered)
+          .accessibilityIdentifier(key)
+        }
+      }
     }
   }
 
@@ -109,6 +143,7 @@ struct HoursAddShiftScreen: View {
   private var modelReady: Bool { app.gateState == .ready }
 
   var body: some View {
+    let needsModel = app.hoursReadModelCard(for: .shift, line: line)
     HoursPageView(title: "s04.title", back: back) {
       // The line field shows with or without the device model: the rules read needs none (as web and Android).
       HoursField(key: "s04.line", value: $line, hint: S.t("s04.example"), multiline: true)
@@ -133,7 +168,16 @@ struct HoursAddShiftScreen: View {
           }.disabled(busy)
         }
       }
-      if let problem {
+      if needsModel {
+        HoursReadModelCard(state: app.gateState, canUseDevice: true) {
+          if !busy {
+            writing = false
+            problem = nil
+            startManual()
+          }
+        }
+      }
+      if let problem, !(needsModel && problem == "s04.could_not_read") {
         ErrorLine(text: S.t(problem))
       }
       if let preview {

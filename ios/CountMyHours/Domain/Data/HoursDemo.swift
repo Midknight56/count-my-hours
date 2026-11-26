@@ -98,7 +98,8 @@ enum HoursDemo {
     case "S06-without-date": "Mon"
     default: "2026-11-02"
     }
-    let answer = ScheduleAnswer(days: [.init(day: day, start: "09:00", end: "17:30")])
+    let answer = ScheduleAnswer(days: [.init(day: day, start: "09:00", end: "17:30",
+                                            startWritten: "9:00", endWritten: "5:30")])
     script(answer, on: fake, source: .onDevice)
     return true
   }

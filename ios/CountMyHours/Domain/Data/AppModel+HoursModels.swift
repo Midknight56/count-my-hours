@@ -106,11 +106,35 @@ extension AppModel {
   static let deviceReadsPictures = false
   var canReadSchedulePhoto: Bool { Self.deviceReadsPictures && gateState == .ready }
 
+  private var hoursReadCloudModels: [String] {
+    online && flags.isCloudOn ? config.modelList(ModelLists.lightKey) : []
+  }
+
+  func hoursReadModelCard(for feature: HoursFeature, line: String = "", demoPicture: Bool = false) -> Bool {
+    if feature == .schedule { return !canReadSchedulePhoto && !demoPicture }
+    guard gateState != .ready else { return false }
+    switch feature {
+    case .shift:
+      return hoursReadCloudModels.isEmpty || (!line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                             && shiftCloudPreview(line, today: today()) == nil)
+    case .note: return hoursReadCloudModels.isEmpty
+    case .stub: return true
+    case .schedule, .rules: return false
+    }
+  }
+
   /// Reads the row for the name as written from a schedule photo, on the device only. Rows are proposals: each one is
   /// saved as a planned shift only when the person confirms it.
   func readSchedule(_ picture: FilePart, name: String) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?)? {
     let written = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !written.isEmpty, let prompt = prompt(.schedule, values: ["name_on_schedule": written]) else { return nil }
+    guard !written.isEmpty, let instructions = prompt(.schedule, values: ["name_on_schedule": written]) else { return nil }
+    let prompt = instructions + """
+
+    For each day, also copy the start and end exactly as printed (including AM or PM, if present)
+    as start_written and end_written. Keep start and end as your own 24 hour conversion.
+    For example, a shift shown as 7:00–3:30 could have start_written "7:00", end_written "3:30",
+    start "07:00", and end "15:30" if that is how the schedule reads.
+    """
     var names = hoursNames
     if names.nameOnSchedule != written {
       names.nameOnSchedule = written
@@ -136,7 +160,7 @@ extension AppModel {
                             "result": .word(result.failure == .deviceMissing ? "blocked" : "failed")])
       return nil
     }
-    let days = ScheduleCheck.checkSchedule(schedule)
+    let days = ScheduleCheck.checkSchedule(schedule, device: true)
     log("schedule_read", ["source": .word("device"), "rows": .number(min(999, days.count)),
                           "result": .word(days.isEmpty ? "blocked" : "success")])
     return (days, Self.side(answer.source, reported: answer.sourceReported))
@@ -169,18 +193,22 @@ extension AppModel {
       return shiftReading(result, text: text)
     case let .failed(kind, _):
       guard [.deviceMissing, .deviceBusy, .deviceQuota, .contextTooLong].contains(kind) else { return .refused }
-      if online, flags.isCloudOn, !config.modelList(ModelLists.lightKey).isEmpty,
-         !privateStubWords.contains(where: { RuleCheck.containsDeviceOnly(line, fields: DeviceOnlyText(stubText: $0)) }),
-         let preview = ShiftCheck.cloudPreview(line, today: date, deviceOnly: hoursNames.privateText) {
+      if !hoursReadCloudModels.isEmpty, let preview = shiftCloudPreview(line, today: date) {
         return .preview(preview)
       }
       return .manual
     }
   }
 
+  private func shiftCloudPreview(_ line: String, today: String) -> CloudLine? {
+    guard !privateStubWords.contains(where: { RuleCheck.containsDeviceOnly(line, fields: DeviceOnlyText(stubText: $0)) })
+    else { return nil }
+    return ShiftCheck.cloudPreview(line, today: today, deviceOnly: hoursNames.privateText)
+  }
+
   func sendShiftLine(_ preview: CloudLine) async -> ShiftReading {
-    let models = config.modelList(ModelLists.lightKey)
-    guard online, flags.isCloudOn, !models.isEmpty,
+    let models = hoursReadCloudModels
+    guard !models.isEmpty,
           !containsHoursPrivateText(preview.line),
           let input = ShiftCheck.cloudBody(preview.line, today: today(), deviceOnly: hoursNames.privateText,
                                          shownAndApproved: preview),
@@ -332,8 +360,7 @@ extension AppModel {
       log("payroll_note_write", ["source": .word("none"), "result": .word("blocked")])
       return nil
     }
-    let ready = flags.isCloudOn && online
-    let models = ready ? config.modelList(ModelLists.lightKey) : []
+    let models = hoursReadCloudModels
     var note: Note?
     var side: SourceChip.Side?
     if prompt(.note) != nil, !models.isEmpty {

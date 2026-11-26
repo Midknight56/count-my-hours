@@ -22,6 +22,7 @@ struct HoursScheduleScreen: View {
 
   private struct Row: Identifiable {
     let id = UUID()
+    let writtenDay: String
     var draft: HoursShiftDraft
   }
 
@@ -34,6 +35,7 @@ struct HoursScheduleScreen: View {
   }
 
   var body: some View {
+    let needsModel = app.hoursReadModelCard(for: .schedule, demoPicture: demoPicture != nil)
     HoursPageView(title: Self.titleKey(canReadSchedulePhoto: app.canReadSchedulePhoto,
                                        hasDemoPicture: demoPicture != nil), back: back) {
       if app.canReadSchedulePhoto || demoPicture != nil {
@@ -50,16 +52,22 @@ struct HoursScheduleScreen: View {
         }
         HoursAction(key: busy ? (app.hoursCredentialWaitKey(for: .schedule) ?? "common.reading") : "s06.read", id: "s06.read", primary: true) { read() }
           .disabled(busy || picture == nil || writtenName.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
-      } else {
-        Text(S.t("s06.no_model")).font(T.body).accessibilityIdentifier("s06.no_model")
       }
-      if let problem { ErrorLine(text: S.t(problem)) }
+      if needsModel {
+        HoursReadModelCard(state: app.gateState, canUseDevice: AppModel.deviceReadsPictures,
+                           typedHint: "s06.no_model", onType: type)
+      }
+      if let problem, !(needsModel && problem == "s06.missed") { ErrorLine(text: S.t(problem)) }
       if let readSide { SourceChip(side: readSide) }
       ForEach(rows) { row in
         CardBox {
           VStack(alignment: .leading, spacing: T.gap) {
+            if row.draft.start == nil || row.draft.end == nil {
+              Text(S.t("s06.enter_times", ["day": plainAnswer(row.writtenDay)])).font(T.small)
+            }
             HoursShiftPickers(prefix: "s04", draft: draftBinding(for: row), suggestedDay: app.today())
-            HoursAction(key: "s06.confirm") { confirm(row) }.disabled(busy || row.draft.day == nil)
+            HoursAction(key: "s06.confirm") { confirm(row) }
+              .disabled(busy || row.draft.day == nil || row.draft.start == nil || row.draft.end == nil)
           }
         }
       }
@@ -126,7 +134,7 @@ struct HoursScheduleScreen: View {
       rows = days.map { day in
         var draft = HoursShiftDraft(date: DayRef.scheduleDate(day.day, today: today), start: day.start, end: day.end)
         draft.planned = true
-        return Row(draft: draft)
+        return Row(writtenDay: day.day, draft: draft)
       }
       if rows.isEmpty { problem = "s06.missed" }
       busy = false

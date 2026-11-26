@@ -53,6 +53,23 @@ struct HoursScheduleTests {
     #expect(app.hoursShifts.first?.input.planned == false, "worked as planned is no longer planned")
   }
 
+  @Test func aScheduleProposalNeedsBothTimesBeforeConfirmingAnOvernightShift() throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = try setUp(fixture)
+    var draft = HoursShiftDraft(date: app.today(), start: "22:00", end: "")
+    draft.planned = true
+    #expect(draft.input("night", source: .schedule, zone: app.hoursZone) == nil)
+
+    draft.end = HoursPickerDate.time("06:00")
+    let shift = try #require(draft.input("night", source: .schedule, zone: app.hoursZone))
+    let nextDay = try DayRef.addDays(app.today(), 1)
+    #expect(shift.end.hasPrefix("\(nextDay)T06:00"))
+    #expect(app.hoursShifts.isEmpty)
+    #expect(app.confirmScheduleShift(shift))
+    #expect(app.hoursShifts.first?.input.id == "night")
+  }
+
   @Test func aPastPlannedShiftCanBeMarkedWorked() throws {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
