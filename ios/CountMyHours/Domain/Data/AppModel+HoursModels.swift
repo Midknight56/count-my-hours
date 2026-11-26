@@ -245,7 +245,7 @@ extension AppModel {
       return nil
     }
     logRead("device", "success")
-    return (StubCheck.checkStub(answer.value.checkedInput, sourceText: text),
+    return (StubCheck.checkStub(answer.value.checkedInput, sourceText: text, device: true),
             Self.side(answer.source, reported: answer.sourceReported))
   }
 

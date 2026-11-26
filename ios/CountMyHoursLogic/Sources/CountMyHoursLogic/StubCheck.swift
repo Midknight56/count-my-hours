@@ -36,6 +36,49 @@ public struct StubAnswer: Codable, Equatable, Sendable {
         self.gross = gross
     }
 
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        guard !fields.allKeys.isEmpty else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Expected pay stub fields."))
+        }
+        periodStart = try? fields.decode(Quoted<String>.self, forKey: .periodStart)
+        periodEnd = try? fields.decode(Quoted<String>.self, forKey: .periodEnd)
+        regularHours = Self.number(in: fields, key: .regularHours)
+        overtimeHours = Self.number(in: fields, key: .overtimeHours)
+        rate = Self.number(in: fields, key: .rate)
+        gross = Self.number(in: fields, key: .gross)
+    }
+
+    private static let writtenNumber = regex(
+        #"\A([+-]?)(\$?)([+-]?)((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)[ \t]*(.*)\z"#
+    )
+    private static let hourlySuffix = regex(#"\A(?:/[ \t]*(?:h|hr|hrs|hour)|per hour)\z"#)
+    private static let hourUnits: Set<String> = ["", "h", "hr", "hrs", "hour", "hours"]
+
+    private static func number(in fields: KeyedDecodingContainer<CodingKeys>, key: CodingKeys) -> Quoted<Double>? {
+        enum EvidenceKey: String, CodingKey { case value, quote }
+        let object = try? fields.nestedContainer(keyedBy: EvidenceKey.self, forKey: key)
+        let quote = (try? object?.decode(String.self, forKey: .quote)) ?? ""
+        if let value = object.flatMap({ try? $0.decode(Double.self, forKey: .value) })
+            ?? (try? fields.decode(Double.self, forKey: key)) {
+            return Quoted(value: value, quote: quote)
+        }
+        guard let text = object.flatMap({ try? $0.decode(String.self, forKey: .value) })
+            ?? (try? fields.decode(String.self, forKey: key)),
+              let match = writtenNumber.first(in: text.jsTrimmed.lowercased()),
+              let sign = match[1], let currency = match[2], let currencySign = match[3],
+              let digits = match[4], let suffix = match[5],
+              currencySign.isEmpty || (!currency.isEmpty && sign.isEmpty) else { return nil }
+        if key == .regularHours || key == .overtimeHours {
+            guard currency.isEmpty, hourUnits.contains(suffix) else { return nil }
+        } else {
+            guard suffix.isEmpty || (key == .rate && !currency.isEmpty && hourlySuffix.first(in: suffix) != nil) else { return nil }
+        }
+        guard let value = Double(sign + currencySign + digits.replacingOccurrences(of: ",", with: "")),
+              value.isFinite else { return nil }
+        return Quoted(value: value, quote: quote)
+    }
+
     public func encode(to encoder: Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
         try fields.encode(periodStart, forKey: .periodStart)
@@ -85,21 +128,29 @@ public enum StubCheck {
     private static let numberInQuote = regex(
         #"(?<![A-Za-z0-9_.,+-])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?(?![A-Za-z0-9_.,][0-9]|[0-9])"#
     )
+    private static let multiplierSuffix = regex(#"\A[ \t]*[x×]"#, options: .caseInsensitive)
+    private static let damagedDecimal = regex(#"\A[a-z]?\.[a-z0-9]"#, options: .caseInsensitive)
+    private static let premium = regex(
+        #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|premium|differential|shift[ -]diff|holiday[ -](?:pay|rate|shift))\b"#,
+        options: .caseInsensitive
+    )
+    private static let baseRateLabel = regex(#"\b(?:rate|reg(?:ular)?|base|straight[ -]time)\b"#, options: .caseInsensitive)
+    private static let fieldSeparators = CharacterSet(charactersIn: "\r\n|;")
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
-    public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil) -> CheckedStub {
-        var start = checkDate(answer.periodStart, sourceText: sourceText)
-        var end = checkDate(answer.periodEnd, sourceText: sourceText)
+    public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil, device: Bool = false) -> CheckedStub {
+        var start = checkDate(answer.periodStart, sourceText: sourceText, rangeSide: device ? .start : nil)
+        var end = checkDate(answer.periodEnd, sourceText: sourceText, rangeSide: device ? .end : nil)
         if let first = start, let last = end, first.value > last.value {
             start = nil
             end = nil
         }
         return CheckedStub(
             periodStart: start, periodEnd: end,
-            regularMinutes: checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60),
-            overtimeMinutes: checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60),
-            rateCents: checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100),
-            grossCents: checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100)
+            regularMinutes: checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60, device: device),
+            overtimeMinutes: checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device),
+            rateCents: checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true),
+            grossCents: checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
         )
     }
 
@@ -117,22 +168,104 @@ public enum StubCheck {
         return line
     }
 
-    private static func checkDate(_ field: Quoted<String>?, sourceText: String?) -> Quoted<String>? {
-        guard let field, let date = DayRef.writtenDate(field.value),
-              let words = wordsFor(field.quote, sourceText: sourceText, tokens: dateInQuote.all(in:), matches: {
-                  DayRef.writtenDate($0[0]!) == date
-              }) else { return nil }
-        return Quoted(value: date, quote: words)
+    private static func checkDate(_ field: Quoted<String>?, sourceText: String?,
+                                  rangeSide: PayPeriodRange.Side?) -> Quoted<String>? {
+        guard let field, !field.quote.jsTrimmed.isEmpty else { return nil }
+        let quote = rangeSide == nil ? field.quote : asWritten(field.quote, in: sourceText)
+        if let date = DayRef.writtenDate(field.value),
+           let words = wordsFor(quote, sourceText: sourceText, tokens: dateInQuote.all(in:), matches: {
+               DayRef.writtenDate($0[0]!) == date
+           }) {
+            return Quoted(value: date, quote: words)
+        }
+        guard let rangeSide, let date = PayPeriodRange.date(in: sourceText ?? quote, quote: quote,
+                                                             value: field.value, side: rangeSide) else { return nil }
+        return Quoted(value: date, quote: quote)
     }
 
-    private static func checkNumber(_ field: Quoted<Double>?, sourceText: String?, max: Double, units: Double) -> Quoted<Int>? {
+    private static func numberMatches(_ text: String) -> [TextMatch] {
+        numberInQuote.all(in: dateInQuote.substituting(in: text) { String(repeating: " ", count: $0.range.length) })
+    }
+
+    private static func numbers(_ text: String, device: Bool) -> [TextMatch] {
+        let source = text as NSString
+        return numberMatches(text).filter { token in
+            let tail = source.substring(from: NSMaxRange(token.range))
+            return multiplierSuffix.first(in: tail) == nil && (!device || damagedDecimal.first(in: tail) == nil)
+        }
+    }
+
+    private static func premiumRate(in text: String, token: TextMatch) -> Bool {
+        let source = text as NSString
+        let before = source.substring(to: token.range.location).components(separatedBy: fieldSeparators).last! as NSString
+        let after = source.substring(from: NSMaxRange(token.range)).components(separatedBy: fieldSeparators).first!
+        let earlier = numberMatches(before as String)
+        let label = before.substring(from: earlier.last.map { NSMaxRange($0.range) } ?? 0)
+        if premium.first(in: label) != nil || (numberMatches(after).isEmpty && premium.first(in: after) != nil) {
+            return true
+        }
+        guard let previous = earlier.last, baseRateLabel.first(in: label) == nil else { return false }
+        let labelStart = earlier.dropLast().last.map { NSMaxRange($0.range) } ?? 0
+        let previousLabel = before.substring(with: NSRange(location: labelStart, length: previous.range.location - labelStart))
+        return premium.first(in: previousLabel) != nil
+    }
+
+    private static func asWritten(_ quote: String, in source: String?) -> String {
+        guard !quote.isEmpty, let source, !source.literallyContains(quote),
+              let range = source.range(of: quote, options: [.literal, .caseInsensitive]) else { return quote }
+        return String(source[range])
+    }
+
+    private static func numberWords(_ quote: String, source: String?, value: Double, device: Bool, rate: Bool) -> String? {
+        func matches(_ token: TextMatch) -> Bool {
+            Double(token[0]!.replacingOccurrences(of: ",", with: "")) == value
+        }
+        func allowed(_ token: TextMatch, in text: String) -> Bool {
+            guard rate else { return true }
+            if device { return !premiumRate(in: text, token: token) }
+            let line = (text as NSString).lineRange(for: token.range)
+            return premium.first(in: (text as NSString).substring(with: line)) == nil
+        }
+        func candidates(in text: String) -> [TextMatch] {
+            numbers(text, device: device).filter { matches($0) && allowed($0, in: text) }
+        }
+        let quoted = candidates(in: quote)
+        guard let source else { return quoted.isEmpty ? nil : quote }
+        if source.literallyContains(quote), !quote.jsTrimmed.isEmpty {
+            if quoted.isEmpty {
+                guard !numberMatches(quote).contains(where: matches) else { return nil }
+                return wordsFor(quote, sourceText: source, tokens: { numbers($0, device: device) }, matches: {
+                    matches($0) && allowed($0, in: $0.text as String)
+                })
+            }
+            return candidates(in: source).contains { evidenceCovers(quote, in: source, token: $0.range) } ? quote : nil
+        }
+        // A reworded quote or a bare value needs one unambiguous matching amount in the pasted stub.
+        guard device, quote.jsTrimmed.isEmpty || !quoted.isEmpty else { return nil }
+        let matchesInSource = candidates(in: source)
+        guard matchesInSource.count == 1, let token = matchesInSource.first else { return nil }
+        let original = source as NSString
+        let start = token.range.location
+        let amount = token[0]!
+        return start > 0 && original.character(at: start - 1) == 36 ? "$" + amount : amount
+    }
+
+    private static func checkNumber(_ field: Quoted<Double>?, sourceText: String?, max: Double, units: Double,
+                                    device: Bool, rate: Bool = false) -> Quoted<Int>? {
         guard let field, field.value.isFinite, (0...max).contains(field.value),
-              let words = wordsFor(field.quote, sourceText: sourceText, tokens: { text in
-                  numberInQuote.all(in: dateInQuote.replacing(in: text, with: " "))
-              }, matches: {
-                  Double($0[0]!.filter { $0 != "," }) == field.value
-              }),
+              let words = numberWords(device ? asWritten(field.quote, in: sourceText) : field.quote,
+                                      source: sourceText, value: field.value, device: device, rate: rate),
               let whole = Int(exactly: jsRound(field.value * units)), whole <= maxSafeInteger else { return nil }
         return Quoted(value: whole, quote: words)
     }
+}
+
+func evidenceCovers(_ quote: String, in text: String, token: NSRange) -> Bool {
+    guard !quote.jsTrimmed.isEmpty else { return false }
+    let source = text as NSString
+    let earliest = max(0, NSMaxRange(token) - quote.utf16.count)
+    let extent = min(source.length, token.location + quote.utf16.count) - earliest
+    guard extent > 0 else { return false }
+    let match = source.range(of: quote, options: .literal, range: NSRange(location: earliest, length: extent))
+    return match.location != NSNotFound
 }

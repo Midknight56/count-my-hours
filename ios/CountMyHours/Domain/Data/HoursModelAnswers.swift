@@ -1,4 +1,5 @@
 import CountMyHoursLogic
+import Foundation
 import FoundationModels
 
 @Generable
@@ -29,35 +30,37 @@ nonisolated struct HoursShiftAnswer {
   }
 }
 
-@Generable
-nonisolated struct HoursStubAnswer {
-  var period_start: DateField?
-  var period_end: DateField?
-  var regular_hours: NumberField?
-  var overtime_hours: NumberField?
-  var rate: NumberField?
-  var gross: NumberField?
+nonisolated struct HoursStubAnswer: Generable {
+  let generatedContent: GeneratedContent
+  let checkedInput: StubAnswer
+
+  // Keep the guided schema while decoding each returned field independently.
+  static var generationSchema: GenerationSchema {
+    GenerationSchema(type: Self.self, properties: [
+      .init(name: "period_start", type: DateField?.self),
+      .init(name: "period_end", type: DateField?.self),
+      .init(name: "regular_hours", type: NumberField?.self),
+      .init(name: "overtime_hours", type: NumberField?.self),
+      .init(name: "rate", type: NumberField?.self),
+      .init(name: "gross", type: NumberField?.self)
+    ])
+  }
+
+  init(_ content: GeneratedContent) throws {
+    generatedContent = content
+    checkedInput = try JSONDecoder().decode(StubAnswer.self, from: Data(content.jsonString.utf8))
+  }
 
   @Generable
-  nonisolated struct DateField {
+  fileprivate nonisolated struct DateField {
     var value: String
     var quote: String
-
-    var evidence: Quoted<String> { Quoted(value: value, quote: quote) }
   }
 
   @Generable
-  nonisolated struct NumberField {
+  fileprivate nonisolated struct NumberField {
     var value: Double
     var quote: String
-
-    var evidence: Quoted<Double> { Quoted(value: value, quote: quote) }
-  }
-
-  var checkedInput: StubAnswer {
-    StubAnswer(periodStart: period_start?.evidence, periodEnd: period_end?.evidence,
-               regularHours: regular_hours?.evidence, overtimeHours: overtime_hours?.evidence,
-               rate: rate?.evidence, gross: gross?.evidence)
   }
 }
 

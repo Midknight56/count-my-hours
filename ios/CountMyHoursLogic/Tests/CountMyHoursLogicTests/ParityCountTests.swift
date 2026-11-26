@@ -75,6 +75,8 @@ struct ParityCountTests {
         replays[NoteFillTests.fixturePath] = ["cases": try NoteFillTests.cases().count]
         replays[ScheduleDateTests.fixturePath] = ["cases": try ScheduleDateTests.cases().count]
         replays[StubLineTests.fixturePath] = ["cases": try StubLineTests.cases().count]
+        replays[StubLineTests.rangeFixturePath] = ["cases": try StubLineTests.ranges().count]
+        replays[StubLineTests.rateFixturePath] = ["cases": try StubLineTests.rates().count]
         replays[Fixtures.stubPath] = ["cases": try Fixtures.stubs().count]
         replays[Fixtures.shiftRulesPath] = ["cases": try Fixtures.shiftRules().count]
         replays[Fixtures.recordPath] = ["fixture": 1]
@@ -83,7 +85,9 @@ struct ParityCountTests {
         let replayPaths = Set(replays.keys)
         // Shell fixtures: the app target replays them (BytesFixtureTests, WorkspaceFieldsTests, PersonalScanTests), not this package.
         let shellFixtures: Set = ["logic/bytes_text.json", "logic/personal_scan.json", "workspace-fields.ts", "workspace_fields.sample.json"]
-        let unreplayed = fixturePaths.subtracting(replayPaths).subtracting(shellFixtures).sorted()
+        // These captures exercise the Android and web router's text response repair. iOS receives guided replies.
+        let textRouterFixtures: Set = ["ai/device-read-sweep.json", "ai/phone-recount.json"]
+        let unreplayed = fixturePaths.subtracting(replayPaths).subtracting(shellFixtures).subtracting(textRouterFixtures).sorted()
         let missing = replayPaths.subtracting(fixturePaths).sorted()
         #expect(unreplayed.isEmpty, "No replay for: \(unreplayed)")
         #expect(missing.isEmpty, "Replays without fixtures: \(missing)")

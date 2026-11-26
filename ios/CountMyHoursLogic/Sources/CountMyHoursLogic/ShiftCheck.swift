@@ -77,10 +77,11 @@ public struct CloudLine: Codable, Equatable, Sendable {
 
 public enum ShiftCheck {
     private static let writtenTime = regex(
-        #"(?<![A-Za-z0-9_])([0-9]{1,2})(?::([0-5][0-9]))?(?:\#(jsSpace)*([ap])\.?m\.?)?(?![0-9:])"#,
+        #"(?<![A-Za-z0-9_])([0-9]{1,2})(?::([0-5][0-9]))?(?:\#(jsSpace)*([ap])(?:\.?m\.?)?(?![A-Za-z0-9_]))?(?![0-9:])"#,
         options: .caseInsensitive
     )
     private static let timePart = regex(#"[\p{L}\p{N}:]"#)
+    private static let attachedHalf = regex(#"\A[ap](?![A-Za-z0-9_])"#, options: .caseInsensitive)
     private static let meridiem = regex(
         #"\A\#(jsSpace)+(?:[ap]\.?m\.?(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))|in the (?:morning|afternoon|evening)(?![A-Za-z0-9_]))"#,
         options: .caseInsensitive
@@ -232,10 +233,13 @@ public enum ShiftCheck {
             guard range.location != NSNotFound else { break }
             let end = NSMaxRange(range)
             cursor = range.location + 1
+            let tail = source.substring(from: end)
+            let attached = quote.last?.isASCII == true && quote.last?.isNumber == true
+                ? attachedHalf.first(in: tail)?[0] : nil
             if (isTimePart(source, at: range.location - 1) && isTimePart(quoted, at: 0)) ||
-                (isTimePart(source, at: end) && isTimePart(quoted, at: quoted.length - 1)) { continue }
+                (attached == nil && isTimePart(source, at: end) && isTimePart(quoted, at: quoted.length - 1)) { continue }
             // A quote must still agree with an adjacent time of day.
-            let suffix = meridiem.first(in: source.substring(from: end))?[0] ?? ""
+            let suffix = attached ?? meridiem.first(in: tail)?[0] ?? ""
             if timeAppears(in: quote + suffix, time: time) { return end }
         }
         return nil

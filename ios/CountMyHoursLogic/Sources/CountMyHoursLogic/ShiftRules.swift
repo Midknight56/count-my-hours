@@ -8,6 +8,9 @@ public enum ShiftRules {
     private static let range = regex(
         #"\b("# + time + #")(?:\s+(?:to|till|until)\s+|(?<=[0-9])\s*-\s*(?=[0-9]))("# + time + #")(?![A-Za-z0-9_:])"#
     )
+    private static let clockedRange = regex(
+        #"\bin\s+(?:at\s+)?([0-9]{1,2}:[0-5][0-9]\s*[ap]m?)\s+out\s+(?:at\s+)?([0-9]{1,2}:[0-5][0-9]\s*[ap]m?)(?![A-Za-z0-9_:])"#
+    )
     private static let duration =
         #"[0-9]+(?:\.[0-9]+)?[ -]*(?:minutes?|mins?|m|hours?|hrs?)|half(?:[ -]an?)?[ -]hour|(?:an?|one)[ -]hour"#
     private static let marker = #"unpaid(?:\s+(?:lunch|break))?|lunch|break"#
@@ -20,7 +23,7 @@ public enum ShiftRules {
             + "|(" + duration + ")" + beforeMarker + "(?:" + marker + ")"
             + "|(?:" + marker + ")" + afterMarker + "(" + duration + #"))\b"#
     )
-    private static let clockText = regex(#"\A([0-9]{1,2})(?::([0-9][0-9]))?(?:\s*([ap])m)?\z"#)
+    private static let clockText = regex(#"\A([0-9]{1,2})(?::([0-9][0-9]))?(?:\s*([ap])m?)?\z"#)
     private static let leadingNumber = regex(#"\A[0-9]+(?:\.[0-9]+)?"#)
     private static let hourUnit = regex(#"\A[ -]*h"#)
     private static let workedAtStart = regex(#"\A(?:(?:i\s+)?worked|clocked)\b\s*"#)
@@ -41,7 +44,7 @@ public enum ShiftRules {
         guard DayRef.dateMillis(today) != nil else { return nil }
         let text = line.jsTrimmed.lowercased()
         let source = text as NSString
-        for hit in range.all(in: text) {
+        for hit in range.all(in: text) + clockedRange.all(in: text) {
             guard let from = hit[1], let to = hit[2] else { continue }
             let before = source.substring(to: hit.range.location)
             let after = source.substring(from: NSMaxRange(hit.range))
