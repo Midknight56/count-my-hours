@@ -42,8 +42,19 @@ private nonisolated struct HoursRulesJobResult: Codable {
 extension AppModel {
   var hoursZone: String { TimeZone.current.identifier }
 
-  private var hoursRouter: HybridRouter {
-    HybridRouter(backend: ai.backend, gate: ai.gate, signal: flags, cloudSwitch: flags, ledger: ai.ledger)
+  func hoursCredentialWaitKey(for feature: HoursFeature) -> String? {
+    hoursCredentialWaits.values.first { $0.feature == feature }?.key
+  }
+
+  private func showHoursCredentialWait(for feature: HoursFeature, call: UUID) {
+    let key = linker?.currentUID == nil ? "wait.sign_in" : "s12.waiting_cloud"
+    hoursCredentialWaits[call] = (feature, key)
+  }
+
+  private func hoursRouter(credentialClock: any HybridKit.Clock = SystemClock(),
+                           onCredentialWait: (@Sendable (String) async -> Void)? = nil) -> HybridRouter {
+    HybridRouter(backend: ai.backend, gate: ai.gate, signal: flags, cloudSwitch: flags, ledger: ai.ledger,
+                 credentialClock: credentialClock, onCredentialWait: onCredentialWait)
   }
 
   private func prompt(_ feature: HoursFeature, values: [String: String] = [:]) -> String? {
@@ -63,15 +74,24 @@ extension AppModel {
   /// Every cloud capable read goes through here: when the route goes to the cloud the person is asked first (or the
   /// caller already showed the exact text: `approved`), and Not now keeps the read on the phone.
   func hoursAnswer<T: Generable>(_ spec: FeatureSpec, prompt: String, approved: Bool = false, generating type: T.Type,
+                                 credentialClock: any HybridKit.Clock = SystemClock(),
                                  check: @escaping @Sendable (T) -> CheckResult = { _ in .pass }) async -> RunOutcome<T> {
     var spec = spec
     let feature = HoursFeature(rawValue: spec.id)
-    if case let .success(route) = hoursRouter.plan(spec), let name = route.cloudModel, let feature {
+    let call = UUID()
+    let router = hoursRouter(credentialClock: credentialClock) { [weak self] _ in
+      guard let feature else { return }
+      await self?.showHoursCredentialWait(for: feature, call: call)
+    }
+    if case let .success(route) = router.plan(spec), let name = route.cloudModel, let feature {
       let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: prompt)
       let yes = approved ? alreadyLogged(request) || recordSend(request) : await askBeforeCloud(request)
       if !yes { spec.cloudModels = [] }
     }
-    return await hoursRouter.run(spec, prompt: prompt, generating: type, check: check)
+    defer {
+      if hoursCredentialWaits[call] != nil { hoursCredentialWaits.removeValue(forKey: call) }
+    }
+    return await router.run(spec, prompt: prompt, generating: type, check: check)
   }
 
   /// Apple's on device model takes text only (the router sends a call with files to the cloud), and a schedule photo
@@ -95,7 +115,7 @@ extension AppModel {
     // The scripted device handles the fixture as text because the router accepts files only on cloud routes.
     if HoursDemo.scriptSchedule(picture, on: self) { files = [] }
     #endif
-    let result = await hoursRouter.run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
+    let result = await hoursRouter().run(hoursSpec(.schedule), prompt: prompt, files: files) { text in
       (try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(text.utf8))) == nil
         ? .reject(reason: "schema", rule: "Return JSON with a days list.") : .pass
     }
@@ -203,7 +223,7 @@ extension AppModel {
     #if DEBUG
     HoursDemo.scriptStub(text, on: self)
     #endif
-    let result = await hoursRouter.run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
+    let result = await hoursRouter().run(hoursSpec(.stub), prompt: text, generating: HoursStubAnswer.self)
     guard let answer = result.answer else {
       logRead("none", "failed")
       return nil

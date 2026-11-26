@@ -43,7 +43,9 @@ struct HoursRulesScreen: View {
         HoursField(key: "s12.page", value: $page, multiline: true).focused($entering)
       }
       if let message { Text(S.t(message)).font(T.small) }
-      if app.jobs.contains(where: { $0.kind == HoursFeature.rules.rawValue && $0.isLive }) {
+      if let key = app.hoursCredentialWaitKey(for: .rules) {
+        Text(S.t(key)).font(T.small)
+      } else if app.jobs.contains(where: { $0.kind == HoursFeature.rules.rawValue && $0.isLive }) {
         if !app.online { Text(S.t("s12.queued")).font(T.small) }
         else if !app.flags.isCloudOn { Text(S.t("err.cloud_help_off")).font(T.small) }
         else { Text(S.t("s12.waiting_cloud")).font(T.small) }

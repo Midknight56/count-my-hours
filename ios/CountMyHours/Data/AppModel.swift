@@ -87,6 +87,7 @@ final class AppModel {
 
   // Cloud jobs and the ledger.
   var jobs: [CloudJob] = []
+  var hoursCredentialWaits: [UUID: (feature: HoursFeature, key: String)] = [:]
   var ledgerCounts: [String: LedgerCounts] = [:]
   var bytesUp = 0
 

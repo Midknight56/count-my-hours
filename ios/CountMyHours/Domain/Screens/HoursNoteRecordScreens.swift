@@ -25,8 +25,9 @@ struct HoursPayrollNoteScreen: View {
       if !editing || readSide != nil {
         FlowLayout(spacing: T.gap) {
           if !editing {
-            HoursAction(key: "s10.write", id: "s10.write", icon: T.icon.write, action: write)
-              .fixedSize(horizontal: true, vertical: false)
+            let waitKey = writing ? app.hoursCredentialWaitKey(for: .note) : nil
+            HoursAction(key: waitKey ?? "s10.write", id: "s10.write", icon: T.icon.write, action: write)
+              .fixedSize(horizontal: waitKey == nil, vertical: false)
               .disabled(writing)
           }
           if let readSide { SourceChip(side: readSide) }

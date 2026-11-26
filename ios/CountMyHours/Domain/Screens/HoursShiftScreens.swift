@@ -123,7 +123,8 @@ struct HoursAddShiftScreen: View {
           }
         }
       HoursButtonPair {
-        HoursAction(key: busy ? "common.reading" : "s04.read", id: "s04.read", primary: drafts.isEmpty) { read() }
+        let key = busy ? (app.hoursCredentialWaitKey(for: .shift) ?? "common.reading") : "s04.read"
+        HoursAction(key: key, id: "s04.read", primary: drafts.isEmpty) { read() }
           .disabled(busy || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         if drafts.isEmpty || source == .typed {
           HoursAction(key: "s04.manual") {
