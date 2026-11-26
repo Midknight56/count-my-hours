@@ -129,6 +129,7 @@ public enum StubCheck {
         #"(?<![A-Za-z0-9_.,+-])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?(?![A-Za-z0-9_.,][0-9]|[0-9])"#
     )
     private static let multiplierSuffix = regex(#"\A[ \t]*[x×]"#, options: .caseInsensitive)
+    private static let slashDate = regex(#"\A[0-9]{1,4}/[0-9]{1,2}(?:/[0-9]{1,4})?\z"#)
     private static let damagedDecimal = regex(#"\A[a-z]?\.[a-z0-9]"#, options: .caseInsensitive)
     private static let premium = regex(
         #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|premium|differential|shift[ -]diff|holiday[ -](?:pay|rate|shift))\b"#,
@@ -139,10 +140,32 @@ public enum StubCheck {
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
     public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil, device: Bool = false) -> CheckedStub {
+        checkStub(answer, sourceText: sourceText, device: device, readSlashDate: nil)
+    }
+
+    /// Model facts must still name their evidence after shape repair. Numeric date order comes from the source.
+    public static func checkModelStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
+                                      readSlashDate: @escaping (String, String) -> String?) -> CheckedStub {
+        func quoted<Value>(_ field: Quoted<Value>?) -> Quoted<Value>? {
+            guard let field, !field.quote.jsTrimmed.isEmpty,
+                  sourceText?.literallyContains(field.quote) ?? true else { return nil }
+            return field
+        }
+        let quotedAnswer = StubAnswer(
+            periodStart: quoted(answer.periodStart), periodEnd: quoted(answer.periodEnd),
+            regularHours: quoted(answer.regularHours), overtimeHours: quoted(answer.overtimeHours),
+            rate: quoted(answer.rate), gross: quoted(answer.gross)
+        )
+        return checkStub(quotedAnswer, sourceText: sourceText, device: device,
+                         readSlashDate: device ? readSlashDate : nil)
+    }
+
+    private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
+                                  readSlashDate: ((String, String) -> String?)?) -> CheckedStub {
         let period = device ? PayPeriodRange.slashPeriod(start: answer.periodStart, end: answer.periodEnd, source: sourceText) : nil
         var (start, end) = period ?? (
-            checkDate(answer.periodStart, sourceText: sourceText, rangeSide: device ? .start : nil),
-            checkDate(answer.periodEnd, sourceText: sourceText, rangeSide: device ? .end : nil)
+            checkDate(answer.periodStart, sourceText: sourceText, rangeSide: device ? .start : nil, readSlashDate: readSlashDate),
+            checkDate(answer.periodEnd, sourceText: sourceText, rangeSide: device ? .end : nil, readSlashDate: readSlashDate)
         )
         if let first = start, let last = end, first.value > last.value {
             start = nil
@@ -172,16 +195,24 @@ public enum StubCheck {
     }
 
     private static func checkDate(_ field: Quoted<String>?, sourceText: String?,
-                                  rangeSide: PayPeriodRange.Side?) -> Quoted<String>? {
+                                  rangeSide: PayPeriodRange.Side?,
+                                  readSlashDate: ((String, String) -> String?)?) -> Quoted<String>? {
         guard let field, !field.quote.jsTrimmed.isEmpty else { return nil }
         let quote = rangeSide == nil ? field.quote : asWritten(field.quote, in: sourceText)
-        if let date = DayRef.writtenDate(field.value),
+        func read(_ text: String) -> String? {
+            if let readSlashDate, slashDate.first(in: text.jsTrimmed) != nil {
+                return readSlashDate(text, sourceText ?? quote)
+            }
+            return DayRef.writtenDate(text)
+        }
+        if let date = read(field.value),
            let words = wordsFor(quote, sourceText: sourceText, tokens: dateInQuote.all(in:), matches: {
-               DayRef.writtenDate($0[0]!) == date
+               read($0[0]!) == date
            }) {
             return Quoted(value: date, quote: words)
         }
-        guard let rangeSide, let date = PayPeriodRange.date(in: sourceText ?? quote, quote: quote,
+        guard readSlashDate == nil || slashDate.first(in: field.value.jsTrimmed) == nil,
+              let rangeSide, let date = PayPeriodRange.date(in: sourceText ?? quote, quote: quote,
                                                              value: field.value, side: rangeSide) else { return nil }
         return Quoted(value: date, quote: quote)
     }

@@ -1,0 +1,156 @@
+import CountMyHoursLogic
+import Foundation
+import HybridKit
+import HybridKitTesting
+import Testing
+@testable import CountMyHours
+
+@MainActor
+struct HoursDeviceRepairTests {
+  private struct Replay {
+    let id: String
+    let read: String
+    let args: [String: String]
+    let raw: [String]
+    let expected: JSONValue
+  }
+
+  private static func shared(_ file: String) throws -> [Replay] {
+    let url = AppInfo.sharedURL.appending(path: "fixtures/ai/\(file).json")
+    let rows = try #require(JSONValue(data: Data(contentsOf: url))["cases"]?.arrayValue)
+    return try rows.map { row in
+      Replay(id: try #require(row["id"]?.stringValue), read: try #require(row["read"]?.stringValue),
+             args: try #require(row["args"]?.objectValue).compactMapValues(\.stringValue),
+             raw: try #require(row["raw"]?.arrayValue).compactMap(\.stringValue),
+             expected: try #require(row["expected"]))
+    }
+  }
+
+  private static func recorded() throws -> [JSONValue] {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let url = root.appending(path: "android/kit/src/test/resources/device-salvage/phone-answers.json")
+    let rows = try #require(JSONValue(data: Data(contentsOf: url)).arrayValue)
+    return rows.filter { $0["schema"]?.stringValue?.hasPrefix("count-my-hours/") == true }
+  }
+
+  private func stubValues(_ result: CheckedStub?) -> JSONValue {
+    guard let result else { return .null }
+    return .array([result.periodStart?.value, result.periodEnd?.value].map { $0.map(JSONValue.string) ?? .null }
+      + [result.regularMinutes, result.overtimeMinutes, result.rateCents, result.grossCents]
+        .map { $0.map { .number(Double($0.value)) } ?? .null })
+  }
+
+  private func days(_ result: [ScheduleAnswer.Day]) -> JSONValue {
+    .array(result.map { .array([.string($0.day), .string($0.start), .string($0.end)]) })
+  }
+
+  @Test func sharedDeviceAnswers() async throws {
+    let cases = try Self.shared("device-read-sweep") + Self.shared("phone-recount")
+    for row in cases {
+      for raw in row.raw {
+        let fixture = WorkspaceFixture()
+        defer { fixture.cleanUp() }
+        let app = fixture.makeApp(steps: Array(repeating: .answer(raw, source: .onDevice), count: 2))
+        let actual: JSONValue
+        switch row.read {
+        case "shift":
+          let line = try #require(row.args["line"])
+          let date = try #require(row.args["date"])
+          let zone = try #require(row.args["zone"])
+          let input = CloudLine(line: line, date: date, weekday: "")
+          let result = await app.runShift(input, spec: app.hoursSpec(.shift), zone: zone)
+          let shifts: [ProposedShift]?
+          if case let .answer(values, _, _, _) = result { shifts = values } else { shifts = nil }
+          actual = shifts.map { .array($0.map {
+            .array([.string($0.date), .string(String($0.start.prefix(16))), .string(String($0.end.prefix(16))),
+                    .number(Double($0.unpaidBreakMinutes))])
+          }) } ?? .null
+        case "schedule":
+          actual = days(await app.runScheduleRead("Read the schedule.")?.days ?? [])
+        default:
+          actual = stubValues(await app.runStubRead(row.args["text"])?.stub)
+        }
+        #expect(actual == row.expected, Comment(rawValue: row.id))
+      }
+    }
+  }
+
+  @Test func recordedScheduleNamesTheDroppedDay() async throws {
+    let row = try #require(Self.recorded().first { $0["name"] == .string("schedule read with compact times") })
+    let raw = try #require(row["raw"]).serialized()
+    let rig = Rig(steps: [.answer(raw, source: .onDevice)])
+    defer { rig.fixture.cleanUp() }
+    let result = await rig.app.runScheduleRead("Read the schedule.")
+    #expect(days(result?.days ?? []) == .array([
+      .array([.string("12 Oct"), .string("07:00"), .string("15:30")]),
+      .array([.string("14 Oct"), .string("14:00"), .string("22:00")]),
+    ]))
+    #expect(result?.droppedDays == ["13 Oct"])
+    #expect(HoursScheduleScreen.droppedDayMessage("13 Oct").contains("13 Oct"))
+    #expect(rig.app.hoursShifts.isEmpty)
+  }
+
+  @Test func recordedStubKeepsQuotedFactsAndAsksForBlanks() async throws {
+    let row = try #require(Self.recorded().first { $0["name"] == .string("pay stub with missing quotes") })
+    let raw = try #require(row["raw"]).serialized()
+    let rig = Rig(steps: [.answer(raw, source: .onDevice)])
+    defer { rig.fixture.cleanUp() }
+    let result = await rig.app.runStubRead(nil)
+    #expect(stubValues(result?.stub) == .array([.null, .string("2026-10-14"), .number(2400), .null, .number(1850), .number(74000)]))
+    #expect(Set(result?.leftOut.map(\.path) ?? []) == ["/period_start", "/overtime_hours"])
+    let draft = HoursStubDraft(try #require(result?.stub))
+    #expect(HoursStubCheckScreen.missingFieldPrompt(.periodStart, in: draft) == "Enter period start if it appears on your stub.")
+    #expect(HoursStubCheckScreen.missingFieldPrompt(.gross, in: draft) == nil)
+  }
+
+  @Test func cloudStubStillRequiresEveryFieldAndCorrectTypes() async {
+    let raw = #"{"gross":{"value":"$740.00","quote":"Total earnings $740.00"}}"#
+    let rig = Rig(steps: [.answer(raw, source: .inCloud), .answer(raw, source: .inCloud)])
+    defer { rig.fixture.cleanUp() }
+    #expect(await rig.app.runStubRead("Total earnings $740.00") == nil)
+  }
+
+  @Test func repairDoesNotBypassShiftQuotesOrPermitDroppingAShift() async {
+    let input = CloudLine(line: "From 7 AM to 3 PM", date: "2026-10-14", weekday: "Wednesday")
+    let good = #"{"day_ref":"today","start":"7 AM","end":"1500","break_min":0,"quotes":{"start":"7 AM","end":"3 PM"}}"#
+    let wrongQuote = good.replacingOccurrences(of: #""end":"3 PM""#, with: #""end":"4 PM""#)
+    for (rows, valid) in [(good, true), (wrongQuote, false), (good + ",null", false)] {
+      let raw = #"{"shifts":["# + rows + "]}"
+      let rig = Rig(steps: [.answer(raw, source: .onDevice), .answer(raw, source: .onDevice)])
+      defer { rig.fixture.cleanUp() }
+      let result = await rig.app.runShift(input, spec: rig.app.hoursSpec(.shift))
+      if case .answer = result {
+        #expect(valid)
+      } else {
+        #expect(!valid)
+      }
+    }
+  }
+
+  @Test func scheduleRepairsOnlyCompactClocks() async {
+    let raw = #"{"days":[{"day":"Mon","start":"09:00","end":"17:00"}],"unknown":true}"#
+    for (reply, valid) in [(raw, false), (raw.replacingOccurrences(of: "09:00", with: "0900"), true)] {
+      let rig = Rig(steps: [.answer(reply, source: .onDevice), .answer(reply, source: .onDevice)])
+      defer { rig.fixture.cleanUp() }
+      let result = await rig.app.runScheduleRead("Read the schedule.")
+      #expect((result != nil) == valid)
+    }
+  }
+
+  @Test func stubNumbersNeedTheirOwnUnitsAndSlashDatesNeedEvidence() async throws {
+    let source = "Pay period 1/10/2026 (October 1, 2026) to 14/10/2026\nRegular 3 hrs\nOT 15 minutes\nRate $18.50/hr\nGross 1,332.OO"
+    let raw = #"""
+      {"period_start":{"value":"1/10/2026","quote":"Pay period 1/10/2026"},
+       "period_end":{"value":"14/10/2026","quote":"14/10/2026"},
+       "regular_hours":{"value":"3 hrs","quote":"Regular 3 hrs"},
+       "overtime_hours":{"value":"15 minutes","quote":"OT 15 minutes"},
+       "rate":{"value":"$18.50/hr","quote":"Rate $18.50/hr"},
+       "gross":{"value":"1,332.OO","quote":"Gross 1,332.OO"},"unknown":"drop"}
+      """#
+    let rig = Rig(steps: [.answer(raw, source: .onDevice)])
+    defer { rig.fixture.cleanUp() }
+    let stub = await rig.app.runStubRead(source)?.stub
+    #expect(stubValues(stub) == .array([.string("2026-10-01"), .string("2026-10-14"), .number(180), .null, .number(1850), .null]))
+  }
+}

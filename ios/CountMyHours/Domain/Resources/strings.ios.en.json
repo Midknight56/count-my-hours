@@ -1,6 +1,9 @@
 {
   "s03.schedule_typed": "Type a schedule",
   "s06.title_typed": "Schedule",
+  "s06.left_out": "Could not read {day}. Enter that shift by hand.",
+  "s06.row_number": "schedule row {row}",
+  "s08.enter_field": "Enter {field} if it appears on your stub.",
   "tab.stubs": "Stubs",
   "s10.slot_name": "Your name",
   "s10.slot_employer": "Employer name",

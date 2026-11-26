@@ -75,6 +75,12 @@ struct HoursStubCheckScreen: View {
     self.checked = checked
   }
 
+  static func missingFieldPrompt(_ field: HoursStubField, in draft: HoursStubDraft) -> String? {
+    guard draft.side == .device, draft.values[field]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
+    else { return nil }
+    return S.t(.stubEnterField, ["field": S.t(field.titleKey).localizedLowercase])
+  }
+
   var body: some View {
     let needsModel = app.hoursReadModelCard(for: .stub)
     HoursPageView(title: "s08.title", back: back) {
@@ -116,6 +122,9 @@ struct HoursStubCheckScreen: View {
           let value = Binding(get: { draft.values[field] ?? "" }, set: { draft.change(field, to: $0) })
           HoursField(key: field.titleKey, value: value, hint: S.t("s08.blank"),
                      keyboard: field.isDate ? .numbersAndPunctuation : .decimalPad)
+          if let prompt = Self.missingFieldPrompt(field, in: draft) {
+            Text(prompt).font(T.small)
+          }
           if let quote = draft.quotes[field] {
             VStack(alignment: .leading, spacing: T.space.hair) {
               Text(S.t("s08.quote")).font(T.smallBold)

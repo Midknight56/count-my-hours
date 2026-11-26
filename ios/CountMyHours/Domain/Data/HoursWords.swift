@@ -24,6 +24,9 @@ nonisolated enum HoursWords {
 nonisolated enum HoursPlatformWord: String, CaseIterable {
   case stubsTab = "tab.stubs"
   case typedScheduleTitle = "s06.title_typed"
+  case scheduleDayLeftOut = "s06.left_out"
+  case scheduleRowNumber = "s06.row_number"
+  case stubEnterField = "s08.enter_field"
   case typedScheduleButton = "s03.schedule_typed"
   case slotName = "s10.slot_name"
   case slotEmployer = "s10.slot_employer"
