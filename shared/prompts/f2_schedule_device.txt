@@ -1,13 +1,11 @@
 Read the posted work schedule in the picture. Find only the row for the name written below.
 Give one entry for every column of that row that has two times, from the first column to the last. Skip OFF and empty columns.
-day: the weekday and the date written at the top of that column.
-Copy each start and end exactly as written, including AM or PM if present, into start_written and end_written.
-Also give start and end as two digit hours and two digit minutes on a 24 hour clock. If AM or PM is missing, use the schedule to choose the most likely times. Keep the copied text unchanged. Give all five fields for each day.
+day: the weekday and the date written at the top of that column. start and end: 24 hour times.
 Use only the picture. Answer with one JSON object and nothing else. If you cannot find the row, answer {"days":[]}.
 Example schedule:
 Name    Fri 3/6      Sat 3/7     Sun 3/8
-Jo      7:00-1:30    OFF         10:00 PM-6:00 AM
-Lee     OFF          0600-1400   OFF
+Jo      7:00-1:30    OFF         12:15-8:45
+Lee     OFF          6:00-2:00   OFF
 Example name: Jo
-Example answer: {"days":[{"day":"Fri 3/6","start_written":"7:00","end_written":"1:30","start":"07:00","end":"13:30"},{"day":"Sun 3/8","start_written":"10:00 PM","end_written":"6:00 AM","start":"22:00","end":"06:00"}]}
+Example answer: {"days":[{"day":"Fri 3/6","start":"07:00","end":"13:30"},{"day":"Sun 3/8","start":"12:15","end":"20:45"}]}
 Name as written: {name_on_schedule}

@@ -1,23 +1,21 @@
 import { expect, test } from 'vitest';
 import { checkSchedule } from '@shared/logic/scheduleCheck';
-import fixtures from '@shared/fixtures/logic/schedule_clock.json';
-import proposals from '@shared/fixtures/logic/schedule_proposals.json';
 import { shiftFromFields } from '../../src/logic/addShift';
 import { features, prompts } from '../../src/ai/features';
 import { schemaGuard } from '../../src/data/schemas';
 
-test('the copied night shift ends the next day', () => {
-  const [row] = checkSchedule(proposals.cases[2]!.answer, true);
+test('the proposed night shift ends the next day', () => {
+  const [row] = checkSchedule({ days: [{ day: '12 Oct', start: '22:00', end: '06:00' }] }, true);
   const shift = row && shiftFromFields('2026-10-12', row.start, row.end, 0, 'UTC');
   expect(shift?.start.slice(0, 16)).toBe('2026-10-12T22:00');
   expect(shift?.end.slice(0, 16)).toBe('2026-10-13T06:00');
 });
 
-test('the phone example and recorded answers fill the device schema', () => {
+test('the phone prompt uses the two-day 24-hour example', () => {
   const schema = features.find(({ id }) => id === 'f2_schedule')!.schemaId!;
   const example = JSON.parse(prompts.schedule.split('Example answer: ')[1]!.split('\n')[0]!);
-  expect(prompts.schedule).toContain('Copy each start and end exactly as written');
-  for (const answer of [example, ...[...fixtures.cases, ...proposals.cases].map((row) => row.answer)]) {
-    expect(schemaGuard.check(schema, answer).ok).toBe(true);
-  }
+  expect(prompts.schedule).toContain('start and end: 24 hour times.');
+  expect(prompts.schedule).toContain('If you cannot find the row, answer {"days":[]}');
+  expect(example.days).toHaveLength(2);
+  expect(schemaGuard.check(schema, example).ok).toBe(true);
 });

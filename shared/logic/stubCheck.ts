@@ -1,5 +1,5 @@
 import { writtenDate } from './dayRef';
-import { datedByRange } from './stubPeriodRange';
+import { datedByRange, slashPeriod } from './stubPeriodRange';
 import stubNumbers from '../tables/stub_numbers.json';
 import { date as readDate } from '@kit';
 
@@ -22,6 +22,7 @@ const dateToken = new RegExp(
 const numberToken = new RegExp(stubNumbers.number, 'g');
 const multiplierSuffix = new RegExp(stubNumbers.multiplierSuffix, 'i');
 const premium = new RegExp(stubNumbers.premium, 'i');
+const baseRateLabel = new RegExp(stubNumbers.baseRateLabel, 'i');
 const slashDate = /^(?:\d{1,4}\/\d{1,2}(?:\/\d{1,4})?)$/;
 const damagedDecimal = /^[a-z]?\.[a-z0-9]/i;
 
@@ -57,24 +58,40 @@ function checkDate(field: Quoted<string>, sourceText: string | undefined, rangeS
   return ranged ? { value: ranged, quote } : null;
 }
 
+const numberMatches = (text: string) => text.replace(dateToken, (date) => ' '.repeat(date.length)).matchAll(numberToken);
+
 function numbers(text: string, device: boolean) {
-  const withoutDates = text.replace(dateToken, (date) => ' '.repeat(date.length));
-  return [...withoutDates.matchAll(numberToken)].filter(({ 0: token, index }) => {
+  return [...numberMatches(text)].filter(({ 0: token, index }) => {
     const tail = text.slice(index + token.length);
     return !multiplierSuffix.test(tail) && (!device || !damagedDecimal.test(tail));
   });
+}
+
+function premiumRate(text: string, offset: number, length: number) {
+  const before = text.slice(0, offset).split(/[\n|;]/).at(-1)!;
+  const after = text.slice(offset + length).split(/[\n|;]/)[0]!;
+  const earlier = [...numberMatches(before)];
+  const previous = earlier.at(-1);
+  const label = before.slice(previous ? previous.index + previous[0].length : 0);
+  // A premium label before the next amount belongs to that amount.
+  if (premium.test(label) || (!numberMatches(after).next().value && premium.test(after))) return true;
+  if (!previous || baseRateLabel.test(label)) return false;
+  // An hourly amount can share the label on the hours immediately before it.
+  const prior = earlier.at(-2);
+  return premium.test(before.slice(prior ? prior.index + prior[0].length : 0, previous.index));
 }
 
 function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, device: boolean, rate = false) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote || !Number.isFinite(field.value) || field.value < 0 || field.value > max) return null;
   const matches = (token: string) => Number(token.replace(/,/g, '')) === field.value;
-  const holds = (text: string) => (!rate || !premium.test(text)) && numbers(text, device).some(([token]) => matches(token));
+  const holds = (text: string) => numbers(text, device).some(({ 0: token, index }) =>
+    matches(token) && (!rate || !(device ? premiumRate(text, index, token.length) : premium.test(text))));
   let words: string | null;
   if (sourceText === undefined) {
     words = holds(quote) ? quote : null;
   } else {
-    // Check the whole pasted line so a cropped quote cannot hide a suffix or a premium label.
+    // Check the amount in the source so a cropped quote cannot hide its suffix or label.
     words = null;
     if (holds(quote)) {
       if (numbers(sourceText, device).some(({ 0: token, index: offset }) => {
@@ -83,6 +100,7 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
         const start = sourceText.indexOf(quote, earliest);
         if (start < 0 || start > offset) return false;
         if (!rate) return true;
+        if (device) return !premiumRate(sourceText, offset, token.length);
         const nextLine = sourceText.indexOf('\n', offset);
         return !premium.test(sourceText.slice(sourceText.lastIndexOf('\n', offset) + 1,
           nextLine < 0 ? sourceText.length : nextLine));
@@ -98,8 +116,11 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
 
 /** When reading a picture, callers present the source words beside each proposal for confirmation. */
 export function checkStub(answer: StubAnswer, sourceText?: string, device = false) {
-  let periodStart = checkDate(answer.period_start, sourceText, device ? 'start' : undefined);
-  let periodEnd = checkDate(answer.period_end, sourceText, device ? 'end' : undefined);
+  const slash = device ? slashPeriod([answer.period_start, answer.period_end], sourceText) : undefined;
+  let [periodStart, periodEnd] = slash ?? [
+    checkDate(answer.period_start, sourceText, device ? 'start' : undefined),
+    checkDate(answer.period_end, sourceText, device ? 'end' : undefined),
+  ];
   if (periodStart && periodEnd && periodStart.value > periodEnd.value) {
     periodStart = null;
     periodEnd = null;

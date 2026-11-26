@@ -10,7 +10,7 @@ export type { FeatureSpec };
 
 export const prompts = { shift, schedule, stub, rules, note };
 export const scheduleExample = JSON.parse(schedule.split('Example answer: ')[1]!.split('\n')[0]!) as ScheduleAnswer;
-const checkedExample = checkSchedule(scheduleExample, true);
+const checkedExample = checkSchedule(scheduleExample);
 
 export function isScheduleExample(rows: ReturnType<typeof checkSchedule>): boolean {
   return rows.length === checkedExample.length && checkedExample.every((sample) =>
@@ -42,7 +42,9 @@ const stubValue: NonNullable<FeatureSpec['deviceRetype']> = (path, text) => {
 export const features: FeatureSpec[] = [
   shiftReader,
   { id: 'f2_schedule', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'],
-    modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f2_schedule_device.schema.json', deviceSalvage: true },
+    modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f2_schedule.schema.json', deviceSalvage: true,
+    deviceRetype: (path, text) => /^\/days\/\d+\/(start|end)$/.test(path) && /^(?:[01]\d|2[0-3])\d{2}$/.test(text.trim())
+      ? time(text) : undefined },
   { id: 'f3_stub', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'],
     modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f3_stub.schema.json',
     deviceSalvage: true, deviceRetype: stubValue },

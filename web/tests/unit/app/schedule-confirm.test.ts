@@ -8,7 +8,7 @@ import { hoursRepo } from '../../../src/app/hoursView';
 import { t } from '../../../src/app/strings';
 import { SchedulePhoto } from '../../../src/screens/S06SchedulePhoto';
 
-test('unmarked schedule times stay a proposal until Confirm', async () => {
+test('schedule times stay a proposal until Confirm', async () => {
   history.replaceState(null, '', '/?fake=1&device=available&offline=1');
   await start();
   const root = document.createElement('main');
@@ -18,7 +18,7 @@ test('unmarked schedule times stay a proposal until Confirm', async () => {
   try {
     await app.repo.createWorkspace({ ...workspaceFields, name: 'My job', name_on_schedule: 'Alex' });
     app.demo!.scripts.push({ match: 'Name as written: Alex', steps: [{ text: JSON.stringify({
-      days: [{ day, start_written: '9:00', end_written: '5:00', start: '09:00', end: '17:00' }],
+      days: [{ day, start: '09:00', end: '17:00' }],
     }) }] });
     await act(() => render(h(SchedulePhoto, {}), root));
     await act(() => {

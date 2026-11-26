@@ -66,24 +66,13 @@ class DeviceReadSweepScreenTest {
         rule.onNodeWithText(S("s08.blank")).assertExists()
     }
 
-    @Test fun scheduleNamesTheOmittedDay() {
-        val row = case("schedule-06")
-        val guard = SchemaGuard(DirSchemaSource(File(TestShared.dir, "schemas")))
-        val result = guard.checkedHoursShape(featureSchema(SCHEDULE_READER), raw(row), true)!!
-        rule.setContent { ProvideAppPalette { LeftOutRows(result.leftOut, "days", "day") } }
-        rule.onNodeWithText("13 Oct was left out.").assertIsDisplayed()
-    }
-
-    @Test fun shiftKeepsMidnightAndNamesTheOmittedRow() {
-        val row = case("shift-07")
-        val raw = raw(row).substringAfter('\n').substringBeforeLast('\n')
-        val kept = Json.parseToJsonElement(raw).jsonObject.getValue("shifts").jsonArray
-        val dropped = buildJsonObject { put("day_ref", "Saturday"); put("start", "no start") }
-        val answer = buildJsonObject { put("shifts", JsonArray(kept + dropped)) }
-        open(Screen.AddShift, FakeAnswer(SHIFT_READER, text = answer.toString()))
+    @Test fun aMalformedSecondShiftSendsTheWholeReadToManualEntry() {
+        val row = TestShared.cases(TestShared.fixture("ai/phone-recount.json"), "cases")
+            .single { it.word("id") == "cmh-shift-08" }
+        open(Screen.AddShift, FakeAnswer(SHIFT_READER, text = raw(row)))
         rule.onNodeWithContentDescription(S("s04.line")).performTextInput(row.getValue("args").jsonObject.word("line")!!)
         rule.onNodeWithText(S("s04.read")).performScrollTo().performClick()
-        rule.onNodeWithText("Saturday was left out.").assertExists()
-        rule.onNodeWithText(S("chip.device")).assertExists()
+        rule.onNodeWithText(S("s04.could_not_read")).assertExists()
+        rule.onNodeWithText(S("chip.device")).assertDoesNotExist()
     }
 }

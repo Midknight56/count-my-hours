@@ -3,7 +3,7 @@ import {
   createKitConfig, createRouter, createWebGate, createPreview, createLedger, createKvLedgerStore,
   createCloudQueue, createMemoryJobStore, exponentialBackoff, nextHourTop, type AiBackend, type KeyValueStore,
   type PayloadDescription, type PreviewDecision, type RemoteSource, type SignalWatcher, type Job, type JobStore, type JobHandler,
-  HybridError, type CallInput, type LeftOut, type RunOptions, type RunResult,
+  HybridError, type CallInput, type RunOptions,
   type QueuePolicy, type Router, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
 } from '@kit';
 import { features, modelTest, shiftReader } from './features';
@@ -92,13 +92,9 @@ export function createKvJobStore(owner: () => OwnerStore): JobStore {
   });
 }
 
-interface HoursRouter extends Router {
-  run<T>(id: string, input: CallInput, opts?: RunOptions): Promise<RunResult<T> & { leftOut?: LeftOut[] }>;
-}
-
 export interface Hybrid {
   config: KitConfig;
-  router: HoursRouter;
+  router: Router;
   gate: ModelGate;
   preview: Preview;
   ledger: Ledger;
@@ -139,7 +135,7 @@ export function createHybrid(o: {
   });
   const kitLedger = createLedger({ store: createKvLedgerStore(o.kv), now: o.now });
   const ledger: Ledger = { ...kitLedger, record: async (row) => { const e = await kitLedger.record(row); o.onRecord?.(row); return e; } };
-  let router: HoursRouter;
+  let router: Router;
   const gate = createWebGate({
     expectedInputs: ['text'],
     init: (cb) => router.initializeDeviceModel(cb),

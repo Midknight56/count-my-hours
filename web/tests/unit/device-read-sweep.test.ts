@@ -1,6 +1,7 @@
 ﻿import { expect, test } from 'vitest';
 import { createRouter, type BackendResponse } from '@kit';
 import sweep from '@shared/fixtures/ai/device-read-sweep.json';
+import recount from '@shared/fixtures/ai/phone-recount.json';
 import { checkSchedule, type ScheduleAnswer } from '@shared/logic/scheduleCheck';
 import { checkShiftLine, type ShiftAnswer } from '@shared/logic/shiftCheck';
 import { checkStub, type StubAnswer } from '@shared/logic/stubCheck';
@@ -45,7 +46,14 @@ function values(row: SweepInput, value: StubAnswer | ScheduleAnswer | ShiftAnswe
 
 test.each(sweep.cases)('$id replays the recorded phone replies', async (row) => {
   const result = await replay(row, row.raw[0]!, 'device');
-  expect(result.ok ? values(row, result.value!) : null).toEqual(row.expected);
+  expect(result.ok ? values(row, result.value!) : row.read === 'schedule' ? [] : null).toEqual(row.expected);
+});
+
+test.each(recount.cases)('phone recount: $id', async (row) => {
+  for (const raw of row.raw) {
+    const result = await replay(row, raw, 'device');
+    expect(result.ok ? values(row, result.value!) : row.read === 'schedule' ? [] : null).toEqual(row.expected);
+  }
 });
 
 test.each(sweep.cases.filter(({ read }) => read !== 'schedule'))('$id replays the recorded retry', async (row) => {
@@ -84,7 +92,7 @@ test('stub strings need matching units, single values and a clear date', async (
 
 test('explicit schedule times save an overnight shift', async () => {
   const row = sweep.cases.find(({ id }) => id === 'cmh-schedule-06')!;
-  const text = JSON.stringify({ days: [{ day: '12 Oct', start: '10PM', end: '6AM' }] });
+  const text = JSON.stringify({ days: [{ day: '12 Oct', start: '22:00', end: '06:00' }] });
   const result = await replay(row, text, 'device');
   expect(result.ok).toBe(true);
   if (!result.ok) return;

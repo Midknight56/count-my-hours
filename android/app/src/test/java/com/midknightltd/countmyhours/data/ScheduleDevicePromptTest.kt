@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,8 +68,9 @@ class ScheduleDevicePromptTest {
         val example = call.prompt.substringAfter("Example answer: ").substringBefore("\n")
         val parsed = Json.parseToJsonElement(example).jsonObject
         assertTrue(world.core.guard.check(featureSchema(SCHEDULE_READER), parsed).ok, example)
-        assertEquals(2, checkSchedule(parsed, copied = true).size)
-        assertTrue(call.prompt.contains("Copy each start and end exactly as written"), call.prompt)
+        assertEquals(2, checkSchedule(parsed).size)
+        assertTrue(call.prompt.contains("start and end: 24 hour times."), call.prompt)
+        assertTrue(call.prompt.contains("""If you cannot find the row, answer {"days":[]}"""), call.prompt)
         assertTrue(call.prompt.indexOf("Example schedule:") < call.prompt.indexOf("Name as written: Alex"), call.prompt)
         assertTrue(call.prompt.contains("the weekday and the date written at the top of that column"), call.prompt)
         assertTrue(call.hadImage)
@@ -94,24 +97,15 @@ class ScheduleDevicePromptTest {
         assertEquals(2, world.core.readSchedule("Alex", picture).orEmpty().size)
     }
 
-    @Test fun thePhoneReadsRecordedClockFormatsAndKeepsUnclearDays() = runTest {
-        for ((index, row) in TestShared.cases(TestShared.fixture("logic/schedule_clock.json"), "cases").withIndex()) {
-            val world = phone(backgroundScope, FakeAnswer(SCHEDULE_READER, text = row.getValue("answer").toString()))
-            val read = world.core.readSchedule("Jo", picture)
-            assertEquals(row.getValue("expected").jsonArray.map { it.jsonObject }, read)
-            if (index == 0) {
-                val shift = scheduleFields(read!!.first(), "2026-10-12").proposal()!!
-                assertEquals("2026-10-13T06:00", shift.word("end")?.take(16))
-            }
-        }
-    }
-
-    @Test fun thePhoneChecksProposedTimesAgainstTheWrittenTimes() = runTest {
-        for (row in TestShared.cases(TestShared.fixture("logic/schedule_proposals.json"), "cases")) {
-            val world = phone(backgroundScope, FakeAnswer(SCHEDULE_READER, text = row.getValue("answer").toString()))
+    @Test fun recordedTimesAreProposalsUntilConfirm() = runTest {
+        val rows = TestShared.cases(TestShared.fixture("ai/phone-recount.json"), "cases")
+        for (row in rows.filter { it.word("id") in listOf("cmh-schedule-06", "cmh-schedule-08") }) {
+            val raw = row.getValue("raw").jsonArray.first().jsonPrimitive.content
+            val world = phone(backgroundScope, FakeAnswer(SCHEDULE_READER, text = raw))
             val before = world.core.shiftRecords()
-            val read = world.core.readSchedule("Jo", picture)
-            assertEquals(row.getValue("expected").jsonArray.map { it.jsonObject }, read, row.word("name"))
+            val read = world.core.readSchedule("Jo", picture).orEmpty()
+            assertEquals(row.getValue("expected").jsonArray.map { it.jsonArray.map { word -> word.jsonPrimitive.content } },
+                read.map { day -> listOf(day.word("day"), day.word("start"), day.word("end")) }, row.word("id"))
             assertEquals(before, world.core.shiftRecords())
         }
     }

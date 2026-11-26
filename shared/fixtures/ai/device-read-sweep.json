@@ -139,7 +139,7 @@
         "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"Period 10/01/2026-10/14/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"Period 10/01/2026-10/14/2026\"\n},\n\"regular_hours\": {\n\"value\": 72.00,\n\"quote\": \"Regular 72.00\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Rate 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"Gross $1,332.00\"\n}\n}\n```"
       ],
       "expected": [
-        null,
+        "2026-10-01",
         "2026-10-14",
         4320,
         null,

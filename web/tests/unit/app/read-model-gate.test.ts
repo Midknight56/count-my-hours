@@ -37,7 +37,6 @@ test.each<[string, () => ComponentChild, string?]>([
   ['shift line', () => h(AddShift, {})],
   ['stub paste', () => h(StubCheck, {}), 's08.paste'],
   ['stub photo', () => h(StubCheck, {}), 's08.photo'],
-  ['schedule photo', () => h(SchedulePhoto, {})],
   ['payroll note', () => h(PayrollNote, { id: 'stub-nov2' })],
 ])('%s explains model readiness and offers manual entry and download', async (name, screen, tab) => {
   const get = vi.spyOn(app.hybrid.gate, 'get');
@@ -56,10 +55,6 @@ test.each<[string, () => ComponentChild, string?]>([
       await act(() => submit.click());
     }
     if (name === 'stub photo') expect(button('s06.camera')).toBeUndefined();
-    if (name === 'schedule photo') {
-      expect(button('s06.camera')?.disabled).toBe(false);
-      expect(button('s06.type')?.disabled).toBe(false);
-    }
     if (name === 'payroll note') {
       await vi.waitFor(() => expect(button('s10.write')).toBeDefined());
       expect(button('s10.write')?.disabled).toBe(false);
@@ -75,6 +70,17 @@ test.each<[string, () => ComponentChild, string?]>([
   } finally {
     await act(() => render(null, root));
     get.mockRestore();
+  }
+});
+
+test('schedule photo keeps the main screen controls when the model is unavailable', async () => {
+  try {
+    await act(() => render(h(SchedulePhoto, {}), root));
+    expect(button('s06.camera')?.disabled).toBe(false);
+    expect(button('s06.type')?.disabled).toBe(false);
+    expect(button('gate.get')).toBeUndefined();
+  } finally {
+    await act(() => render(null, root));
   }
 });
 

@@ -78,21 +78,23 @@ class ReadModelGateTest {
     }
 
     @Test fun schedulePhotoOffersHandEntry() {
-        downloadAndType(open { Screen.Schedule })
+        open { Screen.Schedule }
         rule.onNodeWithText(S("s06.camera")).assertDoesNotExist()
+        rule.onNodeWithText(S("s06.no_model")).assertExists()
         rule.onNodeWithText(S("s06.type")).assertIsEnabled()
         rule.onNodeWithText(S("s06.missed")).assertDoesNotExist()
+        rule.onNodeWithText(S("gate.get")).assertDoesNotExist()
     }
 
     @Test fun getTheModelStartsFromTheTap() {
-        val world = open { Screen.Schedule }
+        val world = open { Screen.AddShift }
         downloadAndType(world)
         rule.onNodeWithText(S("gate.get")).performScrollTo().performClick()
         rule.waitUntil {
             rule.waitForIdle()
             world.core.gate.state.value is GateState.Ready
         }
-        rule.onNodeWithText(S("s06.camera")).assertExists()
+        rule.onNodeWithText(S("gate.get")).assertDoesNotExist()
     }
 
     @Test fun payrollNoteOffersHandEntry() {

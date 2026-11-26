@@ -22,6 +22,23 @@ const guard = createSchemaGuard(schemas());
 export const schemaGuard: typeof guard = {
   ...guard,
   salvageDeviceAnswer(id, value, retype) {
+    if (id === 'ai/f2_schedule.schema.json') {
+      const strict = guard.check(id, value);
+      if (strict.ok) return { ok: true, value, leftOut: [] };
+      // Only use repair when a compact clock actually needs retyping.
+      let retyped = false;
+      const result = guard.salvageDeviceAnswer(id, value, (path, text) => {
+        const clock = retype?.(path, text);
+        retyped ||= typeof clock === 'string' && clock !== text;
+        return clock;
+      });
+      return retyped ? result : { ok: false, errors: strict.errors };
+    }
+    if (id === 'ai/f1_shift.schema.json') {
+      const result = guard.salvageDeviceAnswer(id, value, retype);
+      const dropped = result.ok && result.leftOut.find(({ path }) => /^\/shifts\/\d+$/.test(path));
+      return dropped ? { ok: false, errors: [{ path: dropped.path, rule: 'items', message: 'must be a complete shift' }] } : result;
+    }
     if (id !== stubSchema.$id || !value || typeof value !== 'object' || Array.isArray(value) ||
       !stubSchema.required.some((key) => Object.hasOwn(value, key))) {
       return guard.salvageDeviceAnswer(id, value, retype);

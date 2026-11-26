@@ -3,14 +3,17 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import sweep from '@shared/fixtures/ai/device-read-sweep.json';
+import recount from '@shared/fixtures/ai/phone-recount.json';
 import workspaceFields from '@shared/fixtures/workspace_fields.sample.json';
 import { app, start } from '../../../src/app/core';
+import { hoursRepo } from '../../../src/app/hoursView';
 import { t } from '../../../src/app/strings';
 import { AddShift } from '../../../src/screens/S04AddShift';
 import { SchedulePhoto } from '../../../src/screens/S06SchedulePhoto';
 import { StubCheck } from '../../../src/screens/S08StubCheck';
 
 const recorded = (id: string) => sweep.cases.find((row) => row.id === 'cmh-' + id)!;
+const recounted = (id: string) => recount.cases.find((row) => row.id === 'cmh-' + id)!;
 const root = document.createElement('main');
 const field = (id: string) => root.querySelector<HTMLInputElement>('#' + id)!;
 const button = (key: string) => Array.from(root.querySelectorAll('button')).filter((item) => item.textContent === t(key)).at(-1)!;
@@ -72,47 +75,45 @@ test('photo shows the quoted dates and leaves the unquoted gross blank', async (
   expect(root.textContent).toContain(t('s08.review'));
 });
 
-test('schedule names the dropped day and shows the two good days', async () => {
+test('schedule shows the two days with valid times', async () => {
   answer(recorded('schedule-06').raw[0]!, 'Name as written: Jo');
   await act(() => render(h(SchedulePhoto, {}), root));
   await picture();
   await click('s06.read');
-  await vi.waitFor(() => expect(root.textContent).toContain('13 Oct was left out.'));
-  expect(field('schedule-0-start').value).toBe('07:00');
+  await vi.waitFor(() => expect(field('schedule-0-start')?.value).toBe('07:00'));
   expect(field('schedule-1-end').value).toBe('22:00');
+  expect(field('schedule-2-start')).toBeNull();
 });
 
-test('schedule with no worked days names each omitted row and offers no proposals', async () => {
+test('schedule with no worked days offers no proposals', async () => {
   answer(recorded('schedule-10').raw[0]!, 'Name as written: Jo');
   await act(() => render(h(SchedulePhoto, {}), root));
   await picture();
   await click('s06.read');
-  await vi.waitFor(() => expect(root.textContent).toContain('Thu 10/15 was left out.'));
-  expect(root.textContent).toContain('Mon 10/12 was left out.');
-  expect(root.textContent).toContain('Tue 10/13 was left out.');
+  await vi.waitFor(() => expect(root.textContent).toContain(t('s06.missed')));
   expect(root.querySelector('#schedule-0-start')).toBeNull();
 });
 
-test('a half-filled schedule shows the copied time and asks for the other time', async () => {
-  const day = '12 Oct';
-  answer(JSON.stringify({ days: [{ day, start_written: '7 AM', start: '19:00', end: '15:30' }] }), 'Name as written: Jo');
+test('an implausible schedule span asks for both times', async () => {
+  const day = 'Mon 10/12';
+  answer(recounted('schedule-08').raw[0]!, 'Name as written: Jo');
   await act(() => render(h(SchedulePhoto, {}), root));
   await picture();
   await click('s06.read');
   await vi.waitFor(() => expect(root.textContent).toContain(t('s06.enter_times', { day })));
-  expect(field('schedule-0-start').value).toBe('07:00');
+  expect(field('schedule-0-start').value).toBe('');
   expect(field('schedule-0-end').value).toBe('');
+  await click('s06.confirm');
+  expect((await hoursRepo().read()).records).toHaveLength(0);
 });
 
-test('shift shows midnight and names a malformed second shift left out', async () => {
-  const row = recorded('shift-07');
-  const valid = JSON.parse(row.raw[0]!.split('\n').slice(1, -1).join('\n'));
-  valid.shifts.push({ day_ref: 'Saturday', start: 'no start' });
-  answer(JSON.stringify(valid), row.args.line!);
+test('a malformed second shift sends the whole read to manual entry', async () => {
+  const row = recounted('shift-08');
+  answer(row.raw[0]!, row.args.line!);
   await act(() => render(h(AddShift, {}), root));
   await enter('shift-line', row.args.line!);
   await click('s04.read');
-  await vi.waitFor(() => expect(root.textContent).toContain('Saturday was left out.'));
-  expect(field('add-shift-0-start').value).toBe('12:00');
-  expect(field('add-shift-0-end').value).toBe('00:00');
+  await vi.waitFor(() => expect(root.textContent).toContain(t('s04.could_not_read')));
+  expect(field('add-shift-0-start').value).toBe('');
+  expect(field('add-shift-0-end').value).toBe('');
 });

@@ -11,6 +11,8 @@ import kotlinx.serialization.json.*
 import java.io.File
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -26,13 +28,13 @@ class DeviceReadSweepTest {
         else -> STUB_READER
     }
 
-    private fun replay(row: JsonObject, attempt: Int = 0, device: Boolean = true): HoursShape? {
+    internal fun replay(row: JsonObject, attempt: Int = 0, device: Boolean = true): HoursShape? {
         val id = feature(row)
         val raw = row.getValue("raw").jsonArray[attempt].jsonPrimitive.content
         return guard.checkedHoursShape(featureSchema(id), raw, device && id in hoursDeviceRepair, hoursDeviceRepair[id])
     }
 
-    private fun checked(row: JsonObject, answer: JsonObject): JsonElement {
+    internal fun checked(row: JsonObject, answer: JsonObject): JsonElement {
         val args = row.getValue("args").jsonObject
         return when (feature(row)) {
             SHIFT_READER -> {
@@ -44,7 +46,7 @@ class DeviceReadSweepTest {
                     add(shift.getValue("unpaid_break_min"))
                 } }) } ?: JsonNull
             }
-            SCHEDULE_READER -> JsonArray(checkSchedule(answer, copied = true).map { shift ->
+            SCHEDULE_READER -> JsonArray(checkSchedule(answer, device = true).map { shift ->
                 JsonArray(listOf("day", "start", "end").map(shift::getValue))
             })
             else -> JsonArray(checkStub(answer, args.word("text"), device = true).values.map {
@@ -53,11 +55,15 @@ class DeviceReadSweepTest {
         }
     }
 
+    internal fun proposals(row: JsonObject, attempt: Int): JsonElement =
+        replay(row, attempt)?.let { checked(row, it.data) }
+            ?: if (feature(row) == SCHEDULE_READER) JsonArray(emptyList()) else JsonNull
+
     @Test fun recordedPhoneReplies() {
         val mismatches = cases.flatMap { row ->
             val attempts = if (feature(row) == SCHEDULE_READER) 0..0 else 0..1
             attempts.mapNotNull { attempt ->
-                val actual = replay(row, attempt)?.let { checked(row, it.data) } ?: JsonNull
+                val actual = proposals(row, attempt)
                 val expected = row.getValue("expected")
                 if (expected == actual) null else "${row.word("id")} reply ${attempt + 1}: expected $expected, got $actual"
             }
@@ -81,14 +87,6 @@ class DeviceReadSweepTest {
         val dropped = result.leftOut.single()
         assertEquals("/days/1", dropped.path)
         assertEquals("13 Oct", dropped.raw.jsonObject.word("day"))
-    }
-
-    @Test fun halfFilledNewScheduleKeepsOnlyTheCopiedTime() {
-        val raw = """{"days":[{"day":"12 Oct","start":"19:00","end":"15:30","start_written":"7 AM"}]}"""
-        val result = guard.checkedHoursShape(featureSchema(SCHEDULE_READER), raw, repair = true)!!
-        val day = checkSchedule(result.data, copied = true).single()
-        assertEquals("07:00", day.word("start"))
-        assertEquals("", day.word("end"))
     }
 
     @Test fun stubNeedsMatchingUnitsAndClearDates() {
@@ -115,5 +113,24 @@ class DeviceReadSweepTest {
         assertEquals(5, result.leftOut.size)
         assertEquals("74000", checkStub(result.data, device = true)["gross_cents"]?.jsonObject?.word("value"))
         assertNull(guard.checkedHoursShape(schema, raw))
+    }
+}
+
+@RunWith(Parameterized::class)
+class PhoneRecountTest(@Suppress("UNUSED_PARAMETER") id: String, private val row: JsonObject) {
+    @Test fun replaysPhoneAnswer() {
+        TestShared.install()
+        val sweep = DeviceReadSweepTest()
+        for (attempt in row.getValue("raw").jsonArray.indices) {
+            val actual = sweep.proposals(row, attempt)
+            assertEquals(row.getValue("expected"), actual, "reply ${attempt + 1}")
+        }
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun cases() = TestShared.cases(TestShared.fixture("ai/phone-recount.json"), "cases")
+            .map { arrayOf(it.word("id"), it) }
     }
 }

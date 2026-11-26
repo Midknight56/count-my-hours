@@ -11,6 +11,7 @@ private val stubNumbers by lazy { Shared.json("tables/stub_numbers.json") }
 private val numberToken by lazy { Regex(stubNumbers.word("number")!!) }
 private val multiplierSuffix by lazy { Regex(stubNumbers.word("multiplierSuffix")!!, RegexOption.IGNORE_CASE) }
 private val premium by lazy { Regex(stubNumbers.word("premium")!!, RegexOption.IGNORE_CASE) }
+private val baseRateLabel by lazy { Regex(stubNumbers.word("baseRateLabel")!!, RegexOption.IGNORE_CASE) }
 private val slashDate = Regex("""\d{1,4}/\d{1,2}(?:/\d{1,4})?""")
 private val damagedDecimal = Regex("""^[a-z]?\.[a-z0-9]""", RegexOption.IGNORE_CASE)
 val stubFields = linkedMapOf("period_start" to "period_start", "period_end" to "period_end",
@@ -37,29 +38,50 @@ private fun wordsFor(quote: String, source: String?, holds: (String) -> Boolean,
     return line.takeIf { it.isNotEmpty() && count(it) == 1 && holds(it) }
 }
 
+private fun numberMatches(text: String) = numberToken.findAll(dateToken.replace(text) { " ".repeat(it.value.length) })
+
 private fun numbers(text: String, device: Boolean): Sequence<MatchResult> =
-    numberToken.findAll(dateToken.replace(text) { " ".repeat(it.value.length) })
+    numberMatches(text)
         .filterNot {
             val tail = text.substring(it.range.last + 1)
             multiplierSuffix.containsMatchIn(tail) || device && damagedDecimal.containsMatchIn(tail)
         }
 
+private val fieldSeparator = Regex("[\n|;]")
+
+private fun premiumRate(text: String, token: MatchResult): Boolean {
+    val before = text.substring(0, token.range.first).split(fieldSeparator).last()
+    val after = text.substring(token.range.last + 1).split(fieldSeparator, limit = 2).first()
+    val earlier = numberMatches(before).toList()
+    val previous = earlier.lastOrNull()
+    val label = before.substring(previous?.let { it.range.last + 1 } ?: 0)
+    // A premium label before the next amount belongs to that amount.
+    if (premium.containsMatchIn(label) || numberMatches(after).none() && premium.containsMatchIn(after)) return true
+    if (previous == null || baseRateLabel.containsMatchIn(label)) return false
+    // An hourly amount can share the label on the hours immediately before it.
+    val prior = earlier.getOrNull(earlier.lastIndex - 1)
+    return premium.containsMatchIn(before.substring(prior?.let { it.range.last + 1 } ?: 0, previous.range.first))
+}
+
 private fun numberWords(quote: String, source: String?, value: java.math.BigDecimal, rate: Boolean, device: Boolean): String? {
     fun matches(token: String) = token.replace(",", "").toBigDecimal().compareTo(value) == 0
     fun allowed(text: String) = !rate || !premium.containsMatchIn(text)
-    fun holds(text: String) = allowed(text) && numbers(text, device).any { matches(it.value) }
+    fun holds(text: String) = numbers(text, device).any {
+        matches(it.value) && if (device && rate) !premiumRate(text, it) else allowed(text)
+    }
     if (source == null) return quote.takeIf(::holds)
     if (!holds(quote)) {
         if (numberToken.findAll(quote).any { matches(it.value) }) return null
         return wordsFor(quote, source, ::holds) { numbers(it, device).count() }
     }
-    // Check the whole pasted line so a cropped quote cannot hide a suffix or a premium label.
+    // Check the amount in the source so a cropped quote cannot hide its suffix or label.
     return quote.takeIf {
         numbers(source, device).any { token ->
             val offset = token.range.first
             val earliest = (token.range.last + 1 - quote.length).coerceAtLeast(0)
             if (!matches(token.value) || source.indexOf(quote, earliest) !in 0..offset) return@any false
             if (!rate) return@any true
+            if (device) return@any !premiumRate(source, token)
             val nextLine = source.indexOf('\n', offset).takeIf { it >= 0 } ?: source.length
             allowed(source.substring(source.lastIndexOf('\n', offset) + 1, nextLine))
         }
@@ -67,7 +89,17 @@ private fun numberWords(quote: String, source: String?, value: java.math.BigDeci
 }
 
 fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = false): JsonObject {
+    val slash = if (device) slashPeriod(listOf("period_start", "period_end").map { key ->
+        val field = answer.shape(key)
+        val date = field?.word("value")
+        val quote = field?.word("quote")
+        if (date == null || quote == null) null else PeriodEndpoint(date, quote)
+    }, source) else null
     val fields = stubFields.mapValues { (key, _) ->
+        if (slash != null && key.startsWith("period_")) {
+            val index = if (key == "period_start") 0 else 1
+            return@mapValues slash[index]?.let { quoted(JsonPrimitive(it.value), it.quote) } ?: JsonNull
+        }
         val field = answer.shape(key) ?: return@mapValues JsonNull
         val quote = field.word("quote")?.takeIf { it.isNotBlank() && (source == null || source.contains(it)) }
             ?: return@mapValues JsonNull

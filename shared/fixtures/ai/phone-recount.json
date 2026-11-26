@@ -1,0 +1,628 @@
+{
+  "cases": [
+    {
+      "id": "cmh-schedule-01",
+      "read": "schedule",
+      "args": {
+        "name": "Jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"00:00\",\n      \"end\": \"00:00\"\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    },\n    {\n      \"day\": \"Wed 10/14\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Tue 10/13",
+          "07:00",
+          "15:30"
+        ],
+        [
+          "Wed 10/14",
+          "07:00",
+          "15:30"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-02",
+      "read": "schedule",
+      "args": {
+        "name": "Alex"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\"\n    },\n    {\n      \"day\": \"Wed 10/14\",\n      \"start\": \"12:00\",\n      \"end\": \"20:00\"\n    },\n    {\n      \"day\": \"Thu 10/15\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Mon 10/12",
+          "09:00",
+          "17:00"
+        ],
+        [
+          "Wed 10/14",
+          "12:00",
+          "20:00"
+        ],
+        [
+          "Thu 10/15",
+          "09:00",
+          "17:00"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-03",
+      "read": "schedule",
+      "args": {
+        "name": "Priya"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"14:00\",\n      \"end\": \"22:00\"\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": \"14:00\",\n      \"end\": \"22:00\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Mon 10/12",
+          "14:00",
+          "22:00"
+        ],
+        [
+          "Tue 10/13",
+          "14:00",
+          "22:00"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-04",
+      "read": "schedule",
+      "args": {
+        "name": "jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"00:00\",\n      \"end\": \"00:00\"\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    },\n    {\n      \"day\": \"Wed 10/14\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Tue 10/13",
+          "07:00",
+          "15:30"
+        ],
+        [
+          "Wed 10/14",
+          "07:00",
+          "15:30"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-05",
+      "read": "schedule",
+      "args": {
+        "name": "Sam"
+      },
+      "raw": [
+        "{\"days\":[]}"
+      ],
+      "expected": []
+    },
+    {
+      "id": "cmh-schedule-06",
+      "read": "schedule",
+      "args": {
+        "name": "Jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"12 Oct\",\n      \"start\": \"0700\",\n      \"end\": \"1530\"\n    },\n    {\n      \"day\": \"13 Oct\",\n      \"start\": null,\n      \"end\": null\n    },\n    {\n      \"day\": \"14 Oct\",\n      \"start\": \"1400\",\n      \"end\": \"2200\"\n    }\n  ]\n}\n```",
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"12 Oct\",\n      \"start\": \"0700\",\n      \"end\": \"1530\"\n    },\n    {\n      \"day\": \"14 Oct\",\n      \"start\": \"1400\",\n      \"end\": \"2200\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "12 Oct",
+          "07:00",
+          "15:30"
+        ],
+        [
+          "14 Oct",
+          "14:00",
+          "22:00"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-07",
+      "read": "schedule",
+      "args": {
+        "name": "Jordan Blake"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    },\n    {\n      \"day\": \"Wed\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Mon",
+          "08:00",
+          "16:00"
+        ],
+        [
+          "Wed",
+          "08:00",
+          "16:00"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-08",
+      "read": "schedule",
+      "args": {
+        "name": "Jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"21:00\",\n      \"end\": \"18:00\"\n    },\n    {\n      \"day\": \"Wed 10/14\",\n      \"start\": \"21:00\",\n      \"end\": \"18:00\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Mon 10/12",
+          "",
+          ""
+        ],
+        [
+          "Wed 10/14",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-09",
+      "read": "schedule",
+      "args": {
+        "name": "Jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"00:00\",\n      \"end\": \"00:00\"\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    },\n    {\n      \"day\": \"Wed 10/14\",\n      \"start\": \"07:00\",\n      \"end\": \"15:30\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": [
+        [
+          "Tue 10/13",
+          "07:00",
+          "15:30"
+        ],
+        [
+          "Wed 10/14",
+          "07:00",
+          "15:30"
+        ]
+      ]
+    },
+    {
+      "id": "cmh-schedule-10",
+      "read": "schedule",
+      "args": {
+        "name": "Jo"
+      },
+      "raw": [
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": null,\n      \"end\": null\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": null,\n      \"end\": null\n    },\n    {\n      \"day\": \"Thu 10/15\",\n      \"start\": null,\n      \"end\": null\n    }\n  ]\n}\n```",
+        "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/12\",\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"day\": \"Tue 10/13\",\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    }\n  ]\n}\n```"
+      ],
+      "expected": []
+    },
+    {
+      "id": "cmh-shift-07",
+      "read": "shift",
+      "args": {
+        "line": "from noon to midnight on friday",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "raw": [
+        "```json\n{\n\"shifts\": [\n{\n\"day_ref\": \"friday\",\n\"start\": \"12:00\",\n\"end\": \"24:00\",\n\"break_min\": 0,\n\"quotes\": {\n\"start\": \"noon\",\n\"end\": \"midnight\"\n}\n}\n]\n}\n```"
+      ],
+      "expected": [
+        [
+          "2026-10-09",
+          "2026-10-09T12:00",
+          "2026-10-10T00:00",
+          0
+        ]
+      ]
+    },
+    {
+      "id": "cmh-shift-08",
+      "read": "shift",
+      "args": {
+        "line": "I was supposed to work 9-5 but left at 3",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "raw": [
+        "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"9\",\n        \"end\": \"5\"\n      }\n    },\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"15:00\",\n      \"end\": \"17:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"3\"\n      }\n    }\n  ]\n}\n```"
+      ],
+      "expected": null
+    },
+    {
+      "id": "cmh-stub-02",
+      "read": "stub",
+      "args": {
+        "text": "PERIOD 10/01/2026 TO 10/14/2026\nREG HRS 72.00  OT HRS 0.00  RATE 18.50  GROSS 1,332.00"
+      },
+      "raw": [
+        "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"PERIOD 10/01/2026 TO 10/14/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"PERIOD 10/01/2026 TO 10/14/2026\"\n},\n\"regular_hours\": {\n\"value\": 72.00,\n\"quote\": \"REG HRS 72.00\"\n},\n\"overtime_hours\": {\n\"value\": 0.00,\n\"quote\": \"OT HRS 0.00\"\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"RATE 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"GROSS 1,332.00\"\n}\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        4320,
+        0,
+        1850,
+        133200
+      ]
+    },
+    {
+      "id": "cmh-stub-05",
+      "read": "stub",
+      "args": {
+        "text": "Regular       72.00     1,332.00\nOvertime 1.5x  4.00       111.00\nGross pay               1,443.00\nOct 1, 2026 - Oct 14, 2026"
+      },
+      "raw": [
+        "```json\n{\n  \"period_start\": {\n    \"value\": \"Oct 1, 2026\",\n    \"quote\": \"Oct 1, 2026\"\n  },\n  \"period_end\": {\n    \"value\": \"Oct 14, 2026\",\n    \"quote\": \"Oct 14, 2026\"\n  },\n  \"regular_hours\": {\n    \"value\": 72.00,\n    \"quote\": \"Regular 72.00\"\n  },\n  \"overtime_hours\": {\n    \"value\": 4.00,\n    \"quote\": \"Overtime 4.00\"\n  },\n  \"rate\": {\n    \"value\": 1.5,\n    \"quote\": \"Overtime 1.5x\"\n  },\n  \"gross\": {\n    \"value\": 1443.00,\n    \"quote\": \"Gross pay 1,443.00\"\n  }\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "cmh-stub-06",
+      "read": "stub",
+      "args": {
+        "text": "pay period oct 1 2026 to oct 14 2026 reg 72 ot 4 rate 18.5 gross 1443"
+      },
+      "raw": [
+        "```json\n{\n\"period_start\": {\n\"value\": \"oct 1 2026\",\n\"quote\": \"pay period oct 1 2026\"\n},\n\"period_end\": {\n\"value\": \"oct 14 2026\",\n\"quote\": \"pay period oct 14 2026\"\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"reg 72\"\n},\n\"overtime_hours\": {\n\"value\": 4,\n\"quote\": \"ot 4\"\n},\n\"rate\": {\n\"value\": 18.5,\n\"quote\": \"rate 18.5\"\n},\n\"gross\": {\n\"value\": 1443,\n\"quote\": \"gross 1443\"\n}\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        null,
+        4320,
+        240,
+        1850,
+        144300
+      ]
+    },
+    {
+      "id": "cmh-stub-09",
+      "read": "stub",
+      "args": {
+        "text": "Gross $1,332.00 Net $1,050.22 Regular 72.00 Rate 18.50 Period 10/01/2026-10/14/2026 YTD Gross $24,100.00"
+      },
+      "raw": [
+        "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"Period 10/01/2026-10/14/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"Period 10/01/2026-10/14/2026\"\n},\n\"regular_hours\": {\n\"value\": 72.00,\n\"quote\": \"Regular 72.00\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Rate 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"Gross $1,332.00\"\n}\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        4320,
+        null,
+        1850,
+        133200
+      ]
+    },
+    {
+      "id": "cmh-stubphoto-04",
+      "read": "stubphoto",
+      "args": {},
+      "raw": [
+        "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"PERIOD 10/01/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"PERIOD 10/14/2026\"\n},\n\"regular_hours\": null,\n\"overtime_hours\": null,\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"RATE 18.50\"\n},\n\"gross\": {\n\"value\": 1443.00,\n\"quote\": \"GROSS 1443.00\"\n}\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        null,
+        null,
+        1850,
+        144300
+      ]
+    },
+    {
+      "id": "cmh-stubphoto-05",
+      "read": "stubphoto",
+      "args": {},
+      "raw": [
+        "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"PERIOD 10/01/2026 TO 10/14/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"PERIOD 10/01/2026 TO 10/14/2026\"\n},\n\"regular_hours\": {\n\"value\": 72.00,\n\"quote\": \"REG HRS 72.00\"\n},\n\"overtime_hours\": {\n\"value\": 0.00,\n\"quote\": \"OT HRS 0.00\"\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"RATE 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"GROSS 1,332.00\"\n}\n}\n```"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        4320,
+        0,
+        1850,
+        133200
+      ]
+    },
+    {
+      "id": "day first",
+      "read": "stub",
+      "args": {
+        "text": "Period 01/10/2026 to 14/10/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"01/10/2026\", \"quote\": \"01/10/2026 to 14/10/2026\"}, \"period_end\": {\"value\": \"14/10/2026\", \"quote\": \"01/10/2026 to 14/10/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        "2026-10-01",
+        "2026-10-14",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "both ambiguous",
+      "read": "stub",
+      "args": {
+        "text": "Period 10/01/2026 to 10/11/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"10/01/2026\", \"quote\": \"10/01/2026 to 10/11/2026\"}, \"period_end\": {\"value\": \"10/11/2026\", \"quote\": \"10/01/2026 to 10/11/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "reversed",
+      "read": "stub",
+      "args": {
+        "text": "Period 10/14/2026 to 10/01/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"10/14/2026\", \"quote\": \"10/14/2026 to 10/01/2026\"}, \"period_end\": {\"value\": \"10/01/2026\", \"quote\": \"10/14/2026 to 10/01/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "equal",
+      "read": "stub",
+      "args": {
+        "text": "Period 10/14/2026 to 10/14/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"10/14/2026\", \"quote\": \"10/14/2026 to 10/14/2026\"}, \"period_end\": {\"value\": \"10/14/2026\", \"quote\": \"10/14/2026 to 10/14/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "63 days",
+      "read": "stub",
+      "args": {
+        "text": "Period 08/31/2026 to 11/02/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"08/31/2026\", \"quote\": \"08/31/2026 to 11/02/2026\"}, \"period_end\": {\"value\": \"11/02/2026\", \"quote\": \"08/31/2026 to 11/02/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "62 days",
+      "read": "stub",
+      "args": {
+        "text": "Period 08/31/2026 to 11/01/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"08/31/2026\", \"quote\": \"08/31/2026 to 11/01/2026\"}, \"period_end\": {\"value\": \"11/01/2026\", \"quote\": \"08/31/2026 to 11/01/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        "2026-08-31",
+        "2026-11-01",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "conflicting order",
+      "read": "stub",
+      "args": {
+        "text": "Period 10/14/2026 to 15/10/2026\nPaid October 1, 2026\nPrinted October 11, 2026"
+      },
+      "raw": [
+        "{\"period_start\": {\"value\": \"10/14/2026\", \"quote\": \"10/14/2026 to 15/10/2026\"}, \"period_end\": {\"value\": \"15/10/2026\", \"quote\": \"10/14/2026 to 15/10/2026\"}, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": null, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "OT rate on the same line",
+      "read": "stub",
+      "args": {
+        "text": "REG HRS 72.00  OT RATE 27.75"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 27.75, \"quote\": \"RATE 27.75\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "base and OT rate on the same line",
+      "read": "stub",
+      "args": {
+        "text": "RATE 18.50  OT RATE 27.75"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 18.5, \"quote\": \"RATE 18.50\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        1850,
+        null
+      ]
+    },
+    {
+      "id": "cropped times sign",
+      "read": "stub",
+      "args": {
+        "text": "REG 72 OT 1.5 × RATE 18.50"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 1.5, \"quote\": \"1.5\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "base rate after OT hours with wide quote",
+      "read": "stub",
+      "args": {
+        "text": "REG 72 OT HRS 4 RATE 18.50"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 18.5, \"quote\": \"OT HRS 4 RATE 18.50\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        1850,
+        null
+      ]
+    },
+    {
+      "id": "schedule span edges",
+      "read": "schedule",
+      "args": {},
+      "raw": [
+        "{\"days\": [{\"day\": \"Mon\", \"start\": \"08:00\", \"end\": \"08:14\"}, {\"day\": \"Tue\", \"start\": \"08:00\", \"end\": \"08:15\"}, {\"day\": \"Wed\", \"start\": \"17:00\", \"end\": \"09:00\"}, {\"day\": \"Thu\", \"start\": \"17:00\", \"end\": \"09:01\"}, {\"day\": \"Fri\", \"start\": \"09:00\", \"end\": \"09:00\"}]}"
+      ],
+      "expected": [
+        [
+          "Mon",
+          "",
+          ""
+        ],
+        [
+          "Tue",
+          "08:00",
+          "08:15"
+        ],
+        [
+          "Wed",
+          "17:00",
+          "09:00"
+        ],
+        [
+          "Thu",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "overtime hours and rate share a label",
+      "read": "stub",
+      "args": {
+        "text": "REG 72 OT 4 hrs @ 27.75"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 27.75, \"quote\": \"OT 4 hrs @ 27.75\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "cropped overtime rate after hours",
+      "read": "stub",
+      "args": {
+        "text": "OT 4 hrs @ 27.75"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 27.75, \"quote\": \"27.75\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "regular hourly rate after overtime hours",
+      "read": "stub",
+      "args": {
+        "text": "OT 4 hrs REG 72 hrs @ 18.50"
+      },
+      "raw": [
+        "{\"period_start\": null, \"period_end\": null, \"regular_hours\": null, \"overtime_hours\": null, \"rate\": {\"value\": 18.5, \"quote\": \"18.50\"}, \"gross\": null}"
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        1850,
+        null
+      ]
+    }
+  ]
+}

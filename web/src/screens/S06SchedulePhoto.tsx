@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { scheduleDate } from '@shared/logic/dayRef';
-import { checkSchedule, usableScheduleDay, type ScheduleAnswer } from '@shared/logic/scheduleCheck';
+import { checkSchedule, type ScheduleAnswer } from '@shared/logic/scheduleCheck';
 import { formatDay } from '@shared/logic/display';
 import type { Attachment } from '@kit';
 import { HoursInput, HoursScreen, hoursRepo, useHours } from '../app/hoursView';
@@ -13,8 +13,6 @@ import { ShiftFields, type ShiftDraft } from './S04AddShift';
 import { shiftFromFields, zone } from '../logic/addShift';
 import { canUsePhoto, photoPart } from '../logic/photos';
 import { displayWords, shiftTimeLabel } from '../logic/hoursDates';
-import { ReadModelCard, usePhotoGate } from '../ui/modelCard';
-import { leftOutRows } from '../logic/leftOutRows';
 
 export function SchedulePhoto() {
   const { workspace, data } = useHours();
@@ -24,12 +22,7 @@ export function SchedulePhoto() {
   const [source, setSource] = useState<ChipSource>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [leftOut, setLeftOut] = useState<ReturnType<typeof leftOutRows>>([]);
   const photoInput = useRef<HTMLInputElement>(null);
-  const photos = canUsePhoto();
-  const photoGate = usePhotoGate(photos);
-  const gate = photos ? photoGate : { kind: 'no_api' as const };
-  const needsModel = gate && gate.kind !== 'available';
   const writtenName = name ?? workspace?.name_on_schedule ?? '';
 
   async function read() {
@@ -37,7 +30,6 @@ export function SchedulePhoto() {
     setBusy(true);
     setMessage('');
     setRows([]);
-    setLeftOut([]);
     setSource(null);
     let input: Attachment | null = null;
     const owner = app.store;
@@ -66,18 +58,6 @@ export function SchedulePhoto() {
         id, day, draft: { date: scheduleDate(day, today) ?? '', start, end, pause: '0' },
       }));
       setRows(found);
-      if (result.ok) {
-        const omitted = leftOutRows(result.leftOut, 'days');
-        if (!result.sourceReported || result.source === 'device') {
-          const missing = new Set(omitted.map(({ index }) => index));
-          let index = 0;
-          for (const row of result.value?.days ?? []) {
-            do { index++; } while (missing.has(index));
-            if (!usableScheduleDay(row.day)) omitted.push({ index, name: row.day.trim() });
-          }
-        }
-        setLeftOut(omitted.sort((a, b) => a.index - b.index));
-      }
       if (result.ok) setSource(result.sourceReported ? result.source : 'unknown');
       if (!found.length) setMessage('s06.missed');
       app.telemetry.log('schedule_read', { source: result.ok ? 'device' : 'none', rows: Math.min(999, found.length),
@@ -108,19 +88,15 @@ export function SchedulePhoto() {
   }
 
   return <HoursScreen id="S6" title={t('s06.title')} back="home" task>
-    {photos ? <>
+    {canUsePhoto() ? <>
       <HoursInput id="schedule-name" label={t('s06.name')} value={writtenName} set={setName} />
       <input ref={photoInput} type="file" accept="image/jpeg,image/png" capture="environment"
-        onChange={(event) => { setPicture(event.currentTarget.files?.[0]); setLeftOut([]); }} />
+        onChange={(event) => setPicture(event.currentTarget.files?.[0])} />
       <Button disabled={busy} onClick={() => photoInput.current?.click()}>{t('s06.camera')}</Button>
       {picture && <span class="small">{displayWords(picture.name)}</span>}
       <Button kind="main" disabled={busy || !picture || !writtenName.trim()} onClick={() => void read()}>{t('s06.read')}</Button>
     </> : <p>{t('s06.no_model')}</p>}
-    <ReadModelCard gate={gate} onType={() => go('add-shift')} />
-    {message && !(needsModel && message === 's06.missed') && <p role="status">{t(message)}</p>}
-    {leftOut.map(({ index, name }) => <p role="status" key={index}>
-      {name ? t('common.left_out_named', { name: displayWords(name) }) : t('common.left_out_row', { row: index })}
-    </p>)}
+    {message && <p role="status">{t(message)}</p>}
     <SourceChip source={source} />
     {rows.map(({ id, day, draft }) => <form class="card stack" key={id}
       onSubmit={(event) => { event.preventDefault(); void confirm(id, draft); }}>
