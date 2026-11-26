@@ -139,6 +139,17 @@ final class HoursScreenTests: HoursUITestCase {
          extra: ["-hoursRounding", "6"])
   }
 
+  func testS10WritesWithoutAnEmployer() throws {
+    let app = launchHours("-offline", "-hoursScreen", "S10-no-employer")
+    tap("s10.write", in: app)
+    let body = text("s10.rendered_body", in: app).label
+    try attachWindowScreenshot("S10-written-without-employer", of: app, to: self)
+    continueAfterFailure = true
+    XCTAssertTrue(body.hasPrefix("Hello, could you please check my hours"), body)
+    XCTAssertTrue(app.buttons["s10.copy"].isEnabled)
+    XCTAssertTrue(app.buttons["s10.share"].isEnabled)
+  }
+
   func testS10SlotsBlockActions() {
     let app = show("S10-unfilled", title: "Note to payroll", checks: ["Fill every blank before you copy or share."])
     XCTAssertFalse(app.buttons["s10.copy"].isEnabled)

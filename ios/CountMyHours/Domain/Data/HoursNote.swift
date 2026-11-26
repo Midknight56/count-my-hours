@@ -12,19 +12,7 @@ nonisolated struct HoursNote: Codable {
   }
 
   static func fill(_ template: Note, values: [String: String]) -> Note {
-    if let note = Slots.fillNote(template, values: values) { return note }
-    // Preserve unresolved slots for editing while filling the known values once.
-    func substitute(_ text: String) -> String {
-      let output = NSMutableString(string: text)
-      let source = text as NSString
-      for match in slotPattern.matches(in: text, range: NSRange(location: 0, length: source.length)).reversed() {
-        let key = source.substring(with: match.range(at: 1))
-        guard let value = values[key], !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
-        output.replaceCharacters(in: match.range, with: value)
-      }
-      return output as String
-    }
-    return Note(subject: substitute(template.subject), body: substitute(template.body))
+    Slots.fillDraft(template, values: values)
   }
 
   static func exportable(_ note: Note) -> Bool {

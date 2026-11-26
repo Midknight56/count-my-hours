@@ -322,12 +322,15 @@ extension AppModel {
     log("payroll_note_write", ["source": .word(note == nil ? "builtin" : "cloud"), "result": .word("success")])
     let names = hoursNames
     let gap = review.gap
+    func noteHours(_ minutes: Int) -> String {
+      HoursFormat.hours(minutes) + " h"
+    }
     let values = [
       "NAME": names.ownName, "EMPLOYER": names.employerName,
       "PERIOD": HoursFormat.period(review.period),
-      "HOURS_LOGGED": HoursFormat.hours(gap.loggedMinutes),
-      "HOURS_PAID": gap.paidMinutes.map(HoursFormat.hours) ?? "",
-      "GAP_HOURS": gap.gapMinutes.map { HoursFormat.hours(abs($0)) } ?? "",
+      "HOURS_LOGGED": noteHours(gap.loggedMinutes),
+      "HOURS_PAID": gap.paidMinutes.map(noteHours) ?? "",
+      "GAP_HOURS": gap.gapMinutes.map { noteHours(abs($0)) } ?? "",
       "GAP_MONEY": gap.gapMoneyCents.map { HoursFormat.money(abs($0), currency: settings.currency) } ?? "",
     ]
     return (HoursNote(id: stub.id, note: HoursNote.fill(template, values: values), sentAt: nil), side)

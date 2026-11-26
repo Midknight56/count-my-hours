@@ -17,7 +17,8 @@ enum HoursDemo {
     let rounding = Launch.value("-hoursRounding").flatMap(Int.init).flatMap(RoundingMinutes.init(rawValue:)) ?? .none
     let settings = HoursSettings(rate: 15, currency: "USD", periodKind: .biweekly, periodAnchor: period.start,
                                  weekStart: 1, overtime: rule.rule, rounding: rounding)
-    let names = HoursNames(ownName: "Alex", employerName: "Payroll", nameOnSchedule: "Alex L")
+    let employer = screen == "S10-no-employer" ? "" : "Payroll"
+    let names = HoursNames(ownName: "Alex", employerName: employer, nameOnSchedule: "Alex L")
     guard app.startHours(settings, names: names) else { return }
 
     switch screen {
@@ -34,7 +35,7 @@ enum HoursDemo {
                                     unpaidBreakMinutes: 0, source: .schedule, planned: true, note: "", struck: false)],
                         at: "2026-11-01T18:00:00.000Z")
     case "S03-short", "S07-match", "S07-gap", "S09-match", "S09-short", "S09-over", "S09-cannot-tell", "S09-rounding",
-         "S10-unfilled", "S10-offline", "S10-chip", "S09-forty", "S09-forty-plus":
+         "S10-unfilled", "S10-offline", "S10-no-employer", "S10-chip", "S09-forty", "S09-forty-plus":
       let atThreshold = screen == "S09-forty" || screen == "S09-forty-plus"
       let days = atThreshold ? ["02", "03", "04", "05", "06"] : ["02", "03", "09", "10"]
       let inputs = days.enumerated().map { index, day in
