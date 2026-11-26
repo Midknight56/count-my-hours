@@ -109,3 +109,5 @@ blockquote.quote { margin: 0; }
 /* A sheet's title keeps the standard gap (12 px) under the header row with Close and the status chips. */
 .sheet-head { gap: var(--gap); }
 
+[data-preview] .payload { max-height: none; overflow: visible; }
+
