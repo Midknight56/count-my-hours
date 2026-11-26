@@ -23,22 +23,40 @@ function quoteFor<T>(field: Quoted<T>, sourceText?: string): string | null {
   return sourceText === undefined || sourceText.includes(field.quote) ? field.quote : null;
 }
 
+/**
+ * The words used for a value: the quote when it holds the value. A model may quote only the label ("Regular"); in
+ * pasted text the value must then be the only one of its kind on the one line that holds the label, and that line is
+ * shown. A photo has no text to look along.
+ */
+function wordsFor(quote: string, sourceText: string | undefined, holds: (words: string) => boolean,
+  count: (words: string) => number): string | null {
+  if (holds(quote)) return quote;
+  const lines = sourceText?.split(/\r?\n/).filter((line) => line.includes(quote)) ?? [];
+  const line = lines.length === 1 ? lines[0]!.trim() : '';
+  return line && count(line) === 1 && holds(line) ? line : null;
+}
+
 function checkDate(field: Quoted<string>, sourceText?: string) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote) return null;
   const date = writtenDate(field.value);
-  if (!date || ![...quote.matchAll(dateToken)].some(([token]) => writtenDate(token) === date)) return null;
-  return { value: date, quote };
+  if (!date) return null;
+  const dates = (words: string) => [...words.matchAll(dateToken)];
+  const words = wordsFor(quote, sourceText, (text) => dates(text).some(([token]) => writtenDate(token) === date),
+    (text) => dates(text).length);
+  return words ? { value: date, quote: words } : null;
 }
 
 function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote || !Number.isFinite(field.value) || field.value < 0 || field.value > max) return null;
-  const digits = quote.replace(dateToken, ' ');
-  const grounded = [...digits.matchAll(numberToken)].some(([token]) => Number(token.replace(/,/g, '')) === field.value);
-  if (!grounded) return null;
+  const numbers = (text: string) => [...text.replace(dateToken, ' ').matchAll(numberToken)];
+  const words = wordsFor(quote, sourceText,
+    (text) => numbers(text).some(([token]) => Number(token.replace(/,/g, '')) === field.value),
+    (text) => numbers(text).length);
+  if (!words) return null;
   const whole = Math.round(field.value * units);
-  return Number.isSafeInteger(whole) ? { value: whole, quote } : null;
+  return Number.isSafeInteger(whole) ? { value: whole, quote: words } : null;
 }
 
 /** When reading a picture, callers present the source words beside each proposal for confirmation. */

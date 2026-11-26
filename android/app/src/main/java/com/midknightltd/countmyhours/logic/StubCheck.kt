@@ -18,6 +18,19 @@ fun units(value: String?, scale: Int, max: Int? = null): Int? {
 
 private fun quoted(value: JsonPrimitive, quote: String) = buildJsonObject { put("value", value); put("quote", quote) }
 
+private val lineBreak = Regex("""\r?\n""")
+
+/**
+ * The words used for a value: the quote when it holds the value. A model may quote only the label ("Regular"); in
+ * pasted text the value must then be the only one of its kind on the one line that holds the label, and that line is
+ * shown. A photo has no text to look along.
+ */
+private fun wordsFor(quote: String, source: String?, holds: (String) -> Boolean, count: (String) -> Int): String? {
+    if (holds(quote)) return quote
+    val line = source?.split(lineBreak)?.filter { quote in it }?.singleOrNull()?.trim() ?: return null
+    return line.takeIf { it.isNotEmpty() && count(it) == 1 && holds(it) }
+}
+
 fun checkStub(answer: JsonObject, source: String? = null): JsonObject {
     val fields = stubFields.mapValues { (key, _) ->
         val field = answer.shape(key) ?: return@mapValues JsonNull
@@ -26,15 +39,18 @@ fun checkStub(answer: JsonObject, source: String? = null): JsonObject {
         val value = field.word("value") ?: return@mapValues JsonNull
         if (key.startsWith("period_")) {
             val date = writtenDate(value) ?: return@mapValues JsonNull
-            if (dateToken.findAll(quote).none { writtenDate(it.value) == date }) return@mapValues JsonNull
-            return@mapValues quoted(JsonPrimitive(date), quote)
+            val words = wordsFor(quote, source, { text -> dateToken.findAll(text).any { writtenDate(it.value) == date } },
+                { dateToken.findAll(it).count() }) ?: return@mapValues JsonNull
+            return@mapValues quoted(JsonPrimitive(date), words)
         }
         val number = value.toBigDecimalOrNull() ?: return@mapValues JsonNull
-        val digits = dateToken.replace(quote, " ")
-        if (numberToken.findAll(digits).none { it.value.replace(",", "").toBigDecimal().compareTo(number) == 0 }) return@mapValues JsonNull
+        fun numbers(text: String) = numberToken.findAll(dateToken.replace(text, " "))
+        val words = wordsFor(quote, source,
+            { text -> numbers(text).any { it.value.replace(",", "").toBigDecimal().compareTo(number) == 0 } },
+            { numbers(it).count() }) ?: return@mapValues JsonNull
         val hours = key.endsWith("_hours")
         val whole = units(value, if (hours) 60 else 100, if (hours) 400 else null) ?: return@mapValues JsonNull
-        quoted(JsonPrimitive(whole), quote)
+        quoted(JsonPrimitive(whole), words)
     }.toMutableMap()
     val start = (fields["period_start"] as? JsonObject)?.word("value")
     val end = (fields["period_end"] as? JsonObject)?.word("value")

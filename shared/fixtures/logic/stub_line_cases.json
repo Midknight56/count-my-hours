@@ -1,0 +1,211 @@
+{
+ "note": "Chrome's on device model (25 Nov, live site) quoted only each label of a pasted stub, so every field was blank. source is the pasted text; with no source (a photo) none of this applies.",
+ "cases": [
+  {
+   "name": "the real answer: each quote is only the label",
+   "source": "Start 2026-11-02\nEnd 2026-11-15\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+   "answer": {
+    "period_start": {
+     "value": "2026-11-02",
+     "quote": "Start"
+    },
+    "period_end": {
+     "value": "2026-11-15",
+     "quote": "End"
+    },
+    "regular_hours": {
+     "value": 32.0,
+     "quote": "Regular"
+    },
+    "overtime_hours": {
+     "value": 0.0,
+     "quote": "Overtime"
+    },
+    "rate": {
+     "value": 15.0,
+     "quote": "Rate"
+    },
+    "gross": {
+     "value": 480.0,
+     "quote": "Gross pay"
+    }
+   },
+   "expected": {
+    "period_start": {
+     "value": "2026-11-02",
+     "quote": "Start 2026-11-02"
+    },
+    "period_end": {
+     "value": "2026-11-15",
+     "quote": "End 2026-11-15"
+    },
+    "regular_minutes": {
+     "value": 1920,
+     "quote": "Regular 32.00"
+    },
+    "overtime_minutes": {
+     "value": 0,
+     "quote": "Overtime 0.00"
+    },
+    "rate_cents": {
+     "value": 1500,
+     "quote": "Rate $15.00"
+    },
+    "gross_cents": {
+     "value": 48000,
+     "quote": "Gross pay $480.00"
+    }
+   }
+  },
+  {
+   "name": "the value is on another line",
+   "source": "Start 2026-11-02\nEnd 2026-11-15\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+   "answer": {
+    "period_start": {
+     "value": "2026-11-15",
+     "quote": "Start"
+    },
+    "period_end": null,
+    "regular_hours": {
+     "value": 480,
+     "quote": "Regular"
+    },
+    "overtime_hours": null,
+    "rate": null,
+    "gross": null
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": null
+   }
+  },
+  {
+   "name": "the label is on two lines",
+   "source": "Rate $15.00\nOvertime Rate $22.50",
+   "answer": {
+    "period_start": null,
+    "period_end": null,
+    "regular_hours": null,
+    "overtime_hours": null,
+    "rate": {
+     "value": 15,
+     "quote": "Rate"
+    },
+    "gross": null
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": null
+   }
+  },
+  {
+   "name": "two numbers on the line",
+   "source": "Regular 32.00 Overtime 2.00",
+   "answer": {
+    "period_start": null,
+    "period_end": null,
+    "regular_hours": {
+     "value": 32,
+     "quote": "Regular"
+    },
+    "overtime_hours": {
+     "value": 32,
+     "quote": "Overtime"
+    },
+    "rate": null,
+    "gross": null
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": null
+   }
+  },
+  {
+   "name": "two dates on the line",
+   "source": "Period 2026-11-02 to 2026-11-15",
+   "answer": {
+    "period_start": {
+     "value": "2026-11-02",
+     "quote": "Period"
+    },
+    "period_end": {
+     "value": "2026-11-15",
+     "quote": "to"
+    },
+    "regular_hours": null,
+    "overtime_hours": null,
+    "rate": null,
+    "gross": null
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": null
+   }
+  },
+  {
+   "name": "a label that is not in the stub",
+   "source": "Start 2026-11-02\nEnd 2026-11-15\nRegular 32.00\nOvertime 0.00\nRate $15.00\nGross pay $480.00",
+   "answer": {
+    "period_start": null,
+    "period_end": null,
+    "regular_hours": null,
+    "overtime_hours": null,
+    "rate": {
+     "value": 15,
+     "quote": "Hourly rate"
+    },
+    "gross": null
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": null
+   }
+  },
+  {
+   "name": "a quote that holds the value is kept as sent",
+   "source": "Gross pay $480.00 this period 2",
+   "answer": {
+    "period_start": null,
+    "period_end": null,
+    "regular_hours": null,
+    "overtime_hours": null,
+    "rate": null,
+    "gross": {
+     "value": 480,
+     "quote": "$480.00"
+    }
+   },
+   "expected": {
+    "period_start": null,
+    "period_end": null,
+    "regular_minutes": null,
+    "overtime_minutes": null,
+    "rate_cents": null,
+    "gross_cents": {
+     "value": 48000,
+     "quote": "$480.00"
+    }
+   }
+  }
+ ]
+}
