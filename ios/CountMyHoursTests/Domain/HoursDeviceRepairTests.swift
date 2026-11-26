@@ -1,5 +1,6 @@
 import CountMyHoursLogic
 import Foundation
+import FoundationModels
 import HybridKit
 import HybridKitTesting
 import Testing
@@ -7,6 +8,71 @@ import Testing
 
 @MainActor
 struct HoursDeviceRepairTests {
+  private actor GuidedStubReplay: ModelBackend {
+    let answer: RawAnswer
+    private(set) var calls: [String] = []
+    private(set) var routes: [Route] = []
+
+    init(_ text: String) {
+      answer = RawAnswer(text: text, modelVersion: AnswerSource.appleModelVersion)
+    }
+
+    nonisolated var knownAvailability: DeviceAvailability? { .available }
+    func deviceAvailability() async -> DeviceAvailability { .available }
+    func refreshCredentials() async {}
+
+    func respond(_ request: ModelRequest) async throws -> RawAnswer {
+      calls.append("text")
+      routes.append(request.route)
+      throw HybridError(.badOutput)
+    }
+
+    nonisolated func respond<T: Generable>(_ request: ModelRequest, generating type: T.Type) async throws -> (T, RawAnswer) {
+      await record(String(describing: type), route: request.route)
+      return (try T(GeneratedContent(json: answer.text)), answer)
+    }
+
+    private func record(_ call: String, route: Route) {
+      calls.append(call)
+      routes.append(route)
+    }
+  }
+
+  @Test func deviceStubUsesGuidedAnswerAndKeepsAllSixQuotedFields() async throws {
+    let source = """
+      Pay period: Oct 1 - Oct 14, 2026
+      Regular 72.00 hrs @ 18.50
+      Overtime 4.00
+      Gross $1,443.00
+      """
+    let answer = #"""
+      {
+        "period_start":{"value":"Oct 1","quote":"Oct 1 - Oct 14, 2026"},
+        "period_end":{"value":"Oct 14, 2026","quote":"Oct 1 - Oct 14, 2026"},
+        "regular_hours":{"value":72,"quote":"72.00 hrs"},
+        "overtime_hours":{"value":4,"quote":"Overtime 4.00"},
+        "rate":{"value":18.5,"quote":"@ 18.50"},
+        "gross":{"value":1443,"quote":"Gross $1,443.00"}
+      }
+      """#
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let backend = GuidedStubReplay(answer)
+    let app = fixture.makeApp(backend: backend)
+    try #require(app.startTestWorkspace(name: "Studio"))
+
+    let stub = await app.readStub(source)?.stub
+
+    #expect(await backend.calls == ["HoursStubAnswer"])
+    #expect(await backend.routes == [.device])
+    #expect(!app.hoursSpec(.stub).deviceSalvage)
+    #expect(stubValues(stub) == .array([.string("2026-10-01"), .string("2026-10-14"), .number(4320),
+                                      .number(240), .number(1850), .number(144300)]))
+    let quotes = [stub?.periodStart?.quote, stub?.periodEnd?.quote, stub?.regularMinutes?.quote,
+                  stub?.overtimeMinutes?.quote, stub?.rateCents?.quote, stub?.grossCents?.quote]
+    #expect(quotes.allSatisfy { $0.map { !$0.isEmpty && source.contains($0) } == true })
+  }
+
   private struct Replay {
     let id: String
     let read: String
@@ -51,7 +117,11 @@ struct HoursDeviceRepairTests {
       for raw in row.raw {
         let fixture = WorkspaceFixture()
         defer { fixture.cleanUp() }
-        let app = fixture.makeApp(steps: Array(repeating: .answer(raw, source: .onDevice), count: 2))
+        // The historical stub replies used Markdown fences. Replay the same fields as generated content.
+        let isStub = row.read == "stub" || row.read == "stubphoto"
+        let fencedStub = isStub ? raw.firstMatch(of: #/```json\s*([\s\S]*?)```/#) : nil
+        let reply = fencedStub.map { String($0.1) } ?? raw
+        let app = fixture.makeApp(steps: Array(repeating: .answer(reply, source: .onDevice), count: 2))
         let actual: JSONValue
         switch row.read {
         case "shift":
@@ -96,17 +166,18 @@ struct HoursDeviceRepairTests {
     let raw = try #require(row["raw"]).serialized()
     let rig = Rig(steps: [.answer(raw, source: .onDevice)])
     defer { rig.fixture.cleanUp() }
-    let result = await rig.app.runStubRead(nil)
+    let source = "Period ending October 14, 2026\nHours 40\n$18.50/hr\nTotal earnings $740.00"
+    let result = await rig.app.runStubRead(source)
     #expect(stubValues(result?.stub) == .array([.null, .string("2026-10-14"), .number(2400), .null, .number(1850), .number(74000)]))
-    #expect(Set(result?.leftOut.map(\.path) ?? []) == ["/period_start", "/overtime_hours"])
     let draft = HoursStubDraft(try #require(result?.stub))
     #expect(HoursStubCheckScreen.missingFieldPrompt(.periodStart, in: draft) == "Enter period start if it appears on your stub.")
+    #expect(HoursStubCheckScreen.missingFieldPrompt(.overtimeHours, in: draft) != nil)
     #expect(HoursStubCheckScreen.missingFieldPrompt(.gross, in: draft) == nil)
   }
 
-  @Test func cloudStubStillRequiresEveryFieldAndCorrectTypes() async {
-    let raw = #"{"gross":{"value":"$740.00","quote":"Total earnings $740.00"}}"#
-    let rig = Rig(steps: [.answer(raw, source: .inCloud), .answer(raw, source: .inCloud)])
+  @Test func stubRejectsAnAnswerReportedAsCloud() async {
+    let raw = #"{"gross":{"value":740,"quote":"Total earnings $740.00"}}"#
+    let rig = Rig(steps: [.answer(raw, source: .inCloud)])
     defer { rig.fixture.cleanUp() }
     #expect(await rig.app.runStubRead("Total earnings $740.00") == nil)
   }
