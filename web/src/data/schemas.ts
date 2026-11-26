@@ -4,6 +4,7 @@ import { checkCollectionsTable, type DomainCollectionConfig } from '@shared/logi
 import collections from '@shared/tables/collections.domain.json';
 import deviceOnly from '@shared/tables/device_only.json';
 import changeSchema from '@shared/schemas/local/change.schema.json';
+import stubSchema from '@shared/schemas/ai/f3_stub.schema.json';
 import type { OwnerStore } from './ownerStore';
 
 const schemaFiles = import.meta.glob('../../../shared/schemas/**/*.json', { eager: true, import: 'default' }) as Record<string, JsonSchema>;
@@ -17,7 +18,20 @@ export function schemas(appFiles: Record<string, JsonSchema> = {}): Record<strin
   return files;
 }
 
-export const schemaGuard = createSchemaGuard(schemas());
+const guard = createSchemaGuard(schemas());
+export const schemaGuard: typeof guard = {
+  ...guard,
+  salvageDeviceAnswer(id, value, retype) {
+    if (id !== stubSchema.$id || !value || typeof value !== 'object' || Array.isArray(value) ||
+      !stubSchema.required.some((key) => Object.hasOwn(value, key))) {
+      return guard.salvageDeviceAnswer(id, value, retype);
+    }
+    // A missing fact is an empty stub field. An unrelated object is still refused.
+    const blank = stubSchema.required.filter((key) => !Object.hasOwn(value, key));
+    const result = guard.salvageDeviceAnswer(id, { ...Object.fromEntries(blank.map((key) => [key, null])), ...value }, retype);
+    return result.ok ? { ...result, leftOut: [...result.leftOut, ...blank.map((key) => ({ path: '/' + key, raw: undefined }))] } : result;
+  },
+};
 
 export function isWorkspaceRecord(value: unknown): boolean {
   return schemaGuard.check('workspace.schema.json', value).ok;

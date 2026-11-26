@@ -4,6 +4,8 @@ export interface ScheduleAnswer {
   days: Array<{ day: string; start: string; end: string; start_written?: string; end_written?: string }>;
 }
 
+export const usableScheduleDay = (day: string) => !!day.trim() && !/^<[^>]+>$/.test(day.trim());
+
 const time24 = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const marked = new RegExp(clock.marked, 'i');
 const colon = new RegExp(clock.colon);
@@ -41,6 +43,9 @@ function copiedRow({ day, start, end, start_written, end_written }: ScheduleAnsw
   if (start_written !== undefined || end_written !== undefined) {
     const a = copiedTime(start_written ?? '');
     const b = copiedTime(end_written ?? '');
+    if (start_written === undefined || end_written === undefined) {
+      return { day, start: checkedTime(a, ''), end: checkedTime(b, '') };
+    }
     const from = checkedTime(a, start);
     const to = checkedTime(b, end);
     if (!from || !to || from === to) return { day, start: '', end: '' };
@@ -59,7 +64,7 @@ function copiedRow({ day, start, end, start_written, end_written }: ScheduleAnsw
 
 /** These are proposals. Confirm each day on the device before saving a planned shift. */
 export function checkSchedule(answer: ScheduleAnswer, copied = false) {
-  if (copied) return answer.days.filter(({ day }) => day.trim() && !/^<[^>]+>$/.test(day.trim())).map(copiedRow);
+  if (copied) return answer.days.filter(({ day }) => usableScheduleDay(day)).map(copiedRow);
   return answer.days.filter(({ day, start, end }) => day.trim() && time24.test(start) && time24.test(end) && start !== end)
     .map(({ day, start, end }) => ({ day, start, end }));
 }

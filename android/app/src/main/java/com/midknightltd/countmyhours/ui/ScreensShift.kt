@@ -10,6 +10,7 @@ import androidx.compose.ui.focus.FocusRequester
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
 import com.midknightltd.hybridkit.gate.GateState
+import com.midknightltd.hybridkit.guard.LeftOut
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -29,6 +30,7 @@ fun AddShiftScreen(core: Core, nav: NavState) {
     var busy by remember { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
     var source by remember { mutableStateOf<String?>(null) }
+    var leftOut by remember { mutableStateOf<List<LeftOut>>(emptyList()) }
     val startFocus = remember { FocusRequester() }
     LaunchedEffect(busy, messageKey) {
         if (!busy && messageKey == "s04.could_not_read") startFocus.requestFocus()
@@ -49,6 +51,7 @@ fun AddShiftScreen(core: Core, nav: NavState) {
             busy = true
             messageKey = null
             source = null
+            leftOut = emptyList()
             scope.launch {
                 try {
                     val read = try {
@@ -62,6 +65,7 @@ fun AddShiftScreen(core: Core, nav: NavState) {
                     typed = rows.isNotEmpty()
                     drafts = if (typed) rows.map(ShiftFields::from) else listOf(ShiftFields(today))
                     source = read.source
+                    leftOut = read.leftOut
                     if (!typed) messageKey = "s04.could_not_read"
                 } finally { busy = false }
             }
@@ -71,12 +75,14 @@ fun AddShiftScreen(core: Core, nav: NavState) {
             drafts = listOf(ShiftFields(today))
             messageKey = null
             source = null
+            leftOut = emptyList()
         })
         }
         if (needsModel) ReadModelCard(core, gate, onType = { if (!busy) startFocus.requestFocus() })
         if (busy) WaitCard(S("common.reading"))
         else {
             messageKey?.takeUnless { needsModel && it == "s04.could_not_read" }?.let { ErrorLine(S(it)) }
+            LeftOutRows(leftOut, "shifts", "day_ref")
             drafts.forEachIndexed { index, fields ->
                 key(index) {
                     // The source chip sits inside the first card, as on the board.

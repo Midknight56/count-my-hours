@@ -109,6 +109,7 @@ fun StubCheckScreen(core: Core, nav: NavState) {
                         HoursText(S("s08.quote"), small = true)
                         HoursText(displayWords(it), small = true)
                     }
+                    StubFieldBlank(side, value)
                 }
             }
             ActionButton(text = S("s08.check"), primary = true, onClick = {
@@ -118,5 +119,10 @@ fun StubCheckScreen(core: Core, nav: NavState) {
             })
         }
     }
+}
+
+@Composable
+internal fun StubFieldBlank(side: String, value: String) {
+    if (side == "device" && value.isBlank()) HoursText(S("s08.blank"), small = true)
 }
 

@@ -9,6 +9,7 @@ import com.midknightltd.hybridkit.ai.RunResult
 import com.midknightltd.hybridkit.core.FailureKind
 import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Side
+import com.midknightltd.hybridkit.guard.LeftOut
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
@@ -29,8 +30,9 @@ internal suspend fun Core.approveHoursText(id: String, text: String): Boolean = 
     false
 }
 
-internal data class HoursAnswer(val data: JsonObject?, val failure: KitFailure?, val source: String?)
-internal data class HoursRead<T>(val value: T, val source: String?)
+internal data class HoursAnswer(val data: JsonObject?, val failure: KitFailure?, val source: String?,
+    val leftOut: List<LeftOut> = emptyList())
+internal data class HoursRead<T>(val value: T, val source: String?, val leftOut: List<LeftOut> = emptyList())
 
 internal suspend fun Core.checkedHours(
     id: String, prompt: KitPrompt, side: Side, check: (JsonObject) -> Boolean,
@@ -44,22 +46,31 @@ internal suspend fun Core.checkedHours(
     val request = if (side == Side.DEVICE && id != SHIFT_READER && id != SCHEDULE_READER) {
         prompt.plus(filledPrompt("${id}_shape", shapeValues))
     } else prompt
-    fun parse(text: String) = guard.shape(schema, text) as? JsonObject
-    val result = router.checkedWithReason(id, request, { next, _ -> run(next) }, { text ->
-        val row = parse(text)
+    val feature = router.feature(id)
+    var replySide: Side? = null
+    var parsed: HoursShape? = null
+    val result = router.checkedWithReason(id, request, { next, _ ->
+        run(next).also { replySide = (it as? RunResult.Ok<String>)?.reply?.side }
+    }, { text ->
+        val repair = side == Side.DEVICE && replySide == Side.DEVICE && feature.deviceSalvage
+        val row = guard.checkedHoursShape(schema, text, repair) { path, value ->
+            feature.deviceRetype?.invoke(path, value, prompt)
+        }
+        parsed = row
         when {
-            row == null || !guard.check(schema, row).ok -> Reject("schema", "Use the requested answer shape.")
-            !check(row) -> Reject("quote", "Keep only details supported by the source.")
+            row == null -> Reject("schema", "Use the requested answer shape.")
+            !check(row.data) -> Reject("quote", "Keep only details supported by the source.")
             else -> null
         }
     })
-    val data = result.value?.takeIf { result.side == side }?.let(::parse)
+    val accepted = parsed.takeIf { result.value != null && result.side == side }
+    val data = accepted?.data
     val source = if (data == null) null else when (result.reply?.side) {
         Side.DEVICE -> "device"
         Side.CLOUD -> "cloud"
         else -> null
     }
-    return HoursAnswer(data, result.failure, source)
+    return HoursAnswer(data, result.failure, source, accepted?.leftOut.orEmpty())
 }
 
 private suspend fun Core.readHoursDevice(
@@ -71,7 +82,7 @@ private suspend fun Core.readHoursDeviceAnswer(
     check: (JsonObject) -> Boolean = { true },
 ): HoursAnswer = checkedHours(id, prompt, Side.DEVICE, check, shapeValues) { router.text(id, it, Side.DEVICE) }
 
-data class ShiftRead(val shifts: List<JsonObject>?, val source: String? = null)
+data class ShiftRead(val shifts: List<JsonObject>?, val source: String? = null, val leftOut: List<LeftOut> = emptyList())
 
 suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftRead {
     val max = env.configValue("line_max_chars")?.toIntOrNull()?.coerceIn(1, 300) ?: 300
@@ -97,7 +108,7 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
     if (device?.data != null) {
         val checked = checkShiftLine(line, device.data, date, zone)?.takeIf { it.isNotEmpty() }
         logShiftRead(if (checked == null) "none" else "device", checked)
-        return ShiftRead(checked, "device".takeIf { checked != null })
+        return ShiftRead(checked, "device".takeIf { checked != null }, device.leftOut)
     }
 
     fun preview(): JsonObject? {
@@ -162,7 +173,15 @@ internal suspend fun Core.readScheduleWithSource(name: String, image: Bitmap): H
     val rows = answer.data?.let { checkSchedule(it, copied = true) }
     telemetry.log("schedule_read", mapOf("source" to if (rows == null) "none" else "device",
         "rows" to (rows?.size ?: 0).coerceAtMost(999), "result" to if (rows.isNullOrEmpty()) "blocked" else "success"))
-    return rows?.let { HoursRead(it, answer.source) }
+    return rows?.let {
+        val missing = answer.leftOut.mapNotNull { entry -> entry.path.removePrefix("/days/").toIntOrNull() }.toSet()
+        var index = -1
+        val invalidDays = answer.data.objects("days").mapNotNull { row ->
+            do { index++ } while (index in missing)
+            if (usableScheduleDay(row.word("day").orEmpty())) null else LeftOut("/days/$index", row)
+        }
+        HoursRead(it, answer.source, answer.leftOut + invalidDays)
+    }
 }
 
 private val namePlaceholder = Regex("""\[\s*(?:your |my )?(?:full )?name\s*]""", RegexOption.IGNORE_CASE)

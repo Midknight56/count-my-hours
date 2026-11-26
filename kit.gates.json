@@ -31,7 +31,8 @@
     "docs/sources/",
     "android/kit/src/main/AndroidManifest.xml",
     "android/kit/src/test/resources/schemas/enums.json",
-    "android/kit/src/test/resources/schemas/item.schema.json"
+    "android/kit/src/test/resources/schemas/item.schema.json",
+    "android/kit/src/test/resources/device-salvage/"
   ],
   "internalNamesIgnore": [],
   "releaseScan": [

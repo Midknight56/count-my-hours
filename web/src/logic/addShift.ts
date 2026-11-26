@@ -8,6 +8,7 @@ import { app, askUp, cloudOpen } from '../app/core';
 import { prompts, shiftReader } from '../ai/features';
 import { t } from '../app/strings';
 import { deviceSources } from '../data/hours';
+import { leftOutRows } from './leftOutRows';
 
 type Proposal = Pick<Shift, 'date' | 'start' | 'end' | 'unpaid_break_min'>;
 type CloudLine = NonNullable<ReturnType<typeof cloudPreview>>;
@@ -21,12 +22,13 @@ function inputFor({ line, date, weekday }: CloudLine) {
 
 const pickers = (reason: string) => ({ kind: 'pickers' as const, shifts: [] as Proposal[], reason, source: 'none' as const });
 
-async function checkedShift(input: CloudLine, zone: string, call: () => Promise<import('@kit').RunResult<ShiftAnswer>>) {
+async function checkedShift(input: CloudLine, zone: string, call: () => ReturnType<typeof app.hybrid.router.run<ShiftAnswer>>) {
   try {
     const response = await call();
     const shifts = response.value && checkShiftLine(input.line, response.value, input.date, zone);
-    if (!shifts?.length) return pickers(shifts ? 'no_times' : 'refused');
-    return { kind: 'proposal' as const, shifts, source: response.source, reported: response.sourceReported };
+    const leftOut = leftOutRows(response.leftOut, 'shifts');
+    if (!shifts?.length) return { ...pickers(shifts ? 'no_times' : 'refused'), leftOut };
+    return { kind: 'proposal' as const, shifts, source: response.source, reported: response.sourceReported, leftOut };
   } catch (error) {
     const failure = (error as { kind?: string } | null)?.kind;
     return pickers(failure === 'device_missing' ? 'no_model' : 'refused');
@@ -35,7 +37,7 @@ async function checkedShift(input: CloudLine, zone: string, call: () => Promise<
 
 export async function readShift(line: string, today: string, zone: string) {
   const shifts = readShiftByRules(line, today, zone);
-  if (shifts) return { kind: 'proposal' as const, shifts, source: 'rules' as const, reported: true };
+  if (shifts) return { kind: 'proposal' as const, shifts, source: 'rules' as const, reported: true, leftOut: [] };
   const input = { line, date: today, weekday: t(`s02.${weekdayKeys[weekday(today)]}`) };
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

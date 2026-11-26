@@ -41,6 +41,9 @@ private fun checkedTime(copied: CopiedTime?, proposed: String): String? {
 private fun checkedPair(startWritten: String?, endWritten: String?, start: String, end: String): Pair<String, String> {
     val a = copiedTime(startWritten.orEmpty())
     val b = copiedTime(endWritten.orEmpty())
+    if (startWritten == null || endWritten == null) {
+        return checkedTime(a, "").orEmpty() to checkedTime(b, "").orEmpty()
+    }
     val from = checkedTime(a, start) ?: return "" to ""
     val to = checkedTime(b, end) ?: return "" to ""
     val duration = (minutes(to) - minutes(from) + 1440) % 1440
@@ -57,11 +60,12 @@ private fun legacyPair(start: String, end: String): Pair<String, String> {
 }
 
 private val placeholderDay = Regex("<[^>]+>")
+internal fun usableScheduleDay(day: String) = day.isNotBlank() && !placeholderDay.matches(day.trim())
 
 fun checkSchedule(answer: JsonObject, copied: Boolean = false): List<JsonObject> = answer.objects("days").mapNotNull { row ->
     val day = row.word("day")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
     if (copied) {
-        if (placeholderDay.matches(day.trim())) return@mapNotNull null
+        if (!usableScheduleDay(day)) return@mapNotNull null
         val start = row.word("start").orEmpty()
         val end = row.word("end").orEmpty()
         val startWritten = row.word("start_written")

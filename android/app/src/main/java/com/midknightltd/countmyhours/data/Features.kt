@@ -1,6 +1,7 @@
 package com.midknightltd.countmyhours.data
 
 import com.midknightltd.hybridkit.ai.Feature
+import com.midknightltd.hybridkit.ai.DeviceRetype
 import com.midknightltd.hybridkit.ai.flatSchemaText
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.RunResult
@@ -13,20 +14,14 @@ import com.midknightltd.hybridkit.preview.PersonalDataLeak
 import com.midknightltd.countmyhours.logic.Shared
 import kotlinx.serialization.json.*
 
-internal const val SHIFT_READER = "f1_shift"
 // A device read should return the manual fields promptly if the model stalls.
 internal const val SHIFT_DEVICE_TIMEOUT_MS = 20_000L
 /** One shift answered in about 90 tokens on the phone; this leaves room for two or three and stops a runaway. */
 internal const val SHIFT_DEVICE_ANSWER_TOKENS = 256
 /** A week of seven days is about 300 tokens; this leaves room for it and stops a runaway. */
 internal const val SCHEDULE_DEVICE_ANSWER_TOKENS = 512
-internal const val SCHEDULE_READER = "f2_schedule"
-internal const val STUB_READER = "f3_stub"
 internal const val RULE_READER = "f4_rules"
 internal const val PAYROLL_NOTE = "f5_note"
-
-internal fun featureSchema(id: String) =
-    if (id == SCHEDULE_READER) "ai/f2_schedule_device.schema.json" else "ai/$id.schema.json"
 
 /** The answer schema as the cloud takes it: the kit inlines every ref, here and in schemas/domain_enums.json. */
 private fun answerShape(id: String): String = flatSchemaText(featureSchema(id)) { Shared.text("schemas/$it") }
@@ -40,7 +35,15 @@ val AppFeatures: List<Feature>
         Feature(STUB_READER, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(STUB_READER)),
         Feature(RULE_READER, Mode.ONLY_IN_CLOUD, { emptyList() }, cloudTimeoutMs = 120_000, answerSchema = answerShape(RULE_READER)),
         Feature(PAYROLL_NOTE, Mode.PREFER_IN_CLOUD, { emptyList() }, answerSchema = answerShape(PAYROLL_NOTE)),
-    )
+    ).map { feature ->
+        if (feature.id !in hoursDeviceRepair) feature
+        else feature.copy(deviceSalvage = true, deviceRetype = hoursRetypes[feature.id])
+    }
+
+/** One retype function per reader, kept, so two reads of [AppFeatures] give equal features. */
+private val hoursRetypes: Map<String, DeviceRetype?> = hoursDeviceRepair.mapValues { (_, read) ->
+    read?.let { { path: String, text: String, _: KitPrompt -> it(path, text) } }
+}
 
 const val MODEL_TEST = "model_test"
 

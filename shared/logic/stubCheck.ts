@@ -1,6 +1,7 @@
 import { writtenDate } from './dayRef';
 import { datedByRange } from './stubPeriodRange';
 import stubNumbers from '../tables/stub_numbers.json';
+import { date as readDate } from '@kit';
 
 type Quoted<T> = { value: T; quote: string } | null;
 
@@ -21,6 +22,8 @@ const dateToken = new RegExp(
 const numberToken = new RegExp(stubNumbers.number, 'g');
 const multiplierSuffix = new RegExp(stubNumbers.multiplierSuffix, 'i');
 const premium = new RegExp(stubNumbers.premium, 'i');
+const slashDate = /^(?:\d{1,4}\/\d{1,2}(?:\/\d{1,4})?)$/;
+const damagedDecimal = /^[a-z]?\.[a-z0-9]/i;
 
 function quoteFor<T>(field: Quoted<T>, sourceText?: string): string | null {
   if (!field?.quote.trim()) return null;
@@ -43,26 +46,30 @@ function wordsFor(quote: string, sourceText: string | undefined, holds: (words: 
 function checkDate(field: Quoted<string>, sourceText: string | undefined, rangeSide?: 'start' | 'end') {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote) return null;
-  const date = writtenDate(field.value);
+  const evidence = sourceText ?? quote;
+  const read = (text: string) => rangeSide && slashDate.test(text.trim()) ? readDate(text, evidence) : writtenDate(text);
+  const date = read(field.value);
   const dates = (words: string) => [...words.matchAll(dateToken)];
-  const words = date && wordsFor(quote, sourceText, (text) => dates(text).some(([token]) => writtenDate(token) === date),
+  const words = date && wordsFor(quote, sourceText, (text) => dates(text).some(([token]) => read(token) === date),
     (text) => dates(text).length);
   if (date && words) return { value: date, quote: words };
-  const ranged = rangeSide && datedByRange(sourceText ?? quote, quote, field.value, rangeSide);
+  const ranged = rangeSide && !slashDate.test(field.value.trim()) && datedByRange(evidence, quote, field.value, rangeSide);
   return ranged ? { value: ranged, quote } : null;
 }
 
-function numbers(text: string) {
+function numbers(text: string, device: boolean) {
   const withoutDates = text.replace(dateToken, (date) => ' '.repeat(date.length));
-  return [...withoutDates.matchAll(numberToken)].filter(({ 0: token, index }) =>
-    !multiplierSuffix.test(text.slice(index + token.length)));
+  return [...withoutDates.matchAll(numberToken)].filter(({ 0: token, index }) => {
+    const tail = text.slice(index + token.length);
+    return !multiplierSuffix.test(tail) && (!device || !damagedDecimal.test(tail));
+  });
 }
 
-function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, rate = false) {
+function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, device: boolean, rate = false) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote || !Number.isFinite(field.value) || field.value < 0 || field.value > max) return null;
   const matches = (token: string) => Number(token.replace(/,/g, '')) === field.value;
-  const holds = (text: string) => (!rate || !premium.test(text)) && numbers(text).some(([token]) => matches(token));
+  const holds = (text: string) => (!rate || !premium.test(text)) && numbers(text, device).some(([token]) => matches(token));
   let words: string | null;
   if (sourceText === undefined) {
     words = holds(quote) ? quote : null;
@@ -70,7 +77,7 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
     // Check the whole pasted line so a cropped quote cannot hide a suffix or a premium label.
     words = null;
     if (holds(quote)) {
-      if (numbers(sourceText).some(({ 0: token, index: offset }) => {
+      if (numbers(sourceText, device).some(({ 0: token, index: offset }) => {
         if (!matches(token)) return false;
         const earliest = Math.max(0, offset + token.length - quote.length);
         const start = sourceText.indexOf(quote, earliest);
@@ -81,7 +88,7 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
           nextLine < 0 ? sourceText.length : nextLine));
       })) words = quote;
     } else if (![...quote.matchAll(numberToken)].some(([token]) => matches(token))) {
-      words = wordsFor(quote, sourceText, holds, (text) => numbers(text).length);
+      words = wordsFor(quote, sourceText, holds, (text) => numbers(text, device).length);
     }
   }
   if (!words) return null;
@@ -100,9 +107,9 @@ export function checkStub(answer: StubAnswer, sourceText?: string, device = fals
   return {
     period_start: periodStart,
     period_end: periodEnd,
-    regular_minutes: checkNumber(answer.regular_hours, sourceText, 400, 60),
-    overtime_minutes: checkNumber(answer.overtime_hours, sourceText, 400, 60),
-    rate_cents: checkNumber(answer.rate, sourceText, Infinity, 100, true),
-    gross_cents: checkNumber(answer.gross, sourceText, Infinity, 100),
+    regular_minutes: checkNumber(answer.regular_hours, sourceText, 400, 60, device),
+    overtime_minutes: checkNumber(answer.overtime_hours, sourceText, 400, 60, device),
+    rate_cents: checkNumber(answer.rate, sourceText, Infinity, 100, device, true),
+    gross_cents: checkNumber(answer.gross, sourceText, Infinity, 100, device),
   };
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import com.midknightltd.countmyhours.data.*
 import com.midknightltd.countmyhours.logic.*
 import com.midknightltd.hybridkit.gate.GateState
+import com.midknightltd.hybridkit.guard.LeftOut
 import kotlinx.coroutines.launch
 
 @Composable
@@ -19,12 +20,14 @@ fun ScheduleScreen(core: Core, nav: NavState) {
     var photo by remember(ws) { mutableStateOf<HoursPhoto?>(null) }
     var rows by remember(ws) { mutableStateOf<Map<Int, Pair<String, ShiftFields>>>(emptyMap()) }
     var source by remember(ws) { mutableStateOf<String?>(null) }
+    var leftOut by remember(ws) { mutableStateOf<List<LeftOut>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var messageKey by remember { mutableStateOf<String?>(null) }
     val camera = rememberHoursCamera {
         photo = it
         rows = emptyMap()
         source = null
+        leftOut = emptyList()
         messageKey = if (it == null) "s06.missed" else null
     }
     ScreenFrame(title = S("s06.title"), onBack = { nav.back() }, task = true) {
@@ -38,6 +41,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                 busy = true
                 rows = emptyMap()
                 source = null
+                leftOut = emptyList()
                 scope.launch {
                     try {
                         val found = core.readScheduleWithSource(person, image.bitmap)
@@ -46,6 +50,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
                                 index to (row.word("day").orEmpty() to scheduleFields(row, today))
                             }.toMap()
                             source = found?.source
+                            leftOut = found?.leftOut.orEmpty()
                             messageKey = if (rows.isEmpty()) "s06.missed" else null
                         }
                     } finally { busy = false }
@@ -55,6 +60,7 @@ fun ScheduleScreen(core: Core, nav: NavState) {
         ReadModelCard(core, gate, onType = { nav.to(Screen.AddShift) })
         if (busy) WaitCard(S("common.reading"))
         messageKey?.takeUnless { gate !is GateState.Ready && it == "s06.missed" }?.let { ErrorLine(S(it)) }
+        LeftOutRows(leftOut, "days", "day")
         SourceChip(source)
         for ((index, named) in rows) {
             val (day, row) = named

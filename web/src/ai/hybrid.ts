@@ -3,9 +3,10 @@ import {
   createKitConfig, createRouter, createWebGate, createPreview, createLedger, createKvLedgerStore,
   createCloudQueue, createMemoryJobStore, exponentialBackoff, nextHourTop, type AiBackend, type KeyValueStore,
   type PayloadDescription, type PreviewDecision, type RemoteSource, type SignalWatcher, type Job, type JobStore, type JobHandler,
+  HybridError, type CallInput, type LeftOut, type RunOptions, type RunResult,
   type QueuePolicy, type Router, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
 } from '@kit';
-import { features, modelTest } from './features';
+import { features, modelTest, shiftReader } from './features';
 import type { OwnerStore } from '../data/ownerStore';
 import allow from '@shared/tables/model-allowlist.json';
 import personalCodes from '@shared/tables/personal_codes.json';
@@ -91,9 +92,13 @@ export function createKvJobStore(owner: () => OwnerStore): JobStore {
   });
 }
 
+interface HoursRouter extends Router {
+  run<T>(id: string, input: CallInput, opts?: RunOptions): Promise<RunResult<T> & { leftOut?: LeftOut[] }>;
+}
+
 export interface Hybrid {
   config: KitConfig;
-  router: Router;
+  router: HoursRouter;
   gate: ModelGate;
   preview: Preview;
   ledger: Ledger;
@@ -134,7 +139,7 @@ export function createHybrid(o: {
   });
   const kitLedger = createLedger({ store: createKvLedgerStore(o.kv), now: o.now });
   const ledger: Ledger = { ...kitLedger, record: async (row) => { const e = await kitLedger.record(row); o.onRecord?.(row); return e; } };
-  let router: Router;
+  let router: HoursRouter;
   const gate = createWebGate({
     expectedInputs: ['text'],
     init: (cb) => router.initializeDeviceModel(cb),
@@ -142,7 +147,17 @@ export function createHybrid(o: {
   });
   const backend = o.trace ? o.trace.backend(o.backend) : o.backend;
   const base = createRouter({ backend, config, gate, features: [...features, modelTest], guard, preview, ledger, signal: o.signal, now: o.now });
-  router = o.trace ? o.trace.router(base) : base;
+  const calls = o.trace ? o.trace.router(base) : base;
+  // Keep the shift reader's single result interface while using the kit's checked device path.
+  router = {
+    ...calls,
+    async run<T>(id: string, input: CallInput, opts?: RunOptions) {
+      if (id !== shiftReader.id || opts?.mode !== 'ONLY_ON_DEVICE') return calls.run<T>(id, input, opts);
+      const result = await calls.runChecked<T>(id, input, { opts });
+      if (result.ok) return result;
+      throw new HybridError(result.failure ?? 'bad_output', result.reason);
+    },
+  };
   const jobs = createKvJobStore(o.owner);
   const queue = createCloudQueue({
     store: jobs, payloads: o.kv, deviceId: o.deviceId, policy: queuePolicy(Number(config.number('queue_min_gap_ms')) || 4000),

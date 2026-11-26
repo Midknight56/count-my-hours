@@ -9,6 +9,8 @@ import type { HoursWorkspace } from '../data/hours';
 import { BottomAction, Button, SourceChip, t, type ChipSource } from '../ui/parts';
 import { offerShiftCloud, readShift, shiftFromFields, zone } from '../logic/addShift';
 import { ReadModelCard } from '../ui/modelCard';
+import { displayWords } from '../logic/hoursDates';
+import type { leftOutRows } from '../logic/leftOutRows';
 
 function fromShift(shift: Pick<ShiftRow, 'date' | 'start' | 'end' | 'unpaid_break_min'>) {
   return { date: shift.date, start: shift.start.slice(11, 16), end: shift.end.slice(11, 16), pause: String(shift.unpaid_break_min) };
@@ -37,6 +39,7 @@ export function AddShift() {
   const [source, setSource] = useState<ChipSource>(null);
   const [pending, setPending] = useState<'read' | 'save' | null>(null);
   const [message, setMessage] = useState('');
+  const [leftOut, setLeftOut] = useState<ReturnType<typeof leftOutRows>>([]);
   const form = useRef<HTMLFormElement>(null);
 
   function manual(word = '') {
@@ -44,6 +47,7 @@ export function AddShift() {
     setTyped(false);
     setSource(null);
     setMessage(word);
+    setLeftOut([]);
   }
 
   function couldNotRead() {
@@ -63,6 +67,7 @@ export function AddShift() {
     const today = todayIso();
     setPending('read');
     setMessage('');
+    setLeftOut([]);
     setSource(null);
     try {
       let result = await readShift(input, today, zone());
@@ -79,6 +84,7 @@ export function AddShift() {
         setTyped(true);
         setSource(result.reported ? result.source : 'unknown');
       }
+      if ('leftOut' in result) setLeftOut(result.leftOut);
     } catch {
       if (owner === app.store) couldNotRead();
     } finally {
@@ -117,6 +123,9 @@ export function AddShift() {
     {needsModel && <ReadModelCard gate={gate} onType={focusStart} />}
     {(pending === 'read' || (message && !(needsModel && message === 's04.could_not_read'))) &&
       <p role="status">{t(pending === 'read' ? 'common.reading' : message)}</p>}
+    {leftOut.map(({ index, name }) => <p role="status" key={index}>
+      {name ? t('common.left_out_named', { name: displayWords(name) }) : t('common.left_out_row', { row: index })}
+    </p>)}
     <form ref={form} class="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {drafts.map((draft, index) => <ShiftFields key={index} value={draft} prefix={'add-shift-' + index} screen="s04" lead={index === 0 ? <SourceChip source={source} /> : undefined}
         onChange={(next) => setDrafts(drafts.map((value, i) => i === index ? next : value))} />)}

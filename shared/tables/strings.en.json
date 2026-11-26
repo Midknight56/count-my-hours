@@ -35,6 +35,8 @@
   "common.yes": "Yes",
   "common.no": "No",
   "common.reading": "Reading",
+  "common.left_out_named": "{name} was left out.",
+  "common.left_out_row": "Row {row} was left out.",
   "common.storage_full": "This device is out of space. Nothing new was saved.",
   "tour.1.title": "Welcome to Count My Hours",
   "tour.1.line": "Start with a workspace for your data.",
