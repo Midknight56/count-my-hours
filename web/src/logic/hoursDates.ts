@@ -8,8 +8,18 @@ export const payrollPeriodSlot = formatDateRange;
 export const shiftTimeLabel = formatTimeRange;
 export const ruleReadLabel = (date: string) => t('s12.read_date', { date: formatDay(date) });
 
+/** The device's own date and time for a stored UTC stamp ("...Z"). A stamp with its own offset is already wall time. */
+function deviceWall(stamp: string) {
+  if (!stamp.endsWith('Z')) return stamp;
+  const at = new Date(stamp);
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
+/** When something was entered or changed, as the person's clock read it. */
 export function stampLabel(stamp: string) {
-  return formatDay(stamp.slice(0, 10)) + ', ' + formatTime(stamp);
+  const wall = deviceWall(stamp);
+  return formatDay(wall.slice(0, 10)) + ', ' + formatTime(wall);
 }
 
 export function displayWords(text: string) {

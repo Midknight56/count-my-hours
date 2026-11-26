@@ -104,8 +104,15 @@ internal fun ShiftEditor(fields: ShiftFields, screen: String, today: String, sta
     }
 }
 
-internal fun stampLabel(stamp: String): String =
-    runCatching { formatDay(stamp) + ", " + formatTime(stamp) }.getOrDefault("")
+/**
+ * When something was entered or changed, as the person's clock read it: a stored UTC stamp ("...Z") is shown in the
+ * device's zone. A stamp with its own offset is already wall time.
+ */
+internal fun stampLabel(stamp: String): String = runCatching {
+    val wall = if (!stamp.endsWith("Z")) stamp
+    else java.time.Instant.parse(stamp).atZone(ZoneId.systemDefault()).toLocalDateTime().toString()
+    formatDay(wall) + ", " + formatTime(wall)
+}.getOrDefault("")
 
 private val isoDay = Regex("""\b\d{4}-\d{2}-\d{2}\b""")
 private val wordDash = Regex("""(\p{L})\s*[-\u2010-\u2015]\s*(?=\p{L})""")
