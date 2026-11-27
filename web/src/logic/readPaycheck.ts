@@ -5,6 +5,7 @@ import { prompts } from '../ai/features';
 import { emptyStub, stubKeys, type StubInputs } from './stub';
 
 export async function readPaycheck(source: string | Attachment) {
+  if (app.state.gate.kind === 'checking') return null;
   const photo = typeof source !== 'string';
   if ((await app.hybrid.gate.check(photo ? ['text', 'image'] : ['text'])).kind !== 'available') return null;
   const result = await app.hybrid.router.runChecked<StubAnswer>('f3_stub', {

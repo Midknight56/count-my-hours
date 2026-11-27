@@ -30,7 +30,7 @@ export function StubCheck() {
   async function select(next: Input) {
     setInput(next);
     setMessage('');
-    if (next === 'photo') {
+    if (next === 'photo' && app.state.gate.kind !== 'checking') {
       setBusy(true);
       try {
         if (!await reader.checkPhoto()) setMessage('s08.no_model');
@@ -42,7 +42,7 @@ export function StubCheck() {
   }
 
   async function read(input: Exclude<Input, 'type'>, file?: File) {
-    if (busy) return;
+    if (busy || app.state.gate.kind === 'checking') return;
     setBusy(true);
     setMessage('');
     let completed = false;
@@ -96,7 +96,7 @@ export function StubCheck() {
       <Button aria-pressed={input === 'type'} disabled={busy} onClick={() => select('type')}>{t('s08.type')}</Button>
     </div>
     {input !== 'type' && <ReadModelCard gate={input === 'photo' ? photoGate : gate} onType={() => void select('type')} />}
-    {input === 'photo' && reader.photoReady && <>
+    {input === 'photo' && gate.kind !== 'checking' && (reader.photoReady || photoGate?.kind === 'available') && <>
       <input ref={photoInput} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy}
         onChange={(event) => { void read('photo', event.currentTarget.files?.[0]).catch(() => setMessage('s08.no_model')); }} />
       <Button disabled={busy} onClick={() => photoInput.current?.click()}>{t('s06.camera')}</Button>
@@ -105,7 +105,7 @@ export function StubCheck() {
       <Field id="stub-paste" label={t('s08.paste_label')}>
         <textarea id="stub-paste" class="input" value={text} onInput={(event) => setText(event.currentTarget.value)} />
       </Field>
-      <Button disabled={busy || !text.trim()} onClick={() => void read('paste').catch(() => setMessage('s08.no_model'))}>{t('s08.paste')}</Button>
+      <Button disabled={busy || !text.trim() || gate.kind === 'checking'} onClick={() => void read('paste').catch(() => setMessage('s08.no_model'))}>{t('s08.paste')}</Button>
     </>}
     {message && <p role="status">{t(message)}</p>}
     <SourceChip source={source} />

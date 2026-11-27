@@ -16,7 +16,7 @@ import { canUsePhoto, photoPart } from '../logic/photos';
 import { displayWords, shiftTimeLabel } from '../logic/hoursDates';
 
 export function SchedulePhoto() {
-  const { workspace, data } = useHours();
+  const { workspace, data, gate } = useHours();
   const [name, setName] = useState<string>();
   const [picture, setPicture] = useState<File>();
   const [rows, setRows] = useState<Array<{ id: number; day: string; draft: ShiftDraft }>>([]);
@@ -27,7 +27,7 @@ export function SchedulePhoto() {
   const writtenName = name ?? workspace?.name_on_schedule ?? '';
 
   async function read() {
-    if (!workspace || !picture || !writtenName.trim() || busy) return;
+    if (!workspace || !picture || !writtenName.trim() || busy || app.state.gate.kind === 'checking') return;
     setBusy(true);
     setMessage('');
     setRows([]);
@@ -96,9 +96,9 @@ export function SchedulePhoto() {
         onChange={(event) => setPicture(event.currentTarget.files?.[0])} />
       <Button disabled={busy} onClick={() => photoInput.current?.click()}>{t('s06.camera')}</Button>
       {picture && <span class="small">{displayWords(picture.name)}</span>}
-      <Button kind="main" disabled={busy || !picture || !writtenName.trim()} onClick={() => void read()}>{t('s06.read')}</Button>
-    </> : <p>{t('s06.no_model')}</p>}
-    {message && <p role="status">{t(message)}</p>}
+      <Button kind="main" disabled={busy || !picture || !writtenName.trim() || gate.kind === 'checking'} onClick={() => void read()}>{t('s06.read')}</Button>
+    </> : gate.kind !== 'checking' && <p>{t('s06.no_model')}</p>}
+    {(gate.kind === 'checking' || message) && <p role="status">{t(gate.kind === 'checking' ? 'gate.checking' : message)}</p>}
     <SourceChip source={source} />
     {rows.map(({ id, day, draft }) => <form class="card stack" key={id}
       onSubmit={(event) => { event.preventDefault(); void confirm(id, draft); }}>

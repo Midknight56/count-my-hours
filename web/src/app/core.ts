@@ -18,6 +18,7 @@ import { readRuleJob } from '../screens/S12Rules';
 import { t } from './copy';
 import { logJobChanges, logReject } from './events';
 import { deviceReady, signedInFirst } from './signedInFirst';
+import type { AppGateState } from './modelStatus';
 
 export interface Prefs {
   schema_version: 1; device_id: string; tour_done: boolean; private_device: 'yes' | 'no' | 'unknown';
@@ -33,7 +34,7 @@ export interface AppState {
   online: boolean;
   waiting: number;
   account: 'none' | 'anonymous' | 'google';
-  gate: GateState;
+  gate: AppGateState;
   freshFetch: boolean;
   conflicts: Array<{ key: string; change: Change }>;
   jobs: Job[];
@@ -347,10 +348,21 @@ async function cancelUnsent() {
 
 // ---------- start ----------
 
+export async function refreshModelGate(): Promise<GateState> {
+  const gate = app.hybrid.gate;
+  set({ gate: { kind: 'checking' } });
+  const result = await gate.refresh().catch((): GateState => ({
+    kind: 'error', reason: 'check_failed', message: t('gate.check_failed'),
+  }));
+  // The kit only notifies subscribers when its state changes.
+  if (app.hybrid?.gate === gate && app.state.gate !== result) set({ gate: result });
+  return result;
+}
+
 const emptyState = (fake: boolean): AppState => ({
   ready: false, snap: { workspace: null, jobs: [] },
   prefs: { schema_version: 1, device_id: crypto.randomUUID(), tour_done: false, private_device: 'unknown' },
-  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'no_api' },
+  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'checking' },
   freshFetch: false, conflicts: [], jobs: [], ask: null, toast: null, storageError: false, fake,
 });
 
@@ -438,8 +450,9 @@ export async function start(): Promise<void> {
     refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined, ...(languageModel !== undefined || fake ? { languageModel } : {}),
   });
   await app.hybrid.preview.load();
-  app.hybrid.gate.subscribe((g) => set({ gate: g }));
-  set({ gate: await app.hybrid.gate.refresh() });
+  const gate = app.hybrid.gate;
+  gate.subscribe((g) => { if (app.hybrid?.gate === gate) set({ gate: g }); });
+  void refreshModelGate();
   app.hybrid.jobs.subscribe(() => { refreshWaiting(); });
 
   const deletion = await app.boot.get('deletion');

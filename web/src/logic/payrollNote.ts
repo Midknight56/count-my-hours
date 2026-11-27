@@ -9,9 +9,11 @@ export async function writeNote(kind: GapKind,
   const body = cloudBody(kind, 'polite');
   let deviceTimedOut = false;
   try {
-    if (body) {
+    const cloud = cloudOpen() && app.state.online;
+    const checking = app.state.gate.kind === 'checking';
+    if (body && (cloud || !checking)) {
       const result = await app.hybrid.router.run<Note>('f5_note', { prompt: prompts.note + '\n' + JSON.stringify(body) },
-        { mode: cloudOpen() && app.state.online ? 'PREFER_IN_CLOUD' : 'ONLY_ON_DEVICE' });
+        { mode: cloud ? checking ? 'ONLY_IN_CLOUD' : 'PREFER_IN_CLOUD' : 'ONLY_ON_DEVICE' });
       // The model's words as plain text: they are shown, copied and shared.
       const plain = result.value && { subject: plainAnswer(result.value.subject), body: plainAnswer(result.value.body) };
       if (plain && checkNote(plain) && !/\p{L}\s*[\u2010-\u2015-]\s*\p{L}/u.test(plain.subject + '\n' + plain.body)) {

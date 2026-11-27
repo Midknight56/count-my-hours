@@ -3,15 +3,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t, Button, Sheet, SourceChip, Reading } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
-import { app, useApp, askUp, cloudOpen, runModelCheck } from '../app/core';
-import { modelCheckFailed } from '../app/modelStatus';
+import { app, useApp, askUp, cloudOpen, refreshModelGate, runModelCheck } from '../app/core';
+import { modelCheckFailed, type AppGateState } from '../app/modelStatus';
 import { go } from '../app/route';
 import { sourceSide } from '../ai/jobNote';
 import { ModelMissing } from '../ui/modelCard';
-import { plainAnswer, type GateState } from '@kit';
+import { plainAnswer } from '@kit';
 
-const WORDS: Record<GateState['kind'], string> = { no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
-const modelMissing = (gate: GateState) => gate.kind === 'no_api' || gate.kind === 'unavailable';
+const WORDS: Record<AppGateState['kind'], string> = { checking: 'gate.checking', no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
+const modelMissing = (gate: AppGateState) => gate.kind === 'no_api' || gate.kind === 'unavailable';
 
 export function ModelScreen() {
   const s = useApp();
@@ -22,13 +22,16 @@ export function ModelScreen() {
   // After a press of Check again that still finds no model, say so by the button (and to screen readers).
   const [stillNone, setStillNone] = useState(false);
   const checkAgain = async () => {
+    if (app.state.gate.kind === 'checking') return;
     setStillNone(false);
-    const st = await app.hybrid.gate.refresh();
+    const st = await refreshModelGate();
     setStillNone(modelMissing(st));
   };
   const statusWord = modelCheckFailed(g) ? 'gate.check_failed' : WORDS[g.kind];
   const stillMissing = stillNone && modelMissing(g);
-  useEffect(() => { app.telemetry.log('model_state', { platform: 'web', state: g.kind }); }, [g.kind]);
+  useEffect(() => {
+    if (g.kind !== 'checking') app.telemetry.log('model_state', { platform: 'web', state: g.kind });
+  }, [g.kind]);
   const pct = g.kind === 'downloading' ? Math.round(g.progress * 100) : 0;
   const get = async () => {
     app.telemetry.log('model_get_start', { platform: 'web' });

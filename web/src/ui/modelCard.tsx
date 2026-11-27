@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { GateState } from '@kit';
 import { t, Button } from './parts';
 import { app, useApp, cloudOpen } from '../app/core';
-import { modelCheckFailed } from '../app/modelStatus';
+import { modelCheckFailed, type AppGateState } from '../app/modelStatus';
 import { time } from '../app/format';
 import { useHasCloudUser, waitMessageKey } from './waitMessage';
 
@@ -16,11 +16,11 @@ export function gateReason(kind: string): string {
 }
 
 /** Check image support separately from text support. This check never starts a download. */
-export function usePhotoGate(active: boolean): GateState | undefined {
+export function usePhotoGate(active: boolean): AppGateState | undefined {
   const { gate } = useApp();
-  const [checked, setChecked] = useState<{ base: GateState; photo: GateState }>();
+  const [checked, setChecked] = useState<{ base: AppGateState; photo: GateState }>();
   useEffect(() => {
-    if (!active || gate.kind === 'no_api' || gate.kind === 'downloading' || gate.kind === 'error') return;
+    if (!active || gate.kind === 'checking' || gate.kind === 'no_api' || gate.kind === 'downloading' || gate.kind === 'error') return;
     let current = true;
     void app.hybrid.gate.check(['text', 'image']).then((photo) => {
       if (current) setChecked({ base: gate, photo });
@@ -32,14 +32,14 @@ export function usePhotoGate(active: boolean): GateState | undefined {
 }
 
 export function ReadModelCard({ gate, onType }: {
-  gate: GateState | undefined; onType: () => void;
+  gate: AppGateState | undefined; onType: () => void;
 }) {
   if (!gate || gate.kind === 'available') return null;
   const checkFailed = modelCheckFailed(gate);
   const reason = gate.kind === 'downloading'
     ? t('gate.downloading', { pct: Math.round(gate.progress * 100) }) : gateReason(gate.kind);
   return <div class="card" data-state="model-missing">
-    <strong>{t(checkFailed ? 'gate.check_failed' : 'gate.not_ready')}</strong>
+    <strong>{t(gate.kind === 'checking' ? 'gate.checking' : checkFailed ? 'gate.check_failed' : 'gate.not_ready')}</strong>
     {!checkFailed && reason && <span class="small">{reason}</span>}
     <div class="row-btns">
       <Button onClick={onType}>{t('gate.type_it')}</Button>
@@ -61,8 +61,8 @@ export function ModelMissing({ onType, onCloud }: { onType?: () => void; onCloud
   const checkFailed = modelCheckFailed(s.gate);
   return (
     <div class="card" data-state="model-missing">
-      <strong>{t(checkFailed ? 'gate.check_failed' : 'gate.missing')}</strong>
-      {!checkFailed && <span class="small">{gateReason(s.gate.kind)}</span>}
+      <strong>{t(s.gate.kind === 'checking' ? 'gate.checking' : checkFailed ? 'gate.check_failed' : 'gate.missing')}</strong>
+      {s.gate.kind !== 'checking' && !checkFailed && <span class="small">{gateReason(s.gate.kind)}</span>}
       {(onType || cloud) && <div class="row-btns">
         {onType && <Button onClick={onType}>{t('gate.type_it')}</Button>}
         {cloud && <Button onClick={onCloud}>{t('gate.use_cloud')}</Button>}

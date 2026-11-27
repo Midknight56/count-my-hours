@@ -4,9 +4,8 @@ import { localStamp, shiftMinutes } from '@shared/logic/time';
 import { readShiftByRules } from '@shared/logic/shiftRules';
 import type { DeviceOnlyText } from '@shared/logic/ruleCheck';
 import type { Shift } from '@shared/logic/record';
-import type { GateState } from '@kit';
 import { app, askUp, cloudOpen } from '../app/core';
-import { modelCheckFailed } from '../app/modelStatus';
+import { modelCheckFailed, type AppGateState } from '../app/modelStatus';
 import { prompts, shiftReader } from '../ai/features';
 import { t } from '../app/strings';
 import { deviceSources } from '../data/hours';
@@ -35,9 +34,10 @@ async function checkedShift(input: CloudLine, zone: string, deviceAnswer: boolea
   }
 }
 
-export async function readShift(line: string, today: string, zone: string, gate?: GateState) {
+export async function readShift(line: string, today: string, zone: string, gate?: AppGateState) {
   const shifts = readShiftByRules(line, today, zone);
   if (shifts) return { kind: 'proposal' as const, shifts, source: 'rules' as const, reported: true };
+  if (gate?.kind === 'checking' || app.state?.gate.kind === 'checking') return pickers('no_model');
   // The stored failed check may be old: ask again, and use the phone model when it answers now.
   if (gate && modelCheckFailed(gate) && (await app.hybrid.gate.check(['text'])).kind !== 'available') {
     return pickers('no_model');
