@@ -81,8 +81,8 @@ struct StubFoldTests {
 
     @Test func caseFoldingKeepsTheSameLetters() {
         let answer = StubAnswer(rate: .init(value: 21, quote: "Maß 21.00"))
-        #expect(check("MASS: 21.00", answer).rateCents == nil)
-        #expect(check("MASS: 21.00\nMAẞ: 21.00", answer).rateCents == Quoted(value: 2100, quote: "MAẞ: 21.00"))
+        #expect(check("Rate MASS: 21.00", answer).rateCents == nil)
+        #expect(check("Rate MASS: 21.00\nRate MAẞ: 21.00", answer).rateCents == Quoted(value: 2100, quote: "MAẞ: 21.00"))
     }
 
     @Test(arguments: ["1.332,00", "1,332,00", "1332,0000", "1332,0"])

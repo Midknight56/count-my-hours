@@ -140,6 +140,7 @@ public enum StubCheck {
         options: .caseInsensitive
     )
     private static let baseRateLabel = regex(#"\b(?:rate|reg(?:ular)?|base|straight[ -]time)\b"#, options: .caseInsensitive)
+    private static let rateWord = regex(#"\b(?:rate|hourly|per[ \t]+hour|taux|tarifa|rte)\b|/hr\b|@"#, options: .caseInsensitive)
     private static let overtimeLabel = regex(
         #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|extra)\b"#,
         options: .caseInsensitive
@@ -241,6 +242,9 @@ public enum StubCheck {
             }
             if let sourceText, conflictingGross(sourceText) { gross = nil }
         }
+        if let words = rate?.quote, !hasRateWord(in: words, source: sourceText) {
+            rate = nil
+        }
         // Divide the scaled gross so a large rate times the minutes cannot overflow.
         if let minutes = regular?.value, minutes > 0, let gross, let cents = rate?.value,
            cents > gross.value * 60 / minutes {
@@ -248,6 +252,28 @@ public enum StubCheck {
         }
         return CheckedStub(periodStart: start, periodEnd: end, regularMinutes: regular, overtimeMinutes: overtime,
                            rateCents: rate, grossCents: gross)
+    }
+
+    private static func hasRateWord(in quote: String, source: String?) -> Bool {
+        if rateWord.first(in: quote) != nil { return true }
+        guard let source else { return false }
+        let startsWithAt = quote.prefix(3).lowercased() == "at "
+        var search = source.startIndex..<source.endIndex
+        while let match = source.range(of: quote, options: .literal, range: search) {
+            // Keep one extra character so a word cut by the window cannot match.
+            let preceding = source[..<match.lowerBound].suffix(9)
+            let sameLine = String(preceding.reversed().prefix { !$0.isNewline }.reversed())
+            let lookback = sameLine.suffix(8)
+            let start = sameLine.utf16.count - lookback.utf16.count
+            // A quote starting with "at " can include the lookback before its amount.
+            if rateWord.all(in: sameLine).contains(where: { $0.range.location >= start })
+                || lookback.lowercased().contains(" at ")
+                || (startsWithAt && lookback.last == " ") {
+                return true
+            }
+            search = source.index(after: match.lowerBound)..<source.endIndex
+        }
+        return false
     }
 
     private static func stubNumber(_ token: String) -> Double? {
