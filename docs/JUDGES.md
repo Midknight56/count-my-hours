@@ -6,6 +6,8 @@ Count My Hours keeps a record of your shifts and checks it against your pay stub
 
 - Web. Open [Count My Hours](https://count-my-hours.web.app) in Chrome.
 - Android. Open the supplied `app-release.apk` from **Files**, then **Downloads**. If Android asks, press **Settings** and turn on **Allow from this source**. Open the file again, then press **Install** and **Open**. The release receipt lists the file name.
+- iPhone. There is no TestFlight link. Build the app from this repo on a Mac with Xcode, as **iPhone** in `README.md`
+  says. It needs iOS 26 or newer. Model answers need your own Firebase config file in the build.
 
 ## Before you start
 
