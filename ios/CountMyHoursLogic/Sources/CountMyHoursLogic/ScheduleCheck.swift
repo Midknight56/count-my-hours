@@ -38,20 +38,40 @@ public enum ScheduleCheck {
 
     /// Return proposals for confirmation before saving planned shifts.
     public static func checkSchedule(_ answer: ScheduleAnswer, device: Bool = false) -> [ScheduleAnswer.Day] {
-        answer.days.compactMap { row in
+        let rows: [(row: ScheduleAnswer.Day, needsTimes: Bool)] = answer.days.compactMap { row in
             let day = row.day.jsTrimmed
             guard !day.isEmpty, placeholder.first(in: day) == nil else { return nil }
             let blank = ScheduleAnswer.Day(day: row.day, start: "", end: "")
             if row.startWritten != nil || row.endWritten != nil {
                 guard let start = checkedClock(row.startWritten, proposed: row.start),
-                      let end = checkedClock(row.endWritten, proposed: row.end), start.clock != end.clock else { return blank }
-                if (start.inferred || end.inferred) && !validDuration(start.clock, end.clock) { return blank }
-                return .init(day: row.day, start: start.clock, end: end.clock)
+                      let end = checkedClock(row.endWritten, proposed: row.end), start.clock != end.clock else {
+                    return (blank, false)
+                }
+                let checked = ScheduleAnswer.Day(day: row.day, start: start.clock, end: end.clock)
+                return (checked, (start.inferred || end.inferred) && !validDuration(start.clock, end.clock))
             }
             // Older device replies contain just the two converted times.
             guard Time.isValidTime(row.start), Time.isValidTime(row.end), row.start != row.end else { return nil }
-            return device && !validDuration(row.start, row.end) ? blank : row
+            return (row, device && !validDuration(row.start, row.end))
         }
+        var previousEnds: [String: Int] = [:]
+        var conflicting: Set<String> = []
+        if device {
+            for (row, _) in rows where !row.start.isEmpty && !row.end.isEmpty {
+                let key = dayKey(row.day)
+                let begin = clockMinutes(row.start)
+                if begin < previousEnds[key, default: 0] { conflicting.insert(key) }
+                previousEnds[key] = begin + duration(row.start, row.end)
+            }
+        }
+        return rows.map { row, needsTimes in
+            needsTimes || (device && conflicting.contains(dayKey(row.day)))
+                ? .init(day: row.day, start: "", end: "") : row
+        }
+    }
+
+    private static func dayKey(_ day: String) -> String {
+        day.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     private static func checkedClock(_ written: String?, proposed: String) -> (clock: String, inferred: Bool)? {
@@ -73,7 +93,11 @@ public enum ScheduleCheck {
     }
 
     private static func validDuration(_ start: String, _ end: String) -> Bool {
-        (15...960).contains((clockMinutes(end) - clockMinutes(start) + 1440) % 1440)
+        (15...960).contains(duration(start, end))
+    }
+
+    private static func duration(_ start: String, _ end: String) -> Int {
+        (clockMinutes(end) - clockMinutes(start) + 1440) % 1440
     }
 
     private static func clockMinutes(_ clock: String) -> Int {

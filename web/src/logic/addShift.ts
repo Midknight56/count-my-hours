@@ -23,10 +23,10 @@ function inputFor({ line, date, weekday }: CloudLine) {
 
 const pickers = (reason: string) => ({ kind: 'pickers' as const, shifts: [] as Proposal[], reason, source: 'none' as const });
 
-async function checkedShift(input: CloudLine, zone: string, call: () => Promise<import('@kit').RunResult<ShiftAnswer>>) {
+async function checkedShift(input: CloudLine, zone: string, deviceAnswer: boolean, call: () => Promise<import('@kit').RunResult<ShiftAnswer>>) {
   try {
     const response = await call();
-    const shifts = response.value && checkShiftLine(input.line, response.value, input.date, zone);
+    const shifts = response.value && checkShiftLine(input.line, response.value, input.date, zone, deviceAnswer);
     if (!shifts?.length) return pickers(shifts ? 'no_times' : 'refused');
     return { kind: 'proposal' as const, shifts, source: response.source, reported: response.sourceReported };
   } catch (error) {
@@ -52,7 +52,7 @@ export async function readShift(line: string, today: string, zone: string, gate?
     }, shiftReader.deviceTimeoutMs);
   });
   try {
-    return await Promise.race([timeout, checkedShift(input, zone, () =>
+    return await Promise.race([timeout, checkedShift(input, zone, true, () =>
       app.hybrid.router.run<ShiftAnswer>(shiftReader.id, inputFor(input), { mode: 'ONLY_ON_DEVICE', signal: controller.signal }))]);
   } finally {
     clearTimeout(timer);
@@ -84,7 +84,7 @@ export async function offerShiftCloud(line: string, today: string, data: DeviceO
 }
 
 async function sendShift(body: CloudLine, timeZone: string) {
-  return checkedShift(body, timeZone, () =>
+  return checkedShift(body, timeZone, false, () =>
     app.hybrid.router.run<ShiftAnswer>('f1_shift', inputFor(body), { mode: 'ONLY_IN_CLOUD', consentGiven: true }));
 }
 

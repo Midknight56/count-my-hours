@@ -23,12 +23,50 @@ const numberToken = new RegExp(stubNumbers.number, 'g');
 const multiplierSuffix = new RegExp(stubNumbers.multiplierSuffix, 'i');
 const premium = new RegExp(stubNumbers.premium, 'i');
 const baseRateLabel = new RegExp(stubNumbers.baseRateLabel, 'i');
+const overtimeLabel = new RegExp(stubNumbers.overtimeLabel, 'i');
+const regularLabel = new RegExp(stubNumbers.regularLabel, 'i');
+const { grossLabel, yearToDate } = stubNumbers;
+const labelledGross = new RegExp(
+  '(?:(' + yearToDate + ')[ \\t:.-]*)?' + grossLabel + '[ \\t]*(?:\\(?(' + yearToDate + ')\\)?[ \\t]*)?'
+    + '(?:(?:came[ \\t]+to|is|was)[ \\t]+|[:=][ \\t]*)?[$€£]?[ \\t]*(' + stubNumbers.number + ')(?![a-z])', 'gi',
+);
+const trailingYearToDate = new RegExp(
+  '^[ \\t]*(?:\\([ \\t]*' + yearToDate + '[ \\t]*\\)|' + yearToDate + '(?![ \\t:.-]*' + grossLabel + '))', 'i',
+);
 const slashDate = /^(?:\d{1,4}\/\d{1,2}(?:\/\d{1,4})?)$/;
 const damagedDecimal = /^[a-z]?\.[a-z0-9]/i;
+const decimalComma = /^\d+,\d{2}$/;
+const rateWord = /(?<![\p{L}\p{N}_])(?:rate|hourly|per[ \t]+hour|taux|tarifa|rte)(?![\p{L}\p{N}_])|\/hr(?![\p{L}\p{N}_])|@/iu;
+const rateWords = new RegExp(rateWord, 'giu');
+const quoteParts = new RegExp(
+  `\\p{L}:?[ \\t]+(?=(?:[$€£][ \\t]*)?\\d|${month}[ \\t]+\\d)|[ \\t]+|[.*+?^\${}()|[\\]\\\\]`, 'giu',
+);
+
+function stubNumber(token: string): number {
+  return Number(decimalComma.test(token) ? token.replace(',', '.') : token.replace(/,/g, ''));
+}
+
+function conflictingGross(text: string): boolean {
+  const amounts = new Set<number>();
+  for (const { 0: match, 1: prefix, 2: middle, 3: amount, index } of text.matchAll(labelledGross)) {
+    if (prefix || middle || trailingYearToDate.test(text.slice(index + match.length))) continue;
+    amounts.add(stubNumber(amount));
+    if (amounts.size > 1) return true;
+  }
+  return false;
+}
 
 function quoteFor<T>(field: Quoted<T>, sourceText?: string): string | null {
   if (!field?.quote.trim()) return null;
-  return sourceText === undefined || sourceText.includes(field.quote) ? field.quote : null;
+  const { quote } = field;
+  if (sourceText === undefined || sourceText.includes(quote)) return quote;
+  // Only a colon joining a label to an amount or date is optional.
+  const pattern = quote.replace(quoteParts, (part) => {
+    if (/^[ \t]/.test(part)) return '[ \\t]+';
+    if (/[ \t]$/.test(part)) return part.replace(/:?[ \t]+$/, '') + ':?[ \\t]+';
+    return '\\' + part;
+  });
+  return new RegExp(pattern, 'iu').exec(sourceText)?.[0] ?? null;
 }
 
 /**
@@ -45,8 +83,8 @@ function wordsFor(quote: string, sourceText: string | undefined, holds: (words: 
 }
 
 function checkDate(field: Quoted<string>, sourceText: string | undefined, rangeSide?: 'start' | 'end') {
-  const quote = quoteFor(field, sourceText);
-  if (!field || !quote) return null;
+  if (!field) return null;
+  const { quote } = field;
   const evidence = sourceText ?? quote;
   const read = (text: string) => rangeSide && slashDate.test(text.trim()) ? readDate(text, evidence) : writtenDate(text);
   const date = read(field.value);
@@ -73,23 +111,40 @@ function premiumRate(text: string, offset: number, length: number) {
   const earlier = [...numberMatches(before)];
   const previous = earlier.at(-1);
   const label = before.slice(previous ? previous.index + previous[0].length : 0);
+  const isPremium = (words: string) => premium.test(words) || overtimeLabel.test(words);
   // A premium label before the next amount belongs to that amount.
-  if (premium.test(label) || (!numberMatches(after).next().value && premium.test(after))) return true;
+  if (isPremium(label) || (!numberMatches(after).next().value && isPremium(after))) return true;
   if (!previous || baseRateLabel.test(label)) return false;
   // An hourly amount can share the label on the hours immediately before it.
   const prior = earlier.at(-2);
-  return premium.test(before.slice(prior ? prior.index + prior[0].length : 0, previous.index));
+  return isPremium(before.slice(prior ? prior.index + prior[0].length : 0, previous.index));
+}
+
+function hasRateEvidence(quote: string, source: string, first: number, last: number): boolean {
+  if (rateWord.test(quote)) return true;
+  for (let start = source.indexOf(quote, first); start >= 0 && start <= last;
+    start = source.indexOf(quote, start + 1)) {
+    // Keep the extra characters only to check word boundaries at the edges of the window.
+    const before = source.slice(Math.max(0, start - 9), start).split(/[\r\n]/).at(-1)!;
+    const windowStart = Math.max(0, before.length - 8);
+    if (/ at /i.test(before.slice(windowStart))) return true;
+    for (const { 0: word, index } of (before + quote[0]).matchAll(rateWords)) {
+      if (index >= windowStart && index + word.length <= before.length) return true;
+    }
+  }
+  return false;
 }
 
 function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, device: boolean, rate = false) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote || !Number.isFinite(field.value) || field.value < 0 || field.value > max) return null;
-  const matches = (token: string) => Number(token.replace(/,/g, '')) === field.value;
+  const matches = (token: string) => stubNumber(token) === field.value;
   const holds = (text: string) => numbers(text, device).some(({ 0: token, index }) =>
     matches(token) && (!rate || !(device ? premiumRate(text, index, token.length) : premium.test(text))));
   let words: string | null;
   if (sourceText === undefined) {
-    words = holds(quote) ? quote : null;
+    // Typed fields also use this path, with no source text and device off.
+    words = holds(quote) && (!rate || !device || rateWord.test(quote)) ? quote : null;
   } else {
     // Check the amount in the source so a cropped quote cannot hide its suffix or label.
     words = null;
@@ -100,12 +155,14 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
         const start = sourceText.indexOf(quote, earliest);
         if (start < 0 || start > offset) return false;
         if (!rate) return true;
+        if (!hasRateEvidence(quote, sourceText, start, offset)) return false;
         if (device) return !premiumRate(sourceText, offset, token.length);
         const nextLine = sourceText.indexOf('\n', offset);
         return !premium.test(sourceText.slice(sourceText.lastIndexOf('\n', offset) + 1,
           nextLine < 0 ? sourceText.length : nextLine));
       })) words = quote;
-    } else if (![...quote.matchAll(numberToken)].some(([token]) => matches(token))) {
+    } else if ((!rate || hasRateEvidence(quote, sourceText, 0, sourceText.length))
+      && ![...quote.matchAll(numberToken)].some(([token]) => matches(token))) {
       words = wordsFor(quote, sourceText, holds, (text) => numbers(text, device).length);
     }
   }
@@ -116,21 +173,37 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
 
 /** When reading a picture, callers present the source words beside each proposal for confirmation. */
 export function checkStub(answer: StubAnswer, sourceText?: string, device = false) {
-  const slash = device ? slashPeriod([answer.period_start, answer.period_end], sourceText) : undefined;
+  const dateWithSourceQuote = (field: Quoted<string>): Quoted<string> => {
+    const quote = quoteFor(field, sourceText);
+    return field && quote ? { value: field.value, quote } : null;
+  };
+  const start = dateWithSourceQuote(answer.period_start);
+  const end = dateWithSourceQuote(answer.period_end);
+  const slash = device ? slashPeriod([start, end], sourceText) : undefined;
   let [periodStart, periodEnd] = slash ?? [
-    checkDate(answer.period_start, sourceText, device ? 'start' : undefined),
-    checkDate(answer.period_end, sourceText, device ? 'end' : undefined),
+    checkDate(start, sourceText, device ? 'start' : undefined),
+    checkDate(end, sourceText, device ? 'end' : undefined),
   ];
   if (periodStart && periodEnd && periodStart.value > periodEnd.value) {
     periodStart = null;
     periodEnd = null;
   }
+  const regular = checkNumber(answer.regular_hours, sourceText, 400, 60, device);
+  const overtime = checkNumber(answer.overtime_hours, sourceText, 400, 60, device);
+  const rate = checkNumber(answer.rate, sourceText, Infinity, 100, device, true);
+  const overtimeOnly = (words: string) => overtimeLabel.test(words) && !regularLabel.test(words);
+  const regularMinutes = device && regular && overtimeOnly(regular.quote) ? null : regular;
+  const gross = device && sourceText !== undefined && conflictingGross(sourceText)
+    ? null : checkNumber(answer.gross, sourceText, Infinity, 100, device);
+  const rateExceedsGross = rate && regularMinutes && gross
+    && BigInt(rate.value) * BigInt(regularMinutes.value) > BigInt(gross.value) * 60n;
   return {
     period_start: periodStart,
     period_end: periodEnd,
-    regular_minutes: checkNumber(answer.regular_hours, sourceText, 400, 60, device),
-    overtime_minutes: checkNumber(answer.overtime_hours, sourceText, 400, 60, device),
-    rate_cents: checkNumber(answer.rate, sourceText, Infinity, 100, device, true),
-    gross_cents: checkNumber(answer.gross, sourceText, Infinity, 100, device),
+    regular_minutes: regularMinutes,
+    overtime_minutes: device && overtime && !overtimeLabel.test(overtime.quote) ? null : overtime,
+    rate_cents: rateExceedsGross || (device && rate && overtimeLabel.test(rate.quote) && !baseRateLabel.test(rate.quote))
+      ? null : rate,
+    gross_cents: gross,
   };
 }

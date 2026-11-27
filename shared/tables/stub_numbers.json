@@ -1,6 +1,10 @@
 {
-  "number": "(?<![\\w.,+-])(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![\\w.,]\\d|\\d)",
+  "number": "(?<![\\w.,+-])(?:\\d+,\\d{2}|(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)(?![\\w.,]\\d|\\d)",
   "multiplierSuffix": "^[ \\t]*[x×]",
   "baseRateLabel": "\\b(?:rate|reg(?:ular)?|base|straight[ -]time)\\b",
-  "premium": "\\b(?:over[ -]?time|o\\.?t\\.?|double[ -]?time|d\\.?t\\.?|time[ -]and[ -a-z]*half|premium|differential|shift[ -]diff|holiday[ -](?:pay|rate|shift))\\b"
+  "premium": "\\b(?:over[ -]?time|o\\.?t\\.?|double[ -]?time|d\\.?t\\.?|time[ -]and[ -a-z]*half|premium|differential|shift[ -]diff|holiday[ -](?:pay|rate|shift))\\b",
+  "overtimeLabel": "\\b(?:over[ -]?time|o\\.?t\\.?|double[ -]?time|d\\.?t\\.?|time[ -]and[ -a-z]*half|extra)\\b",
+  "regularLabel": "\\b(?:reg(?:ular)?|base|straight[ -]time|normal[ -]hours?)\\b",
+  "grossLabel": "\\b(?:gross(?:[ \\t]+(?:pay|earnings))?|total[ \\t]+pay)\\b",
+  "yearToDate": "\\b(?:ytd|year[ -]to[ -]date)\\b"
 }
