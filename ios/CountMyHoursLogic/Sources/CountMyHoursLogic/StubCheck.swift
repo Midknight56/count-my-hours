@@ -140,7 +140,10 @@ public enum StubCheck {
         options: .caseInsensitive
     )
     private static let baseRateLabel = regex(#"\b(?:rate|reg(?:ular)?|base|straight[ -]time)\b"#, options: .caseInsensitive)
-    private static let rateWord = regex(#"\b(?:rate|hourly|per[ \t]+hour|taux|tarifa|rte)\b|/hr\b|@"#, options: .caseInsensitive)
+    private static let rateWord = regex(
+        #"(?<![\p{L}\p{N}_])(?:rate|hourly|per[ \t]+hour|taux|tarifa|rte)(?![\p{L}\p{N}_])|/hr(?![\p{L}\p{N}_])|@"#,
+        options: .caseInsensitive
+    )
     private static let overtimeLabel = regex(
         #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|extra)\b"#,
         options: .caseInsensitive
@@ -161,7 +164,7 @@ public enum StubCheck {
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
     public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil, device: Bool = false) -> CheckedStub {
-        checkStub(answer, sourceText: sourceText, device: device, model: false, readSlashDate: nil)
+        checkStub(answer, sourceText: sourceText, device: device, readSlashDate: nil)
     }
 
     /// Model facts must still name their evidence after shape repair. Numeric date order comes from the source.
@@ -176,7 +179,7 @@ public enum StubCheck {
             regularHours: quoted(answer.regularHours), overtimeHours: quoted(answer.overtimeHours),
             rate: quoted(answer.rate), gross: quoted(answer.gross)
         )
-        return checkStub(quotedAnswer, sourceText: sourceText, device: device, model: true,
+        return checkStub(quotedAnswer, sourceText: sourceText, device: device,
                          readSlashDate: device ? readSlashDate : nil)
     }
 
@@ -217,7 +220,7 @@ public enum StubCheck {
         return nil
     }
 
-    private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool, model: Bool,
+    private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
                                   readSlashDate: ((String, String) -> String?)?) -> CheckedStub {
         let period = device ? PayPeriodRange.slashPeriod(start: answer.periodStart, end: answer.periodEnd, source: sourceText) : nil
         var (start, end) = period ?? (
@@ -232,7 +235,7 @@ public enum StubCheck {
         var overtime = checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device)
         var rate = checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true)
         var gross = checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
-        if model && device {
+        if device {
             if let words = regular?.quote, overtimeLabel.first(in: words) != nil, regularLabel.first(in: words) == nil {
                 regular = nil
             }
@@ -241,9 +244,6 @@ public enum StubCheck {
                 rate = nil
             }
             if let sourceText, conflictingGross(sourceText) { gross = nil }
-        }
-        if let words = rate?.quote, !hasRateWord(in: words, source: sourceText) {
-            rate = nil
         }
         // Divide the scaled gross so a large rate times the minutes cannot overflow.
         if let minutes = regular?.value, minutes > 0, let gross, let cents = rate?.value,
@@ -254,24 +254,32 @@ public enum StubCheck {
                            rateCents: rate, grossCents: gross)
     }
 
-    private static func hasRateWord(in quote: String, source: String?) -> Bool {
+    private static func hasRateWord(in quote: String, source: String, covering token: NSRange? = nil) -> Bool {
         if rateWord.first(in: quote) != nil { return true }
-        guard let source else { return false }
+        guard let first = quote.unicodeScalars.first else { return false }
+        let text = source as NSString
+        let length = quote.utf16.count
+        let end = token.map { min(text.length, $0.location + length) } ?? text.length
+        var cursor = token.map { max(0, NSMaxRange($0) - length) } ?? 0
         let startsWithAt = quote.prefix(3).lowercased() == "at "
-        var search = source.startIndex..<source.endIndex
-        while let match = source.range(of: quote, options: .literal, range: search) {
-            // Keep one extra character so a word cut by the window cannot match.
-            let preceding = source[..<match.lowerBound].suffix(9)
-            let sameLine = String(preceding.reversed().prefix { !$0.isNewline }.reversed())
-            let lookback = sameLine.suffix(8)
-            let start = sameLine.utf16.count - lookback.utf16.count
-            // A quote starting with "at " can include the lookback before its amount.
-            if rateWord.all(in: sameLine).contains(where: { $0.range.location >= start })
+        while end - cursor >= length {
+            let match = text.range(of: quote, options: .literal, range: NSRange(location: cursor, length: end - cursor))
+            guard match.location != NSNotFound else { return false }
+            // Keep one extra code unit and the first character of the quote to check word boundaries.
+            let preceding = text.substring(with: NSRange(location: max(0, match.location - 9),
+                                                           length: min(9, match.location)))
+            let sameLine = preceding.components(separatedBy: .newlines).last!
+            let count = sameLine.utf16.count
+            let start = max(0, count - 8)
+            let lookback = (sameLine as NSString).substring(from: start)
+            if rateWord.all(in: sameLine + String(first)).contains(where: {
+                $0.range.location >= start && NSMaxRange($0.range) <= count
+            })
                 || lookback.lowercased().contains(" at ")
                 || (startsWithAt && lookback.last == " ") {
                 return true
             }
-            search = source.index(after: match.lowerBound)..<source.endIndex
+            cursor = match.location + 1
         }
         return false
     }
@@ -380,15 +388,21 @@ public enum StubCheck {
         }
         if rate && !device && premium.first(in: quote) != nil { return nil }
         let quoted = candidates(in: quote)
-        guard let source else { return quoted.isEmpty ? nil : quote }
+        guard let source else {
+            return !quoted.isEmpty && (!rate || !device || rateWord.first(in: quote) != nil) ? quote : nil
+        }
         if source.literallyContains(quote), !quote.jsTrimmed.isEmpty {
             if quoted.isEmpty {
-                guard !numberInQuote.all(in: quote).contains(where: matches) else { return nil }
+                guard !numberInQuote.all(in: quote).contains(where: matches),
+                      !rate || hasRateWord(in: quote, source: source) else { return nil }
                 return wordsFor(quote, sourceText: source, tokens: { numbers($0, device: device) }, matches: {
                     matches($0) && allowed($0, in: $0.text as String)
                 })
             }
-            return candidates(in: source).contains { evidenceCovers(quote, in: source, token: $0.range) } ? quote : nil
+            return candidates(in: source).contains {
+                evidenceCovers(quote, in: source, token: $0.range)
+                    && (!rate || hasRateWord(in: quote, source: source, covering: $0.range))
+            } ? quote : nil
         }
         // A reworded quote or a bare value needs one unambiguous matching amount in the pasted stub.
         guard device, quote.jsTrimmed.isEmpty || !quoted.isEmpty else { return nil }
@@ -397,14 +411,15 @@ public enum StubCheck {
         let original = source as NSString
         let start = token.range.location
         let amount = token[0]!
-        return start > 0 && original.character(at: start - 1) == 36 ? "$" + amount : amount
+        let words = start > 0 && original.character(at: start - 1) == 36 ? "$" + amount : amount
+        return !rate || hasRateWord(in: words, source: source, covering: token.range) ? words : nil
     }
 
     private static func checkNumber(_ field: Quoted<Double>?, sourceText: String?, max: Double, units: Double,
                                     device: Bool, rate: Bool = false) -> Quoted<Int>? {
-        guard let field, field.value.isFinite, (0...max).contains(field.value),
-              let words = numberWords(device ? asWritten(field.quote, in: sourceText) : field.quote,
-                                      source: sourceText, value: field.value, device: device, rate: rate),
+        guard let field, field.value.isFinite, (0...max).contains(field.value) else { return nil }
+        let quote = device ? sourceQuote(field.quote, in: sourceText) ?? asWritten(field.quote, in: sourceText) : field.quote
+        guard let words = numberWords(quote, source: sourceText, value: field.value, device: device, rate: rate),
               let whole = Int(exactly: jsRound(field.value * units)), whole <= maxSafeInteger else { return nil }
         return Quoted(value: whole, quote: words)
     }

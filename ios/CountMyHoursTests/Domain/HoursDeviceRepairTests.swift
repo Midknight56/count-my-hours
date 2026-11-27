@@ -121,11 +121,9 @@ struct HoursDeviceRepairTests {
     return .object(fields)
   }
 
-  @Test(arguments: ["stub", "stubphoto"])
-  func sharedPhoneStubBank(_ file: String) async throws {
+  @Test(arguments: ["shift", "stub", "stubphoto", "schedule", "paynote"])
+  func sharedPhoneBank(_ file: String) async throws {
     let url = AppInfo.sharedURL.appending(path: "fixtures/phone-bank/\(file).json")
-    // The bank was added on the PC branch.
-    guard FileManager.default.fileExists(atPath: url.path) else { return }
     let bank = try JSONValue(data: Data(contentsOf: url))
     let answers = try #require(bank["answers"]?.objectValue)
     let rows = try #require(bank["cases"]?.arrayValue)
@@ -133,23 +131,81 @@ struct HoursDeviceRepairTests {
       let id = try #require(row["id"]?.stringValue)
       let catalog = try #require(answers[id]?.arrayValue)
       let indices = try #require(row["replies"]?.arrayValue)
-      let steps = try indices.map { index in
+      let raw = try indices.map { index in
         let number = try #require(index.numberValue.flatMap { Int(exactly: $0) })
         try #require(catalog.indices.contains(number))
-        let raw = try #require(catalog[number].stringValue)
-        return FakeBackend.Step.answer(Self.stubReply(raw), source: .onDevice)
+        return try #require(catalog[number].stringValue)
       }
       let fixture = WorkspaceFixture()
       defer { fixture.cleanUp() }
-      let app = fixture.makeApp(steps: steps)
-      let actual = try stubFields(await app.runStubRead(row["input"]?["text"]?.stringValue)?.stub)
-      #expect(actual == row["expect"], Comment(rawValue: "\(id) \(indices)"))
+      let steps = raw.map { reply in
+        let text = file == "stub" || file == "stubphoto" ? Self.unfencedReply(reply) : reply
+        return FakeBackend.Step.answer(text, source: .onDevice)
+      }
+      let backend = FakeBackend(steps + [.fail(.badOutput)])
+      let app = fixture.makeApp(online: false, backend: backend)
+      let input = try #require(row["input"]?.objectValue)
+      let label = Comment(rawValue: "\(id) \(indices)")
+      let actual = try await phoneAnswer(file, input: input, raw: raw, app: app)
+      #expect(actual == row["expect"], label)
+      if file != "paynote" {
+        #expect(backend.requests.allSatisfy { $0.route == .device }, label)
+        #expect(raw.isEmpty ? backend.requests.isEmpty : (1...(raw.count + 1)).contains(backend.requests.count), label)
+      }
     }
   }
 
-  private static func stubReply(_ raw: String) -> String {
+  private func phoneAnswer(_ file: String, input: [String: JSONValue], raw: [String], app: AppModel) async throws -> JSONValue {
+    switch file {
+    case "shift":
+      let line = try #require(input["line"]?.stringValue)
+      let date = try #require(input["date"]?.stringValue)
+      let zone = try #require(input["zone"]?.stringValue)
+      if raw.isEmpty, let local = ShiftRules.readShiftByRules(line, today: date, zone: zone) {
+        return try JSONValue(data: JSONEncoder().encode(local))
+      }
+      let result = await app.runShift(CloudLine(line: line, date: date, weekday: ""),
+                                      spec: app.hoursSpec(.shift), zone: zone)
+      guard case let .answer(shifts, _, _, _) = result, !shifts.isEmpty else { return .null }
+      return try JSONValue(data: JSONEncoder().encode(shifts))
+    case "schedule":
+      let date = try #require(input["date"]?.stringValue)
+      // The schedule reader can validate recorded model text on a simulator.
+      let result = await app.runScheduleRead("Read the schedule.")
+      return .array((result?.days ?? []).map { day in
+        let date = DayRef.scheduleDate(day.day, today: date) ?? ""
+        var fields: [String: JSONValue] = ["date": .string(date), "start": .string(day.start), "end": .string(day.end)]
+        if day.start.isEmpty || day.end.isEmpty {
+          fields["hint"] = .string(S.t("s06.enter_times", ["day": plainAnswer(day.day)]))
+        } else if date.isEmpty {
+          fields["hint"] = .string(S.t("common.real_date"))
+        }
+        return .object(fields)
+      })
+    case "paynote":
+      // Replay the note validator and template used once the iOS note writer has a model answer.
+      let kind = try #require(input["kind"]?.stringValue)
+      try #require(Slots.cloudBody(kind: kind, tone: "polite") != nil)
+      let notes = raw.compactMap { try? JSONDecoder().decode(Note.self, from: Data(Self.unfencedReply($0).utf8)) }
+      let template = try HoursNote.template(model: notes.first(where: Slots.checkNote), shared: AppInfo.sharedURL)
+      return try JSONValue(data: JSONEncoder().encode(template))
+    default:
+      return try stubFields(await app.runStubRead(input["text"]?.stringValue)?.stub)
+    }
+  }
+
+  private static func unfencedReply(_ raw: String) -> String {
     let fenced = raw.firstMatch(of: #/```json\s*([\s\S]*?)```/#)
     return fenced.map { String($0.1) } ?? raw
+  }
+
+  @Test func scheduleCanCheckThePrintedClocksItRequested() async {
+    let answer = #"{"days":[{"day":"Mon 10/12","start_written":"10:00 PM","end_written":"6:00","start":"22:00","end":"06:00"}]}"#
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp(steps: [.answer(answer, source: .onDevice)], online: false)
+    let result = await app.runScheduleRead("Copy the printed clocks.", writtenClocks: true)
+    #expect(result?.days == [ScheduleAnswer.Day(day: "Mon 10/12", start: "22:00", end: "06:00")])
   }
 
   @Test func sharedDeviceAnswers() async throws {
@@ -160,7 +216,7 @@ struct HoursDeviceRepairTests {
         defer { fixture.cleanUp() }
         // The historical stub replies used Markdown fences. Replay the same fields as generated content.
         let isStub = row.read == "stub" || row.read == "stubphoto"
-        let reply = isStub ? Self.stubReply(raw) : raw
+        let reply = isStub ? Self.unfencedReply(raw) : raw
         let app = fixture.makeApp(steps: Array(repeating: .answer(reply, source: .onDevice), count: 2))
         let actual: JSONValue
         switch row.read {
@@ -181,12 +237,7 @@ struct HoursDeviceRepairTests {
         default:
           actual = stubValues(await app.runStubRead(row.args["text"])?.stub)
         }
-        // The older recount predates quote folding and leaves regular hours and gross blank for stub-05.
-        let beforeFolding: JSONValue = .array([.string("2026-10-01"), .string("2026-10-14"), .null, .null, .null, .null])
-        let expected: JSONValue = row.id == "cmh-stub-05" && row.expected == beforeFolding
-          ? .array([.string("2026-10-01"), .string("2026-10-14"), .number(4320), .null, .null, .number(144300)])
-          : row.expected
-        #expect(actual == expected, Comment(rawValue: row.id))
+        #expect(actual == row.expected, Comment(rawValue: row.id))
       }
     }
   }

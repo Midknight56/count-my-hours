@@ -122,7 +122,8 @@ extension AppModel {
 
   private func checkHoursJSON<Value: Sendable>(
     _ spec: FeatureSpec, prompt: String, files: [FilePart] = [], approved: Bool = false,
-    rule: String, check: @escaping @Sendable (JSONValue, AnswerSource) -> Value?
+    writtenScheduleClocks: Bool = false, rule: String,
+    check: @escaping @Sendable (JSONValue, AnswerSource) -> Value?
   ) async -> HoursReadResult<Value> {
     guard let feature = HoursFeature(rawValue: spec.id),
           let sharedSchema = guards[spec.id + ".schema.json"] else { return .failed(.badRequest) }
@@ -137,7 +138,7 @@ extension AppModel {
                        leftOut: answer.leftOut ?? [])
       }
 
-      let deviceSchema = HoursReadShape.schema(for: feature, shared: sharedSchema)
+      let deviceSchema = writtenScheduleClocks ? HoursReadShape.schema(for: feature, shared: sharedSchema) : sharedSchema
       let repair = spec.deviceSalvage
       let shape: @Sendable (String, AnswerSource) -> HoursReadShape? = { text, source in
         let schema = source == .onDevice ? deviceSchema : sharedSchema
@@ -203,11 +204,14 @@ extension AppModel {
     // The scripted device handles the fixture as text because the router accepts files only on cloud routes.
     if HoursDemo.scriptSchedule(picture, on: self) { files = [] }
     #endif
-    return await runScheduleRead(prompt, files: files)
+    return await runScheduleRead(prompt, files: files, writtenClocks: true)
   }
 
-  func runScheduleRead(_ prompt: String, files: [FilePart] = []) async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?, droppedDays: [String])? {
+  /// Use the extended schema when the prompt asks for the printed clocks.
+  func runScheduleRead(_ prompt: String, files: [FilePart] = [], writtenClocks: Bool = false)
+    async -> (days: [ScheduleAnswer.Day], side: SourceChip.Side?, droppedDays: [String])? {
     let result = await checkHoursJSON(hoursSpec(.schedule), prompt: prompt, files: files,
+                                      writtenScheduleClocks: writtenClocks,
                                       rule: "Copy the written times for each day.") { value, source in
       guard let schedule = try? JSONDecoder().decode(ScheduleAnswer.self, from: Data(value.serialized().utf8))
       else { return nil as [ScheduleAnswer.Day]? }
@@ -301,10 +305,11 @@ extension AppModel {
     HoursDemo.scriptShift(input, on: self, reviewed: spec.mode == .onlyInCloud)
     #endif
     return await checkHoursJSON(spec, prompt: prompt, approved: approved,
-                                rule: "Use only the exact time words in the line.") { value, _ in
+                                rule: "Use only the exact time words in the line.") { value, source in
       guard let answer = try? JSONDecoder().decode(ShiftAnswer.self, from: Data(value.serialized().utf8))
       else { return nil }
-      return try? ShiftCheck.checkShiftLine(input.line, answer: answer, today: input.date, zone: zone)
+      return try? ShiftCheck.checkShiftLine(input.line, answer: answer, today: input.date, zone: zone,
+                                            deviceAnswer: source == .onDevice)
     }
   }
 

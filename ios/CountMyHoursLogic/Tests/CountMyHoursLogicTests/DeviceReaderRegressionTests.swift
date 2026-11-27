@@ -115,7 +115,7 @@ struct DeviceReaderRegressionTests {
         #expect(stub.grossCents?.value == 144_300)
     }
 
-    @Test("The column aligned stub keeps hours and gross and leaves the rate blank")
+    @Test("The column aligned stub keeps regular hours and gross and refuses cropped overtime evidence")
     func columnAlignedStub() {
         let source = """
         Regular       72.00     1,332.00
@@ -135,7 +135,7 @@ struct DeviceReaderRegressionTests {
         #expect(stub.periodStart?.value == "2026-10-01")
         #expect(stub.periodEnd?.value == "2026-10-14")
         #expect(stub.regularMinutes?.value == 4_320)
-        #expect(stub.overtimeMinutes?.value == 240)
+        #expect(stub.overtimeMinutes == nil)
         #expect(stub.rateCents == nil)
         #expect(stub.grossCents?.value == 144_300)
         let cropped = StubAnswer(rate: .init(value: 1.5, quote: "1.5"))

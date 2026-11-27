@@ -75,6 +75,21 @@ struct StubFoldQuoteTests {
     }
 
     @Test(arguments: [false, true])
+    func rateEvidenceMustSupportTheSameAmountOccurrence(_ model: Bool) throws {
+        let raw = #"{"rate":{"value":18.50,"quote":"18.50"}}"#
+        let source = "Overtime rate 18.50\nRegular 18.50"
+        #expect(try checkedStub(raw, source: source, model: model).rateCents == nil)
+        #expect(try checkedStub(raw, source: "18.50\nrate 18.50", model: model).rateCents?.value == 1_850)
+    }
+
+    @Test func typedRateDoesNotNeedARateWord() {
+        let field = Quoted(value: 18.5, quote: "18.50")
+        let answer = StubAnswer(rate: field)
+        #expect(StubCheck.checkStub(answer).rateCents == Quoted(value: 1_850, quote: field.quote))
+        #expect(StubCheck.checkStub(answer, device: true).rateCents == nil)
+    }
+
+    @Test(arguments: [false, true])
     func refusesRateWhenRegularPayExceedsGross(_ model: Bool) throws {
         let raw = #"{"rate": {"value": 1332, "quote": "Rate 1,332.00"}, "period_end": {"value": "Oct 14, 2026", "quote": "Oct 14, 2026"}, "gross": {"value": 1443, "quote": "Gross pay 1,443.00"}, "period_start": {"quote": "Oct 1, 2026", "value": "Oct 1, 2026"}, "regular_hours": {"value": 72, "quote": "Regular 72.00"}, "overtime_hours": {"value": 4, "quote": "Overtime 1.5x"}}"#
         let source = Self.source.replacingOccurrences(of: "1,332.00", with: "Rate 1,332.00")

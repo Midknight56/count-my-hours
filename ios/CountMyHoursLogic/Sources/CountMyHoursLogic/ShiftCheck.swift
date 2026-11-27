@@ -77,7 +77,7 @@ public struct CloudLine: Codable, Equatable, Sendable {
 
 public enum ShiftCheck {
     private static let writtenTime = regex(
-        #"(?<![A-Za-z0-9_])([0-9]{1,2})(?::([0-5][0-9]))?(?:\#(jsSpace)*([ap])(?:\.?m\.?)?(?![A-Za-z0-9_]))?(?![0-9:])"#,
+        #"(?<![A-Za-z0-9_])([0-9]{1,2})(?::([0-5][0-9]))?(?:\#(jsSpace)*([ap])(?:\.?m\.?)?(?![A-Za-z0-9_]))?(?![0-9:]|m\b)"#,
         options: .caseInsensitive
     )
     private static let timePart = regex(#"[\p{L}\p{N}:]"#)
@@ -109,6 +109,7 @@ public enum ShiftCheck {
         #"(?<![A-Za-z0-9_])([0-9]+(?:\.[0-9]+)?)[ -]*(minutes?|mins?|hours?|hrs?)(?![A-Za-z0-9_])"#,
         options: .caseInsensitive
     )
+    private static let attachedBreakMinutes = regex(#"\b([0-9]+(?:\.[0-9]+)?)m\b"#, options: .caseInsensitive)
     private static let ones = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
     private static let small = ones + ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
     private static let tens = ["twenty", "thirty", "forty", "fifty"]
@@ -162,7 +163,9 @@ public enum ShiftCheck {
             previousEnd = breakRegionEnd
             if writtenBreak == nil, item.breakMinutes > 0 {
                 let evidence = item.quotes.breakMinutes ?? line
-                guard line.literallyContains(evidence), breakAppears(in: evidence, minutes: item.breakMinutes) else { return nil }
+                guard line.literallyContains(evidence),
+                      breakAppears(in: evidence, minutes: item.breakMinutes,
+                                   hasBreakQuote: item.quotes.breakMinutes != nil) else { return nil }
             }
             let pause = writtenBreak ?? item.breakMinutes
 
@@ -276,14 +279,17 @@ public enum ShiftCheck {
         return timePart.first(in: text.substring(with: NSRange(location: index, length: 1))) != nil
     }
 
-    private static func breakAppears(in quote: String, minutes: Int) -> Bool {
+    private static func breakAppears(in quote: String, minutes: Int, hasBreakQuote: Bool) -> Bool {
         if halfHour.first(in: quote) != nil { return minutes == 30 }
         if oneHour.first(in: quote) != nil { return minutes == 60 }
         if quarterHour.first(in: quote) != nil { return minutes == 15 }
-        return numericBreak.all(in: spokenNumbers(quote)).contains { match in
+        let written = numericBreak.all(in: spokenNumbers(quote)).contains { match in
             let value = Double(match[1]!)!
             let unit = match[2]!.lowercased().hasPrefix("h") ? 60.0 : 1.0
             return value * unit == Double(minutes)
         }
+        return written || (hasBreakQuote && attachedBreakMinutes.all(in: quote).contains {
+            $0[1].flatMap(Double.init) == Double(minutes)
+        })
     }
 }
