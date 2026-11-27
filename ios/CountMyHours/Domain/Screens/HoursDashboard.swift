@@ -14,6 +14,7 @@ struct HoursDashboard: View {
 
   @State private var pages: [Page] = []
   @State private var opened = false
+  @State private var selectedDay: String?
 
   var body: some View {
     @Bindable var nav = nav
@@ -73,8 +74,8 @@ struct HoursDashboard: View {
     #endif
     case .home:
       HoursWeekScreen(workspace: workspace, add: { pages.append(.addShift) }, schedule: { pages.append(.schedule) },
-                      check: { openStub(app.hoursSettings?.period(on: app.today())) },
-                      openShift: { pages.append(.shift($0)) })
+                      check: { openStub(app.hoursSettings?.period(on: selectedDay ?? app.today())) },
+                      openShift: { pages.append(.shift($0)) }, selectedDay: $selectedDay)
     case .stubs:
       HoursStubsScreen(check: openStub, open: { pages.append(.verdict($0)) })
     case .record:
@@ -87,7 +88,10 @@ struct HoursDashboard: View {
   @ViewBuilder private func screen(_ page: Page) -> some View {
     switch page {
     case .addShift:
-      HoursAddShiftScreen(back: back)
+      HoursAddShiftScreen(back: back, saved: { day in
+        selectedDay = day
+        back()
+      })
     case .schedule:
       HoursScheduleScreen(back: back, type: { pages[pages.count - 1] = .addShift }, edit: { pages.append(.shift($0)) })
     case let .shift(id):

@@ -9,18 +9,17 @@ struct HoursWeekScreen: View {
   let schedule: () -> Void
   let check: () -> Void
   let openShift: (String) -> Void
-  @State private var week: String?
+  @Binding var selectedDay: String?
 
   static func scheduleKey(canReadSchedulePhoto: Bool) -> String {
     canReadSchedulePhoto ? "s03.schedule" : "s03.schedule_typed"
   }
 
   private var firstDay: String {
-    if let week { return week }
-    let now = app.today()
+    let dayToShow = selectedDay ?? app.today()
     let starts = app.hoursSettings?.weekStart ?? 1
-    let day = (try? DayRef.weekday(now)) ?? starts
-    return (try? DayRef.addDays(now, -((day - starts + 7) % 7))) ?? now
+    let day = (try? DayRef.weekday(dayToShow)) ?? starts
+    return (try? DayRef.addDays(dayToShow, -((day - starts + 7) % 7))) ?? dayToShow
   }
 
   var body: some View {
@@ -32,7 +31,7 @@ struct HoursWeekScreen: View {
       return ((try? Time.splitShiftDays(shift.input.timing)) ?? []).contains { days.contains($0.date) }
     }
     let dayMinutes = workedDays(shifts)
-    let period = app.hoursSettings?.period(on: app.today())
+    let period = app.hoursSettings?.period(on: selectedDay ?? app.today())
     let weekTotal = days.reduce(0) { $0 + dayMinutes[$1, default: 0] }
     let periodTotal = period.flatMap { period in
       try? app.hoursSettings?.totals(shifts, in: period).loggedMinutes
@@ -81,7 +80,7 @@ struct HoursWeekScreen: View {
         VStack(spacing: T.space.tight) {
           HoursValue(key: "s03.period_hours", value: periodTotal.map(HoursFormat.hours) ?? S.t("s08.blank"), large: true)
           if let period, let next = try? DayRef.addDays(period.end, 1) {
-            HoursValue(key: "s03.next_payday", value: HoursFormat.day(next), large: true)
+            HoursValue(key: "s03.next_period_start", value: HoursFormat.day(next), large: true)
           }
         }
       }
@@ -103,7 +102,9 @@ struct HoursWeekScreen: View {
     }
   }
 
-  private func move(_ days: Int) { week = try? DayRef.addDays(firstDay, days) }
+  private func move(_ days: Int) {
+    if let day = try? DayRef.addDays(selectedDay ?? app.today(), days) { selectedDay = day }
+  }
 
   private func workedDays(_ shifts: [Shift]) -> [String: Int] {
     var result: [String: Int] = [:]

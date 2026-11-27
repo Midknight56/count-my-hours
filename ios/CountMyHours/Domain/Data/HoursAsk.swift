@@ -2,8 +2,7 @@ import Foundation
 import HybridKit
 import Observation
 
-/// The one cloud ask on screen. A feature's first cloud send waits here until the person presses Send or Not now on the
-/// send sheet; Send keeps the feature's yes, so later sends of that feature go up without the sheet (as web's askUp).
+/// The one cloud ask on screen. Each send waits here until the person presses Send or Not now on the send sheet.
 @MainActor @Observable
 final class HoursAsk {
   static let shared = HoursAsk()
@@ -27,14 +26,9 @@ final class HoursAsk {
 }
 
 extension AppModel {
-  /// True when this send may go up: the feature's saved yes logs it, else the send sheet asks (its Send logs it).
-  /// A send with a picture asks every time, and the sheet holds Send until the image tick.
+  /// The send sheet logs the exact request when the person presses Send.
   func askBeforeCloud(_ request: SendRequest) async -> Bool {
-    if !request.files.isEmpty { return await HoursAsk.shared.ask(request) }
-    if consent.textFeatures.contains(request.feature) { return recordSend(request) }
-    guard await HoursAsk.shared.ask(request) else { return false }
-    consent.textFeatures.append(request.feature)
-    return saveConsent()
+    await HoursAsk.shared.ask(request)
   }
 
   /// The send sheet already logged this exact text for this feature.

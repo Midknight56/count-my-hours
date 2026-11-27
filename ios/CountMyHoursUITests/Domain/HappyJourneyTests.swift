@@ -3,7 +3,7 @@ import XCTest
 @MainActor
 final class HappyJourneyTests: HoursUITestCase {
   func testTwoWeeksToPayStubNoteAndExport() {
-    let app = launchHours()
+    let app = launchHours(today: "2026-12-14")
     _ = text("Set up your hours", in: app)
     enter("15", in: "s02.rate", using: app)
     tap("s02.period", in: app)
@@ -20,6 +20,8 @@ final class HappyJourneyTests: HoursUITestCase {
       tap("s04.read", in: app)
       tap("s04.save", in: app)
     }
+    XCTAssertEqual(text("s03.week_total", in: app).label, "17.5")
+    XCTAssertEqual(text("s03.next_period_start.value", in: app).label, "Nov 16")
 
     tap("s03.check_stub", in: app)
     tap("s08.paste", in: app)

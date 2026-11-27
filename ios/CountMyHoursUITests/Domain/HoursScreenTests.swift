@@ -2,11 +2,11 @@ import XCTest
 
 @MainActor
 class HoursUITestCase: XCTestCase {
-  func launchHours(_ flags: String...) -> XCUIApplication {
+  func launchHours(today: String = "2026-11-02", _ flags: String...) -> XCUIApplication {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-fakeModel", "-screen", "S2", "-AppleLocale", "en_US",
-                           "-hoursToday", "2026-11-02"] + flags
+                           "-hoursToday", today] + flags
     largestText(app)
     app.launch()
     return app
@@ -74,10 +74,10 @@ final class HoursScreenTests: HoursUITestCase {
 
   func testS03Week() {
     show("S03-empty", title: "Week", checks: ["No shifts logged this week."])
-    let logged = show("S03-logged", title: "Week", checks: ["Hours this week", "Hours this pay period", "Next payday"])
+    let logged = show("S03-logged", title: "Week", checks: ["Hours this week", "Hours this pay period", "Next pay period starts"])
     assertShiftRow(in: logged)
-    XCTAssertEqual(text("s03.next_payday.value", in: logged).label, "Nov 16")
-    show("S03-short", title: "Week", checks: ["Hours this week", "Next payday"])
+    XCTAssertEqual(text("s03.next_period_start.value", in: logged).label, "Nov 16")
+    show("S03-short", title: "Week", checks: ["Hours this week", "Next pay period starts"])
   }
 
   func testS04AddShift() {

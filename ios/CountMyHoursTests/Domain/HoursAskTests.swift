@@ -3,8 +3,31 @@ import HybridKit
 import Testing
 @testable import CountMyHours
 
-@MainActor
+@MainActor @Suite(.serialized)
 struct HoursAskTests {
+  @Test func aSecondNoteWaitsForApprovalEvenWithRememberedConsent() async throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp()
+    let feature = HoursFeature.note
+    app.consent.textFeatures = [feature.rawValue]
+    try #require(app.saveConsent())
+
+    for text in ["A payroll draft", "A second payroll draft"] {
+      let request = AppModel.SendRequest(feature: feature.rawValue, title: feature.title, modelName: "light", text: text)
+      let count = app.payloads.count
+      let approval = Task { await app.askBeforeCloud(request) }
+      for _ in 0..<1000 where HoursAsk.shared.request == nil { await Task.yield() }
+      #expect(HoursAsk.shared.request?.id == request.id)
+      #expect(app.payloads.count == count)
+      let send = count == 0
+      if send { #expect(app.recordSend(request)) }
+      HoursAsk.shared.finish(send)
+      #expect(await approval.value == send)
+    }
+    #expect(app.payloads.map(\.displayText) == ["A payroll draft"])
+  }
+
   /// A send with a picture shows on the sheet every time (the sheet holds Send until the image tick), and its Send
   /// never becomes a saved yes for the feature.
   @Test func aPictureAsksOnTheSheetEveryTimeAndKeepsNoYes() async {

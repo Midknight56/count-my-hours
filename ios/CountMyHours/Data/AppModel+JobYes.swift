@@ -21,11 +21,12 @@ extension AppModel {
   }
 
   /// Call when the person approves the exact payload shown in the consent sheet.
-  func enqueue(kind: String, feature: String, payload: String) async throws {
+  func enqueue(kind: String, feature: String, payload: String, ruleSourceName: String? = nil) async throws {
     guard !deletingData, !accountSwitching, await jobStore.loadError == nil else { return }
     let job = try await queue.enqueue(kind: kind, feature: feature, payload: payload, approved: true)
     var next = consent
-    next.fileGrants.append(.init(workId: job.id, payloadSha256: Self.sha(payload), promptVersion: 1, grantedAt: Dates.stamp()))
+    next.fileGrants.append(.init(workId: job.id, payloadSha256: Self.sha(payload), promptVersion: 1, grantedAt: Dates.stamp(),
+                                 ruleSourceName: ruleSourceName))
     guard commitPrivate([("consent", "self", next)]) else {
       try await queue.remove(id: job.id)
       return

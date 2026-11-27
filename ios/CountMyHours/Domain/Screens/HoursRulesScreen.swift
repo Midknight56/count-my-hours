@@ -7,6 +7,7 @@ struct HoursRulesScreen: View {
   let back: () -> Void
   @State private var adding = false
   @State private var showFile = false
+  @State private var sourceName = ""
   @State private var page = ""
   @State private var reading = false
   @State private var message: String?
@@ -40,6 +41,7 @@ struct HoursRulesScreen: View {
       HoursAction(key: "s12.add", primary: true) { adding = true }
       if adding {
         Text(S.t("up.free_line")).font(T.small).foregroundStyle(T.p.secondText)
+        HoursField(key: "s12.source", value: $sourceName)
         HoursField(key: "s12.page", value: $page, multiline: true).focused($entering)
       }
       if let message { Text(S.t(message)).font(T.small) }
@@ -104,10 +106,12 @@ struct HoursRulesScreen: View {
     sending = nil
     let before = app.hoursCards.count
     let input = page
+    let source = sourceName
     Task {
-      if await app.sendRules(request, page: input) {
+      if await app.sendRules(request, page: input, sourceName: source) {
         adding = false
         page = ""
+        sourceName = ""
         if app.online && app.flags.isCloudOn && app.hoursCards.count == before { message = "s12.no_cards" }
       } else {
         message = "err.save"

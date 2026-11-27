@@ -130,6 +130,7 @@ struct HoursShiftPickers: View {
 struct HoursAddShiftScreen: View {
   @Environment(AppModel.self) private var app
   let back: () -> Void
+  let saved: (String) -> Void
   @State private var line = ""
   @State private var drafts: [HoursShiftDraft] = []
   @State private var source = ShiftSource.picker
@@ -281,8 +282,11 @@ struct HoursAddShiftScreen: View {
 
   private func save() {
     let inputs = drafts.compactMap { $0.input(Dates.newId(), source: source, zone: app.hoursZone) }
-    guard inputs.count == drafts.count, app.addShifts(inputs) else { problem = "s04.bad_shift"; return }
-    back()
+    guard inputs.count == drafts.count, let day = inputs.map(\.date).max(), app.addShifts(inputs) else {
+      problem = "s04.bad_shift"
+      return
+    }
+    saved(day)
   }
 }
 

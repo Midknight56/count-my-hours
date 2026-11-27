@@ -49,6 +49,7 @@ nonisolated enum HoursReadResult<Value> {
 private nonisolated struct HoursRulesJobResult: Codable {
   let cards: [RuleAnswer.Card]
   let readSource: AnswerSource?
+  let sourceName: String?
 }
 
 extension AppModel {
@@ -367,15 +368,17 @@ extension AppModel {
   }
 
   /// Called after Send on the sheet: the page is queued with a consent record for exactly that page.
-  func sendRules(_ request: SendRequest, page: String) async -> Bool {
+  func sendRules(_ request: SendRequest, page: String, sourceName: String = "") async -> Bool {
     guard let again = rulesSendRequest(page), again.text == request.text,
           let body = RuleCheck.cloudBody(page, deviceOnly: hoursNames.privateText) else { return false }
     await prepareHoursQueue()
     await queueChain?.value
     guard !accountSwitching, !deletingData else { return false }
     let before = Set(jobs.map(\.id))
+    let source = sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
     do {
-      try await enqueue(kind: "f4_rules", feature: HoursFeature.rules.rawValue, payload: body.text)
+      try await enqueue(kind: "f4_rules", feature: HoursFeature.rules.rawValue, payload: body.text,
+                        ruleSourceName: source.isEmpty ? nil : source)
     } catch {
       return false
     }
@@ -396,12 +399,14 @@ extension AppModel {
     let heavy = config.modelList(ModelLists.heavyKey)
     var spec = hoursSpec(.rules)
     spec.cloudModels = heavy.isEmpty ? [model] : heavy
+    let sourceName = consent.fileGrants.first { $0.workId == job.id }?.ruleSourceName
     // The send sheet showed this exact prompt before the job was queued, so the send is only logged.
     let result = await hoursAnswer(spec, prompt: prompt, approved: true, generating: HoursRulesAnswer.self)
     guard let answer = result.answer else { throw HybridError(result.failure ?? .other) }
     let checked = RuleCheck.checkRules(job.payload, answer: answer.value.checkedInput, data: data)
     let safe = checked.filter { !containsHoursPrivateText($0.quote) && !HoursWords.hasAccusation($0.quote) }
-    let output = HoursRulesJobResult(cards: safe, readSource: answer.sourceReported ? answer.source : nil)
+    let output = HoursRulesJobResult(cards: safe, readSource: answer.sourceReported ? answer.source : nil,
+                                     sourceName: sourceName)
     return String(decoding: try JSONEncoder().encode(output), as: UTF8.self)
   }
 
@@ -413,8 +418,8 @@ extension AppModel {
       let cards: [(String, String, any Encodable)] = checked.enumerated().compactMap { index, card in
         guard !containsHoursPrivateText(card.quote), !HoursWords.hasAccusation(card.quote) else { return nil }
         let id = "\(job.id)-\(index)"
-        let output = HoursRuleCard(id: id, topic: card.topic, quote: card.quote, sourceName: S.t("s12.page"))
-        return (Self.cardsKind, id, output)
+        let saved = HoursRuleCard(id: id, topic: card.topic, quote: card.quote, sourceName: output.sourceName ?? S.t("s12.page"))
+        return (Self.cardsKind, id, saved)
       }
       let saved = commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id, ruleSource: output.readSource))])
       log("hours_rules_read", ["source": .word("cloud"), "cards": .number(min(999, cards.count)),

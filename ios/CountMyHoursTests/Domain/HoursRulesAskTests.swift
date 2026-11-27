@@ -57,7 +57,8 @@ struct HoursRulesAskTests {
 
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
-    let app = fixture.makeApp(steps: [.answer(answer, source: .inCloud)])
+    let backend = FakeBackend([.answer(answer, source: .inCloud)])
+    let app = fixture.makeApp(backend: backend)
     let settings = HoursSettings(rate: 15, currency: "USD", periodKind: .weekly, periodAnchor: app.today(),
                                  weekStart: 1, overtime: .none, rounding: .none)
     try #require(app.startHours(settings, names: HoursNames(ownName: "Alex Lee", employerName: "Elm Street Diner",
@@ -68,13 +69,16 @@ struct HoursRulesAskTests {
     try #require(app.flags.isCloudOn)
 
     let request = try #require(app.rulesSendRequest(page))
-    try #require(await app.sendRules(request, page: page))
+    #expect(!request.text.contains("Example source"))
+    try #require(await app.sendRules(request, page: page, sourceName: " Example source "))
     for _ in 0..<20 where app.jobs.contains(where: { $0.feature == "f4_rules" && $0.status != .done }) {
       await app.runQueue()
       try await Task.sleep(for: .milliseconds(50))
     }
     for job in app.jobs { _ = app.applyHoursRulesJob(job) }
+    #expect(backend.requests.map(\.prompt) == [request.text])
     #expect(app.hoursCards.map { ["topic": $0.topic, "quote": $0.quote] } == expected)
+    #expect(app.hoursCards.allSatisfy { $0.sourceName == "Example source" })
     #expect(app.telemetry.ring.contains { $0.name == "hours_rules_read" })
   }
 }

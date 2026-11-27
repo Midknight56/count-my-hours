@@ -1,4 +1,5 @@
 import Foundation
+import HybridKit
 
 nonisolated enum HoursWords {
   static let weekdays = ["s02.sunday", "s02.monday", "s02.tuesday", "s02.wednesday", "s02.thursday", "s02.friday", "s02.saturday"]
@@ -10,6 +11,31 @@ nonisolated enum HoursWords {
 
   static func text(_ key: String) -> String {
     HoursPlatformWord.table.table[key] ?? S.t(key)
+  }
+
+  @MainActor static func featureTitle(_ id: String) -> String {
+    if id == AIService.probe { return S.t("ledger.probe") }
+    return HoursFeature(rawValue: id)?.title ?? S.t("ledger.task")
+  }
+
+  static func jobFailure(_ failure: FailureKind) -> String {
+    switch failure {
+    case .rateLimited: text("ledger.rate_limited")
+    case .serverBusy: text("ledger.server_busy")
+    case .offline: S.t("wait.signal")
+    case .unauthenticated: S.t("ledger.blocked")
+    case .appCheck, .forbidden, .badRequest, .guardrail: S.t("err.cloud_refused")
+    case .tooLarge, .contextTooLong: text("ledger.request_too_long")
+    case .deviceMissing: S.t("gate.phone_none")
+    case .deviceCheckFailed: S.t("gate.check_failed")
+    case .deviceBusy, .deviceQuota: text("ledger.device_busy")
+    case .background: text("ledger.background")
+    case .badOutput: text("ledger.bad_output")
+    case .timeout: text("ledger.timeout")
+    case .cloudOff: S.t("err.cloud_help_off")
+    case .declined: S.t("ledger.cancelled")
+    case .modeForbidden, .other: text("ledger.could_not_finish")
+    }
   }
 
   static let screenKeys: Set<String> = {

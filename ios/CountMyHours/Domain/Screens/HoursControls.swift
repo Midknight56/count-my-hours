@@ -133,7 +133,7 @@ struct HoursValue: View {
 
   var body: some View {
     HStack(alignment: .firstTextBaseline) {
-      Text(S.t(key)).font(large ? T.body : T.smallBold).foregroundStyle(large ? T.p.text : T.p.secondText)
+      Text(HoursWords.text(key)).font(large ? T.body : T.smallBold).foregroundStyle(large ? T.p.text : T.p.secondText)
       Spacer(minLength: T.gap)
       Text(value).font(large ? T.money(17, .semibold) : T.moneySmall).multilineTextAlignment(.trailing)
         .accessibilityIdentifier(id ?? key + ".value")
