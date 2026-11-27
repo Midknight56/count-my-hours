@@ -86,7 +86,8 @@ struct ParityCountTests {
         // Shell fixtures: the app target replays them (BytesFixtureTests, WorkspaceFieldsTests, PersonalScanTests), not this package.
         let shellFixtures: Set = ["logic/bytes_text.json", "logic/personal_scan.json", "workspace-fields.ts", "workspace_fields.sample.json"]
         // HoursDeviceRepairTests replays these captures through the app's model routes.
-        let appReadFixtures: Set = ["ai/device-read-sweep.json", "ai/phone-recount.json"]
+        let appReadFixtures: Set = ["ai/device-read-sweep.json", "ai/phone-recount.json",
+                                       "phone-bank/stub.json", "phone-bank/stubphoto.json"]
         let unreplayed = fixturePaths.subtracting(replayPaths).subtracting(shellFixtures).subtracting(appReadFixtures).sorted()
         let missing = replayPaths.subtracting(fixturePaths).sorted()
         #expect(unreplayed.isEmpty, "No replay for: \(unreplayed)")
