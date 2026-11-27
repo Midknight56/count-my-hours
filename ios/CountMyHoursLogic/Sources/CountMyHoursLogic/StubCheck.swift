@@ -148,7 +148,7 @@ public enum StubCheck {
                                       readSlashDate: @escaping (String, String) -> String?) -> CheckedStub {
         func quoted<Value>(_ field: Quoted<Value>?) -> Quoted<Value>? {
             guard let field, !field.quote.jsTrimmed.isEmpty,
-                  sourceText?.literallyContains(field.quote) ?? true else { return nil }
+                  sourceText.map({ folded($0).literallyContains(folded(field.quote)) }) ?? true else { return nil }
             return field
         }
         let quotedAnswer = StubAnswer(
@@ -158,6 +158,18 @@ public enum StubCheck {
         )
         return checkStub(quotedAnswer, sourceText: sourceText, device: device,
                          readSlashDate: device ? readSlashDate : nil)
+    }
+
+    private static let labelColon = regex(#"(?<=\p{L}):(?="# + jsSpace + #"|\z)"#)
+    private static let spaceRun = regex(jsSpace + "+")
+
+    /// A quote may differ from the stub only in letter case, runs of spaces, and a colon after a label word.
+    static func folded(_ text: String) -> String {
+        let lower = text.lowercased() as NSString
+        let noColon = labelColon.stringByReplacingMatches(in: lower as String, range: NSRange(location: 0, length: lower.length),
+                                                          withTemplate: "") as NSString
+        return spaceRun.stringByReplacingMatches(in: noColon as String, range: NSRange(location: 0, length: noColon.length),
+                                                 withTemplate: " ").jsTrimmed
     }
 
     private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
