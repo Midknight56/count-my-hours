@@ -78,10 +78,6 @@
           "granted_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "rule_source_name": {
-            "type": "string",
-            "minLength": 1
           }
         }
       }

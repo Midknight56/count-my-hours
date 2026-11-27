@@ -136,15 +136,12 @@ struct Consent: Codable, Equatable {
     var payloadSha256: String
     var promptVersion: Int
     var grantedAt: String
-    /// The label to keep with the resulting cards. The model only receives the page.
-    var ruleSourceName: String? = nil
 
     enum CodingKeys: String, CodingKey {
       case workId = "work_id"
       case payloadSha256 = "payload_sha256"
       case promptVersion = "prompt_version"
       case grantedAt = "granted_at"
-      case ruleSourceName = "rule_source_name"
     }
   }
 

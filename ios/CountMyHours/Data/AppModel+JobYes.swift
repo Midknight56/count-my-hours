@@ -2,6 +2,10 @@ import CryptoKit
 import Foundation
 import HybridKit
 
+struct RuleSourceRecord: Codable {
+  let name: String
+}
+
 extension AppModel {
   func registerJob(kind: String, handler: @escaping CloudQueue.Handler) async {
     await queue.register(kind: kind) { [weak self, jobStore] job, model in
@@ -25,9 +29,12 @@ extension AppModel {
     guard !deletingData, !accountSwitching, await jobStore.loadError == nil else { return }
     let job = try await queue.enqueue(kind: kind, feature: feature, payload: payload, approved: true)
     var next = consent
-    next.fileGrants.append(.init(workId: job.id, payloadSha256: Self.sha(payload), promptVersion: 1, grantedAt: Dates.stamp(),
-                                 ruleSourceName: ruleSourceName))
-    guard commitPrivate([("consent", "self", next)]) else {
+    next.fileGrants.append(.init(workId: job.id, payloadSha256: Self.sha(payload), promptVersion: 1, grantedAt: Dates.stamp()))
+    var records: [(String, String, any Encodable)] = [("consent", "self", next)]
+    if let ruleSourceName {
+      records.append(("rule_source", job.id, RuleSourceRecord(name: ruleSourceName)))
+    }
+    guard commitPrivate(records) else {
       try await queue.remove(id: job.id)
       return
     }

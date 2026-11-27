@@ -39,6 +39,19 @@ struct JobYesTests {
     #expect(rig.app.jobs.first?.status == .done)
   }
 
+  @Test func sourceNameIsStoredOutsideTheConsentGrant() async throws {
+    let rig = Rig(online: false)
+    defer { rig.fixture.cleanUp() }
+    enableCloud(rig.app)
+    try await rig.app.enqueue(kind: "f4_rules", feature: "f4_rules", payload: "A rule page.",
+                              ruleSourceName: "Example source")
+    let grant = try #require(rig.app.consent.fileGrants.first)
+    let encoded = String(decoding: try JSONEncoder().encode(grant), as: UTF8.self)
+    #expect(!encoded.contains("rule_source_name"))
+    let job = try #require(rig.app.jobs.first)
+    #expect(rig.app.privateStore.get("rule_source", job.id, as: RuleSourceRecord.self)?.name == "Example source")
+  }
+
   @Test func aJobWhoseYesIsGoneNeverSends() async throws {
     let rig = Rig(online: false)
     defer { rig.fixture.cleanUp() }

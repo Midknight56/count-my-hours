@@ -399,7 +399,7 @@ extension AppModel {
     let heavy = config.modelList(ModelLists.heavyKey)
     var spec = hoursSpec(.rules)
     spec.cloudModels = heavy.isEmpty ? [model] : heavy
-    let sourceName = consent.fileGrants.first { $0.workId == job.id }?.ruleSourceName
+    let sourceName = privateStore.get("rule_source", job.id, as: RuleSourceRecord.self)?.name
     // The send sheet showed this exact prompt before the job was queued, so the send is only logged.
     let result = await hoursAnswer(spec, prompt: prompt, approved: true, generating: HoursRulesAnswer.self)
     guard let answer = result.answer else { throw HybridError(result.failure ?? .other) }
@@ -422,6 +422,7 @@ extension AppModel {
         return (Self.cardsKind, id, saved)
       }
       let saved = commitHours(cards + [("applied_job", job.id, AppliedJob(id: job.id, ruleSource: output.readSource))])
+      if saved { try? privateStore.remove("rule_source", job.id) }
       log("hours_rules_read", ["source": .word("cloud"), "cards": .number(min(999, cards.count)),
                                "result": .word(saved ? "success" : "failed")])
     }
