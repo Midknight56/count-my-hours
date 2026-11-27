@@ -25,9 +25,60 @@ struct StubFoldQuoteTests {
     }
 
     @Test(arguments: [false, true])
-    func refusesRateWhenRegularPayExceedsGross(_ model: Bool) throws {
-        let raw = #"{"rate": {"value": 1332, "quote": "1,332.00"}, "period_end": {"value": "Oct 14, 2026", "quote": "Oct 14, 2026"}, "gross": {"value": 1443, "quote": "Gross pay 1,443.00"}, "period_start": {"quote": "Oct 1, 2026", "value": "Oct 1, 2026"}, "regular_hours": {"value": 72, "quote": "Regular 72.00"}, "overtime_hours": {"value": 4, "quote": "Overtime 1.5x"}}"#
+    func dropsRateWhenTheQuoteHasNoRateWord(_ model: Bool) throws {
+        let raw = #"{"period_start": {"quote": "Oct 1, 2026", "value": "Oct 1, 2026"}, "period_end": {"value": "Oct 14, 2026", "quote": "Oct 14, 2026"}, "rate": {"value": 72, "quote": "Regular 72.00"}, "gross": {"value": 1443, "quote": "Gross pay 1,443.00"}, "regular_hours": {"quote": "Regular 32.00", "value": 32}, "overtime_hours": {"value": 4, "quote": "Overtime 1.5x 4.00"}}"#
         let stub = try checkedStub(raw, source: Self.source, model: model)
+        #expect(stub.rateCents == nil)
+        #expect(stub.overtimeMinutes?.value == 240)
+        #expect(stub.grossCents?.value == 144_300)
+    }
+
+    @Test(arguments: [false, true], [
+        ("Rate     18.50", "18.50"),
+        ("Rate\n18.50", "18.50"),
+        ("18.50 Rate", "18.50"),
+        ("Prorate 18.50", "Prorate 18.50"),
+        ("Prorate    18.50", "18.50"),
+        ("at $18.50", "at $18.50"),
+    ])
+    func dropsRateOutsideItsQuoteAndLookback(_ model: Bool, example: (source: String, quote: String)) throws {
+        let raw = #"{"rate":{"value":18.50,"quote":"\#(example.quote)"}}"#
+        #expect(try checkedStub(raw, source: example.source, model: model).rateCents == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func keepsBankB04RateWithAtSign(_ model: Bool) throws {
+        let raw = #"{"rate":{"value":20,"quote":"@ 20.00"}}"#
+        let source = "Holiday pay 8 hrs @ 30.00 = 240.00. Regular 32 hrs @ 20.00 = 640.00. Gross 880.00. 2026-10-05 to 2026-10-11"
+        #expect(try checkedStub(raw, source: source, model: model).rateCents == Quoted(value: 2_000, quote: "@ 20.00"))
+    }
+
+    @Test(arguments: [false, true], ["$18.50", "at $18.50"])
+    func keepsBankC01RateWithAtInLookback(_ model: Bool, quote: String) throws {
+        let raw = #"{"rate":{"value":18.5,"quote":"\#(quote)"}}"#
+        let source = "You worked 72 regular hours at $18.50"
+        #expect(try checkedStub(raw, source: source, model: model).rateCents == Quoted(value: 1_850, quote: quote))
+    }
+
+    @Test(arguments: [false, true])
+    func keepsBankC07RateWithRte(_ model: Bool) throws {
+        let raw = #"{"rate":{"value":18.5,"quote":"rte 18.5"}}"#
+        let source = "Hrs 7Z rte 18.5O grss 1332"
+        #expect(try checkedStub(raw, source: source, model: model).rateCents == Quoted(value: 1_850, quote: "rte 18.5"))
+    }
+
+    @Test(arguments: [false, true])
+    func keepsRateWithALabelEightCharactersBeforeTheQuote(_ model: Bool) throws {
+        let raw = #"{"rate":{"value":18.50,"quote":"18.50"}}"#
+        let stub = try checkedStub(raw, source: "RATE    18.50", model: model)
+        #expect(stub.rateCents == Quoted(value: 1_850, quote: "18.50"))
+    }
+
+    @Test(arguments: [false, true])
+    func refusesRateWhenRegularPayExceedsGross(_ model: Bool) throws {
+        let raw = #"{"rate": {"value": 1332, "quote": "Rate 1,332.00"}, "period_end": {"value": "Oct 14, 2026", "quote": "Oct 14, 2026"}, "gross": {"value": 1443, "quote": "Gross pay 1,443.00"}, "period_start": {"quote": "Oct 1, 2026", "value": "Oct 1, 2026"}, "regular_hours": {"value": 72, "quote": "Regular 72.00"}, "overtime_hours": {"value": 4, "quote": "Overtime 1.5x"}}"#
+        let source = Self.source.replacingOccurrences(of: "1,332.00", with: "Rate 1,332.00")
+        let stub = try checkedStub(raw, source: source, model: model)
         #expect(stub.rateCents == nil)
         #expect(stub.regularMinutes?.value == 4_320)
         #expect(stub.grossCents?.value == 144_300)
