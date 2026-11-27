@@ -143,9 +143,10 @@ public enum ShiftCheck {
         var shifts: [ProposedShift] = []
         var previousEnd = 0
         for (index, item) in answer.shifts.enumerated() {
+            let endClock = deviceAnswer && ["24:00", "2400"].contains(item.end.jsTrimmed) ? "00:00" : item.end
             let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: previousEnd)
             guard let firstQuoteEnd,
-                  let endQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.end, time: item.end, from: firstQuoteEnd) else { return nil }
+                  let endQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.end, time: endClock, from: firstQuoteEnd) else { return nil }
             guard (0...maxSafeInteger).contains(item.breakMinutes) else { return nil }
 
             // The break the line writes wins over the model's number; a break of 0 no longer passes when one is written.
@@ -171,9 +172,9 @@ public enum ShiftCheck {
                 guard let current = DayRef.epochDay(today), let proposed = DayRef.epochDay(date),
                       offsets.allSatisfy({ $0 == proposed - current }) else { return nil }
             }
-            let endDate = item.end <= item.start ? try DayRef.addDays(date, 1) : date
+            let endDate = endClock <= item.start ? try DayRef.addDays(date, 1) : date
             guard let start = try Time.localStamp(date, time: item.start, zone: zone),
-                  let end = try Time.localStamp(endDate, time: item.end, zone: zone) else { return nil }
+                  let end = try Time.localStamp(endDate, time: endClock, zone: zone) else { return nil }
 
             let timing = TimedShift(start: start, end: end, unpaidBreakMinutes: pause)
             guard let minutes = Time.shiftMinutes(timing), (1...(16 * 60)).contains(minutes) else { return nil }

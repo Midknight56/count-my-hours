@@ -229,11 +229,13 @@ extension AppModel {
   private func runShift(_ input: CloudLine, spec: FeatureSpec, approved: Bool = false) async -> RunOutcome<HoursShiftAnswer> {
     guard let prompt = shiftPrompt(input) else { return .failed(.badRequest, detail: HoursFeature.shift.rawValue) }
     let zone = hoursZone
+    let deviceAnswer = spec.mode != .onlyInCloud
     #if DEBUG
     HoursDemo.scriptShift(input, on: self, reviewed: spec.mode == .onlyInCloud)
     #endif
     return await hoursAnswer(spec, prompt: prompt, approved: approved, generating: HoursShiftAnswer.self) { answer in
-      if let _ = try? ShiftCheck.checkShiftLine(input.line, answer: answer.checkedInput, today: input.date, zone: zone) {
+      if let _ = try? ShiftCheck.checkShiftLine(input.line, answer: answer.checkedInput, today: input.date, zone: zone,
+                                               deviceAnswer: deviceAnswer) {
         return .pass
       }
       return .reject(reason: "shift_check", rule: "Use only the exact time words in the line.")
