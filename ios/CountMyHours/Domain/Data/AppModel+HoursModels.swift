@@ -243,7 +243,8 @@ extension AppModel {
   private func shiftReading(_ result: RunOutcome<HoursShiftAnswer>, text: CloudLine) -> ShiftReading {
     guard let answer = result.answer,
           let shifts = try? ShiftCheck.checkShiftLine(text.line, answer: answer.value.checkedInput,
-                                                      today: text.date, zone: hoursZone) else { return .refused }
+                                                      today: text.date, zone: hoursZone,
+                                                      deviceAnswer: answer.source == .onDevice) else { return .refused }
     log("shift_read", ["source": .word(answer.source == .onDevice ? "device" : "cloud"),
                        "rows": .number(shifts.count), "result": .word("success")])
     return shifts.isEmpty ? .noTimes : .proposals(shifts, Self.side(answer.source, reported: answer.sourceReported))

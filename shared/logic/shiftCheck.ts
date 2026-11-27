@@ -17,6 +17,18 @@ const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const time24 = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const writtenTime = /\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])/gi;
 const timePart = /[\p{L}\p{N}:]/u;
+// Keep the names in longest-first order when one contains another. The morning phrases have no day offset.
+const relativeDay = new RegExp([
+  String.raw`(?<![\p{L}\p{M}\p{N}_])(?:(?:la|esta|esa|aquella|cada|una|toda|alguna|otra|media|de)\s+mañana|`,
+  String.raw`(avant[\s\u2010\u2011-]hier|anteayer|antier|antes\s+de\s+ayer|day\s+before\s+yesterday)|(yesterday|hier|ayer)|(today|aujourd['’]hui|hoy)|`,
+  String.raw`(après[\s\u2010\u2011-]demain|pasado\s+mañana)|(demain|mañana))(?![\p{L}\p{M}\p{N}_])`,
+].join(''), 'gu');
+const dayOffsets = [-2, -1, 0, 2, 1];
+
+function relativeDayOffsets(line: string): number[] {
+  return Array.from(line.normalize('NFC').toLowerCase().matchAll(relativeDay))
+    .flatMap((match) => dayOffsets.filter((_, index) => match[index + 1] !== undefined));
+}
 
 // A quote may say a time or a break in words ("eight in the morning", "quarter to five", "forty five minute lunch").
 // The checks below read a copy of the quote with the words written as digits; nothing else changes.
@@ -87,8 +99,9 @@ function breakAppears(quote: string, minutes: number): boolean {
 }
 
 /** A rejected proposal leaves the original line available for the pickers. */
-export function checkShiftLine(line: string, answer: ShiftAnswer, today: string, zone: string) {
+export function checkShiftLine(line: string, answer: ShiftAnswer, today: string, zone: string, deviceAnswer = false) {
   const lower = line.toLowerCase();
+  const offsets = deviceAnswer ? relativeDayOffsets(line) : [];
   // The line's own date wins over what the model calls it: it answered "today" for a line that names November 2.
   const written = lineDates(line, today);
   const only = written.length === 1 && written[0]!.length === 1 ? written[0]![0]! : null;
@@ -118,6 +131,12 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     }
     const date = dated(day_ref);
     if (!date) return null;
+    // Relative words can veto a proposal. They never supply its date.
+    if (offsets.length) {
+      const current = dateMillis(today);
+      const proposed = dateMillis(date);
+      if (current === null || proposed === null || !offsets.every((offset) => offset === (proposed - current) / 86_400_000)) return null;
+    }
     const first = localStamp(date, start, zone);
     const last = localStamp(end <= start ? addDays(date, 1) : date, end, zone);
     if (!first || !last) return null;

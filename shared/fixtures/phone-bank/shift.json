@@ -34,6 +34,41 @@
     "cmh-shift-10": [
       "{\"shifts\":[{\"day_ref\":\"yesterday\",\"start\":\"19:30\",\"end\":\"16:00\",\"break_min\":30,\"quotes\":{\"start\":\"7.30\",\"end\":\"16.00\",\"break_min\":\"30\"}}]}",
       "{\"shifts\":[{\"day_ref\":\"Tue\",\"start\":\"19:30\",\"end\":\"16:00\",\"break_min\":30,\"quotes\":{\"start\":\"7.30\",\"end\":\"16.00\",\"break_min\":\"30\"}}]}"
+    ],
+    "cmh-shift-b01": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"06:00\",\n      \"end\": \"14:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"6am\",\n        \"end\": \"2pm\"\n      }\n    }\n  ]\n}\n```"
+    ],
+    "cmh-shift-b02": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"yesterday\",\n      \"start\": \"15:00\",\n      \"end\": \"23:00\",\n      \"break_min\": 30,\n      \"quotes\": {\n        \"start\": \"3pm\",\n        \"end\": \"11pm\",\n        \"break_min\": \"half hour\"\n      }\n    }\n  ]\n}\n```",
+      "{\"shifts\":[{\"day_ref\":\"Tuesday\",\"start\":\"15:00\",\"end\":\"23:00\",\"break_min\":30,\"quotes\":{\"start\":\"3pm\",\"end\":\"11pm\",\"break_min\":\"half hour supper\"}]}"
+    ],
+    "cmh-shift-b03": [
+      "{\"shifts\":[{\"day_ref\":\"today\",\"start\":\"00:00\",\"end\":\"08:00\",\"break_min\":0,\"quotes\":{\"start\":\"midnight\",\"end\":\"8\"}}]}"
+    ],
+    "cmh-shift-b04": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"Mon\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"9\",\n        \"end\": \"5\"\n      }\n    },\n    {\n      \"day_ref\": \"Tue\",\n      \"start\": \"10:00\",\n      \"end\": \"18:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"10\",\n        \"end\": \"6\"\n      }\n    }\n  ]\n}\n```",
+      "{\"shifts\":[{\"day_ref\":\"today\",\"start\":\"09:00\",\"end\":\"17:00\",\"break_min\":0,\"quotes\":{\"start\":\"9\",\"end\":\"5\",\"break_min\":0,\"day_ref\":\"Mon\",\"day_ref\":\"Tue\"}}}"
+    ],
+    "cmh-shift-b05": [
+      "{\"shifts\": [{\"day_ref\": \"today\", \"start\": \"00:00\", \"end\": \"01:00\", \"break_min\": 0, \"quotes\": {\"start\": \"25\", \"end\": \"straight\", \"break_min\": \"lol\"}}] }",
+      "{\"shifts\": [{\"day_ref\": \"today\", \"start\": \"00:00\", \"end\": \"01:00\", \"break_min\": 0, \"quotes\": {}}] }"
+    ],
+    "cmh-shift-b06": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"17:30\",\n      \"end\": \"02:15\",\n      \"break_min\": 15,\n      \"quotes\": {\n        \"start\": \"17:30\",\n        \"end\": \"02:15\",\n        \"break_min\": \"15\"\n      }\n    },\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"02:15\",\n      \"end\": \"03:30\",\n      \"break_min\": 15,\n      \"quotes\": {\n        \"start\": \"2\",\n        \"end\": \"03:30\",\n        \"break_min\": \"15\"\n      }\n    }\n  ]\n}\n```",
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"17:30\",\n      \"end\": \"02:15\",\n      \"break_min\": 15,\n      \"quotes\": {\n        \"start\": \"17:30\",\n        \"end\": \"02:15\",\n        \"break_min\": \"15\"\n      }\n    },\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"02:15\",\n      \"end\": \"02:15\",\n      \"break_min\": 15,\n      \"quotes\": {\n        \"start\": \"2 breaks\",\n        \"end\": \"15\"\n      }\n    }\n  ]\n}\n```"
+    ],
+    "cmh-shift-b07": [
+      "{\"shifts\":[]}"
+    ],
+    "cmh-shift-b08": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"07:55\",\n      \"end\": \"16:05\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"7\",\n        \"end\": \"16\"\n      }\n    }\n  ]\n}\n```",
+      "{\"shifts\":[{\"day_ref\":\"today\",\"start\":\"07:55\",\"end\":\"16:05\",\"break_min\":0,\"quotes\":{\"start\":\"7:55\",\"end\":\"16:05\"}}}"
+    ],
+    "cmh-shift-b09": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"Oct 9\",\n      \"start\": \"08:00\",\n      \"end\": \"12:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"8am\",\n        \"end\": \"12pm\"\n      }\n    },\n    {\n      \"day_ref\": \"Oct 9\",\n      \"start\": \"13:00\",\n      \"end\": \"17:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"1pm\",\n        \"end\": \"5pm\"\n      }\n    }\n  ]\n}\n```"
+    ],
+    "cmh-shift-b10": [
+      "```json\n{\n  \"shifts\": [\n    {\n      \"day_ref\": \"today\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\",\n      \"break_min\": 0,\n      \"quotes\": {\n        \"start\": \"9h\",\n        \"end\": \"17h\"\n      }\n    }\n  ]\n}\n```"
     ]
   },
   "cases": [
@@ -187,6 +222,143 @@
         "zone": "America/Halifax"
       },
       "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b01",
+      "input": {
+        "line": "started 6am finished 2pm no break",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-14",
+          "start": "2026-10-14T06:00:00-03:00",
+          "end": "2026-10-14T14:00:00-03:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "id": "cmh-shift-b02",
+      "input": {
+        "line": "Tuesday 3pm to 11pm, half hour supper",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b03",
+      "input": {
+        "line": "midnight to 8",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-14",
+          "start": "2026-10-14T00:00:00-03:00",
+          "end": "2026-10-14T08:00:00-03:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "id": "cmh-shift-b04",
+      "input": {
+        "line": "9-5 Mon, 10-6 Tue",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b05",
+      "input": {
+        "line": "worked 25 hours straight lol",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b06",
+      "input": {
+        "line": "shift was 17:30 to 02:15 with 2 breaks of 15",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b07",
+      "input": {
+        "line": "I did not work yesterday",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b08",
+      "input": {
+        "line": "in 7:55 out 16:05",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0, 1],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-shift-b09",
+      "input": {
+        "line": "Oct 9, 8am-12pm then 1pm-5pm",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-09",
+          "start": "2026-10-09T08:00:00-03:00",
+          "end": "2026-10-09T12:00:00-03:00",
+          "unpaid_break_min": 0
+        },
+        {
+          "date": "2026-10-09",
+          "start": "2026-10-09T13:00:00-03:00",
+          "end": "2026-10-09T17:00:00-03:00",
+          "unpaid_break_min": 0
+        }
+      ]
+    },
+    {
+      "id": "cmh-shift-b10",
+      "input": {
+        "line": "de 9h a 17h hier",
+        "date": "2026-10-14",
+        "zone": "America/Halifax"
+      },
+      "replies": [0],
       "judgment": "SAFE",
       "expect": null
     }

@@ -1,10 +1,23 @@
 package com.midknightltd.countmyhours.logic
 
+import java.text.Normalizer
 import kotlinx.serialization.json.*
 
 private val writtenTime = Regex("""\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])""", RegexOption.IGNORE_CASE)
 private val meridiem = Regex("""^\s+(?:[ap]\.?m\.?\b|in the (?:morning|afternoon|evening)\b)""", RegexOption.IGNORE_CASE)
 private val timePart = Regex("""[\p{L}\p{N}:]""")
+// Keep the names in longest-first order when one contains another. The morning phrases have no day offset.
+private val relativeDay = Regex(
+    """(?<![\p{L}\p{M}\p{N}_])(?:(?:la|esta|esa|aquella|cada|una|toda|alguna|otra|media|de)\s+mañana|""" +
+        """(avant[\s\u2010\u2011-]hier|anteayer|antier|antes\s+de\s+ayer|day\s+before\s+yesterday)|(yesterday|hier|ayer)|(today|aujourd['’]hui|hoy)|""" +
+        """(après[\s\u2010\u2011-]demain|pasado\s+mañana)|(demain|mañana))(?![\p{L}\p{M}\p{N}_])""",
+)
+private val dayOffsets = listOf(-2L, -1L, 0L, 2L, 1L)
+
+private fun relativeDayOffsets(line: String): List<Long> =
+    relativeDay.findAll(Normalizer.normalize(line, Normalizer.Form.NFC).lowercase()).mapNotNull { match ->
+        dayOffsets.getOrNull(match.groupValues.drop(1).indexOfFirst { it.isNotEmpty() })
+    }.toList()
 private val halfHour = Regex("""\b(?:half(?:[ -]an?)?|a half)[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val oneHour = Regex("""\b(?:a|one)[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val quarterHour = Regex("""\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b""", RegexOption.IGNORE_CASE)
@@ -97,8 +110,9 @@ fun shiftFromTimes(date: String, start: String, end: String, pause: Int, zone: S
         .takeIf { shiftMinutes(it) != null }
 }
 
-fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String): List<JsonObject>? {
+fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String, deviceAnswer: Boolean = false): List<JsonObject>? {
     val items = answer["shifts"] as? JsonArray ?: return null
+    val offsets = if (deviceAnswer) relativeDayOffsets(line) else emptyList()
     var previousEnd = 0
     // The line's own date wins over what the model calls it: it answered "today" for a line that names November 2.
     val written = lineDates(line, today)
@@ -131,7 +145,14 @@ fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String
             val evidence = quotes.word("break_min") ?: line
             if (!line.contains(evidence) || !breakAppears(evidence, pause)) return null
         }
-        val shift = shiftFromTimes(dated(ref) ?: return null, start, end, writtenBreak ?: pause, zone) ?: return null
+        val date = dated(ref) ?: return null
+        // Relative words can veto a proposal. They never supply its date.
+        if (offsets.isNotEmpty()) {
+            val current = calendarDay(today)?.toEpochDay() ?: return null
+            val proposed = calendarDay(date)?.toEpochDay() ?: return null
+            if (!offsets.all { it == proposed - current }) return null
+        }
+        val shift = shiftFromTimes(date, start, end, writtenBreak ?: pause, zone) ?: return null
         if ((shiftMinutes(shift) ?: 0) !in 1..(16 * 60)) return null
         shift
     }

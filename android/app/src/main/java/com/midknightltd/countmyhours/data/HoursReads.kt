@@ -104,7 +104,7 @@ suspend fun Core.readShiftLine(line: String, date: String, zone: String): ShiftR
     }
     if (workspace.value.record?.id != workspaceId) return ShiftRead(null)
     if (device?.data != null) {
-        val checked = checkShiftLine(line, device.data, date, zone)?.takeIf { it.isNotEmpty() }
+        val checked = checkShiftLine(line, device.data, date, zone, deviceAnswer = true)?.takeIf { it.isNotEmpty() }
         logShiftRead(if (checked == null) "none" else "device", checked)
         return ShiftRead(checked, "device".takeIf { checked != null })
     }

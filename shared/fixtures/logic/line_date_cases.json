@@ -346,6 +346,463 @@
     ]
    },
    "dates": null
+  },
+  {
+   "name": "French yesterday with the actual phone reply",
+   "line": "de 9h a 17h hier",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9h",
+       "end": "17h"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "French day before yesterday with a nonbreaking hyphen",
+   "line": "AVANT‑HIER 2026-10-13, 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "yesterday",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "French tomorrow",
+   "line": "9 to 5 demain",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "French today with a conflicting written date",
+   "line": "aujourd’hui 2026-10-13, 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "French today with matching day",
+   "line": "9 to 5 aujourd'hui",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
+  },
+  {
+   "name": "Spanish yesterday",
+   "line": "9 a 5 AYER",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish day before yesterday",
+   "line": "9 a 5 anteayer",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish tomorrow",
+   "line": "9 a 5 mañana",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish day after tomorrow",
+   "line": "pasado mañana 9 a 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish tomorrow morning",
+   "line": "mañana por la mañana 9 a 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish today with a conflicting written date",
+   "line": "hoy 2026-10-13, 9 a 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "Spanish morning with por la",
+   "line": "9 a 5 por la mañana",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
+  },
+  {
+   "name": "Spanish morning with de la",
+   "line": "9 de la mañana a 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
+  },
+  {
+   "name": "Spanish this morning",
+   "line": "esta mañana 9 a 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
+  },
+  {
+   "name": "English yesterday with wrong day",
+   "line": "9 to 5 yesterday",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "English yesterday with matching day",
+   "line": "9 to 5 yesterday",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "yesterday",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-13"
+   ]
+  },
+  {
+   "name": "English today with a conflicting written date",
+   "line": "today 2026-10-13, 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "French day word within another word",
+   "line": "worked at Thiers 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
+  },
+  {
+   "name": "A localized day can agree with a date already supported by the line",
+   "line": "hier 2026-10-13, 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-13"
+   ]
+  },
+  {
+   "name": "A localized day alone does not supply a date",
+   "line": "hier 9 to 5",
+   "today": "2026-10-14",
+   "device_answer": true,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "hier",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9",
+       "end": "5"
+      }
+     }
+    ]
+   },
+   "dates": null
+  },
+  {
+   "name": "The cloud keeps its existing date check",
+   "line": "de 9h a 17h hier",
+   "today": "2026-10-14",
+   "device_answer": false,
+   "answer": {
+    "shifts": [
+     {
+      "day_ref": "today",
+      "start": "09:00",
+      "end": "17:00",
+      "break_min": 0,
+      "quotes": {
+       "start": "9h",
+       "end": "17h"
+      }
+     }
+    ]
+   },
+   "dates": [
+    "2026-10-14"
+   ]
   }
  ]
 }

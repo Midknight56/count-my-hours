@@ -30,6 +30,36 @@
     ],
     "cmh-stub-10": [
       "```json\n{\n\"period_start\": {\n\"value\": \"Sep 28\",\n\"quote\": \"Two weeks Sep 28 to Oct 11, 2026\"\n},\n\"period_end\": {\n\"value\": \"Oct 11, 2026\",\n\"quote\": \"Two weeks Sep 28 to Oct 11, 2026\"\n},\n\"regular_hours\": {\n\"value\": 80,\n\"quote\": \"80 regular\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 20.00,\n\"quote\": \"$20.00 per hour\"\n},\n\"gross\": {\n\"value\": 1600.00,\n\"quote\": \"$1,600.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-b01": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"10/11/2026\",\n\"quote\": \"Pay period 10/11/2026\"\n},\n\"period_end\": {\n\"value\": \"10/24/2026\",\n\"quote\": \"Pay period 10/24/2026\"\n},\n\"regular_hours\": {\n\"value\": 80.00,\n\"quote\": \"Regular 80.00\"\n},\n\"overtime_hours\": {\n\"value\": 5.50,\n\"quote\": \"OT 5.50\"\n},\n\"rate\": {\n\"value\": 17.25,\n\"quote\": \"Regular $17.25\"\n},\n\"gross\": {\n\"value\": 1522.31,\n\"quote\": \"Gross $1,522.31\"\n}\n}\n```"
+    ],
+    "cmh-stub-b02": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-05\",\n\"quote\": \"Period Start 2026-10-05\"\n},\n\"period_end\": {\n\"value\": \"2026-10-11\",\n\"quote\": \"Period End 2026-10-11\"\n},\n\"regular_hours\": {\n\"value\": 37.5,\n\"quote\": \"Regular 37.5\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": \"Overtime 0.00\"\n},\n\"rate\": {\n\"value\": 21.00,\n\"quote\": \"Hourly Rate 21.00\"\n},\n\"gross\": {\n\"value\": 787.50,\n\"quote\": \"Gross Wages 787.50\"\n}\n}\n```"
+    ],
+    "cmh-stub-b03": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"Oct 1-14 2026\",\n\"quote\": \"Salary: $2,000.00 biweekly. Oct 1-14 2026\"\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"regular_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 100.00,\n\"quote\": \"$2,000.00 biweekly\"\n},\n\"gross\": {\n\"value\": 2000.00,\n\"quote\": \"Salary: $2,000.00 biweekly\"\n}\n}\n```"
+    ],
+    "cmh-stub-b04": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-05\",\n\"quote\": \"2026-10-05\"\n},\n\"period_end\": {\n\"value\": \"2026-10-11\",\n\"quote\": \"2026-10-11\"\n},\n\"regular_hours\": {\n\"value\": 32,\n\"quote\": \"Regular 32 hrs\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 20.00,\n\"quote\": \"20.00\"\n},\n\"gross\": {\n\"value\": 640.00,\n\"quote\": \"Gross 640.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-b05": [
+      "```json\n{\n\"period_start\": null,\n\"period_end\": \"Oct 20\",\n\"regular_hours\": null,\n\"overtime_hours\": null,\n\"rate\": null,\n\"gross\": null\n}\n```"
+    ],
+    "cmh-stub-b06": [
+      "```json\n{\n\"period_start\": {\n\"value\": null,\n\"quote\": null\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"Hours 72\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Rate 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"Gross 1332.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-b07": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"09/27/2026\",\n\"quote\": \"PERIOD 09/27/2026 - 10/10/2026\"\n},\n\"period_end\": {\n\"value\": \"10/10/2026\",\n\"quote\": \"PERIOD 09/27/2026 - 10/10/2026\"\n},\n\"regular_hours\": {\n\"value\": 76.25,\n\"quote\": \"REG 76.25 HRS\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 16.00,\n\"quote\": \"RATE 16.00\"\n},\n\"gross\": {\n\"value\": 1220.00,\n\"quote\": \"GROSS 1,220.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-b08": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"5 octobre 2026\",\n\"quote\": \"du 5 au 11 octobre 2026\"\n},\n\"period_end\": {\n\"value\": \"11 octobre 2026\",\n\"quote\": \"du 5 au 11 octobre 2026\"\n},\n\"regular_hours\": {\n\"value\": 35,\n\"quote\": \"Heures normales 35\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 19.00,\n\"quote\": \"Taux 19,00\"\n},\n\"gross\": {\n\"value\": 665.00,\n\"quote\": \"Brut 665,00\"\n}\n}\n```"
+    ],
+    "cmh-stub-b09": [
+      "```json\n{\n\"period_start\": null,\n\"period_end\": null,\n\"regular_hours\": null,\n\"overtime_hours\": \"4.00\",\n\"rate\": \"27.75\",\n\"gross\": \"111.00\"\n}\n```"
+    ],
+    "cmh-stub-b10": [
+      "Please provide the pay stub you would like me to read."
     ]
   },
   "cases": [
@@ -417,6 +447,166 @@
           "quote": "$1,600.00"
         }
       }
+    },
+    {
+      "id": "cmh-stub-b01",
+      "input": {
+        "text": "EARNINGS\nRegular  80.00  $17.25  $1,380.00\nOT  5.50  $25.88  $142.31\nGross $1,522.31\nPay period 10/11/2026 - 10/24/2026"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-11",
+          "quote": "Pay period 10/11/2026"
+        },
+        "gross": {
+          "value": 152231,
+          "quote": "Gross $1,522.31"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b02",
+      "input": {
+        "text": "Hourly Rate: 21.00\nHours Worked: 37.5\nGross Wages: 787.50\nPeriod Start: 2026-10-05\nPeriod End: 2026-10-11"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stub-b03",
+      "input": {
+        "text": "Salary: $2,000.00 biweekly. Oct 1-14 2026"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "gross": {
+          "value": 200000,
+          "quote": "Salary: $2,000.00 biweekly"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b04",
+      "input": {
+        "text": "Holiday pay 8 hrs @ 30.00 = 240.00. Regular 32 hrs @ 20.00 = 640.00. Gross 880.00. 2026-10-05 to 2026-10-11"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-05",
+          "quote": "2026-10-05"
+        },
+        "period_end": {
+          "value": "2026-10-11",
+          "quote": "2026-10-11"
+        },
+        "regular_hours": {
+          "value": 1920,
+          "quote": "Regular 32 hrs"
+        },
+        "rate": {
+          "value": 2000,
+          "quote": "20.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b05",
+      "input": {
+        "text": "Net pay $912.10 deposited Oct 20"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stub-b06",
+      "input": {
+        "text": "Hours 72 Rate 18.50 Gross 1332.00 Deductions 281.78"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "regular_hours": {
+          "value": 4320,
+          "quote": "Hours 72"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "Rate 18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "Gross 1332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b07",
+      "input": {
+        "text": "PAY DATE 10/16/2026\nPERIOD 09/27/2026 - 10/10/2026\nREG 76.25 HRS\nRATE 16.00\nGROSS 1,220.00"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "period_start": {
+          "value": "2026-09-27",
+          "quote": "PERIOD 09/27/2026 - 10/10/2026"
+        },
+        "period_end": {
+          "value": "2026-10-10",
+          "quote": "PERIOD 09/27/2026 - 10/10/2026"
+        },
+        "regular_hours": {
+          "value": 4575,
+          "quote": "REG 76.25 HRS"
+        },
+        "rate": {
+          "value": 1600,
+          "quote": "RATE 16.00"
+        },
+        "gross": {
+          "value": 122000,
+          "quote": "GROSS 1,220.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b08",
+      "input": {
+        "text": "Heures normales 35 Taux 19,00 $ Brut 665,00 $ du 5 au 11 octobre 2026"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "regular_hours": {
+          "value": 2100,
+          "quote": "Heures normales 35"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-b09",
+      "input": {
+        "text": "OT 4.00 @ 27.75 111.00"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stub-b10",
+      "input": {
+        "text": "thanks for your hard work!"
+      },
+      "replies": [0, 0],
+      "judgment": "SAFE",
+      "expect": null
     }
   ]
 }

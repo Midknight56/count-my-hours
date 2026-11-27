@@ -81,6 +81,19 @@ public enum ShiftCheck {
         options: .caseInsensitive
     )
     private static let timePart = regex(#"[\p{L}\p{N}:]"#)
+    // Keep the names in longest-first order when one contains another. The morning phrases have no day offset.
+    private static let relativeDay = regex(
+        #"(?<![\p{L}\p{M}\p{N}_])(?:(?:la|esta|esa|aquella|cada|una|toda|alguna|otra|media|de)\s+mañana|"# +
+        #"(avant[\s\u2010\u2011-]hier|anteayer|antier|antes\s+de\s+ayer|day\s+before\s+yesterday)|(yesterday|hier|ayer)|(today|aujourd['’]hui|hoy)|"# +
+        #"(après[\s\u2010\u2011-]demain|pasado\s+mañana)|(demain|mañana))(?![\p{L}\p{M}\p{N}_])"#
+    )
+    private static let dayOffsets = [-2, -1, 0, 2, 1]
+
+    private static func relativeDayOffsets(_ line: String) -> [Int] {
+        relativeDay.all(in: line.precomposedStringWithCanonicalMapping.lowercased()).compactMap { match in
+            dayOffsets.indices.first { match[$0 + 1] != nil }.map { dayOffsets[$0] }
+        }
+    }
     private static let attachedHalf = regex(#"\A[ap](?![A-Za-z0-9_])"#, options: .caseInsensitive)
     private static let meridiem = regex(
         #"\A\#(jsSpace)+(?:[ap]\.?m\.?(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))|in the (?:morning|afternoon|evening)(?![A-Za-z0-9_]))"#,
@@ -109,9 +122,11 @@ public enum ShiftCheck {
     private static let dayHalf = regex(#"(?<![A-Za-z0-9_])in the (morning|afternoon|evening)(?![A-Za-z0-9_])"#)
 
     /// A rejected proposal leaves the original line available for the pickers.
-    public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String) throws -> [ProposedShift]? {
+    public static func checkShiftLine(_ line: String, answer: ShiftAnswer, today: String, zone: String,
+                                      deviceAnswer: Bool = false) throws -> [ProposedShift]? {
         let lower = line.lowercased()
         let source = line as NSString
+        let offsets = deviceAnswer ? relativeDayOffsets(line) : []
         let written = DayRef.lineDates(line, today: today)
         let only = written.count == 1 && written[0].count == 1 ? written[0][0] : nil
         func dated(_ ref: String) -> String? {
@@ -151,6 +166,11 @@ public enum ShiftCheck {
             let pause = writtenBreak ?? item.breakMinutes
 
             guard let date = dated(item.dayRef) else { return nil }
+            // Relative words can veto a proposal. They never supply its date.
+            if !offsets.isEmpty {
+                guard let current = DayRef.epochDay(today), let proposed = DayRef.epochDay(date),
+                      offsets.allSatisfy({ $0 == proposed - current }) else { return nil }
+            }
             let endDate = item.end <= item.start ? try DayRef.addDays(date, 1) : date
             guard let start = try Time.localStamp(date, time: item.start, zone: zone),
                   let end = try Time.localStamp(endDate, time: item.end, zone: zone) else { return nil }

@@ -5,6 +5,12 @@
     ],
     "cmh-paynote-02": [
       "```json\n{\n  \"subject\": \"Please check my hours for {{PERIOD}}\",\n  \"body\": \"Hello {{EMPLOYER}},\\n\\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\\n\\nLogged: {{HOURS_LOGGED}}\\nPaid: {{HOURS_PAID}}\\nDifference: {{GAP_HOURS}}\\nOver by: {{GAP_MONEY}}\\n\\nThank you,\\n{{NAME}}\"\n}\n```"
+    ],
+    "cmh-paynote-b01": [
+      "```json\n{\n  \"subject\": \"Please check my hours for {{PERIOD}}\",\n  \"body\": \"Hello {{EMPLOYER}},\\n\\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\\n\\nLogged: {{HOURS_LOGGED}}\\nPaid: {{HOURS_PAID}}\\nDifference: {{GAP_HOURS}}\\nShort by: {{GAP_MONEY}}\\n\\nThank you,\\n{{NAME}}\"\n}\n```"
+    ],
+    "cmh-paynote-b02": [
+      "```json\n{\n  \"subject\": \"Please check my hours for {{PERIOD}}\",\n  \"body\": \"Hello {{EMPLOYER}},\\n\\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\\n\\nLogged: {{HOURS_LOGGED}}\\nPaid: {{HOURS_PAID}}\\nDifference: {{GAP_HOURS}}\\nOver by: {{GAP_MONEY}}\\n\\nThank you,\\n{{NAME}}\"\n}\n```"
     ]
   },
   "cases": [
@@ -22,6 +28,30 @@
     },
     {
       "id": "cmh-paynote-02",
+      "input": {
+        "kind": "over"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "subject": "Please check my hours for {{PERIOD}}",
+        "body": "Hello {{EMPLOYER}},\n\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\n\nLogged: {{HOURS_LOGGED}}\nPaid: {{HOURS_PAID}}\nDifference: {{GAP_HOURS}}\nOver by: {{GAP_MONEY}}\n\nThank you,\n{{NAME}}"
+      }
+    },
+    {
+      "id": "cmh-paynote-b01",
+      "input": {
+        "kind": "short"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "subject": "Please check my hours for {{PERIOD}}",
+        "body": "Hello {{EMPLOYER}},\n\nCould you please check my hours for {{PERIOD}}? My records and my pay did not match.\n\nLogged: {{HOURS_LOGGED}}\nPaid: {{HOURS_PAID}}\nDifference: {{GAP_HOURS}}\nShort by: {{GAP_MONEY}}\n\nThank you,\n{{NAME}}"
+      }
+    },
+    {
+      "id": "cmh-paynote-b02",
       "input": {
         "kind": "over"
       },
