@@ -241,6 +241,11 @@ public enum StubCheck {
             }
             if let sourceText, conflictingGross(sourceText) { gross = nil }
         }
+        // Divide the scaled gross so a large rate times the minutes cannot overflow.
+        if let minutes = regular?.value, minutes > 0, let gross, let cents = rate?.value,
+           cents > gross.value * 60 / minutes {
+            rate = nil
+        }
         return CheckedStub(periodStart: start, periodEnd: end, regularMinutes: regular, overtimeMinutes: overtime,
                            rateCents: rate, grossCents: gross)
     }
