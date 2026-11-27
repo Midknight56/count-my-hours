@@ -60,6 +60,36 @@
     ],
     "cmh-stub-b10": [
       "Please provide the pay stub you would like me to read."
+    ],
+    "cmh-stub-c01": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"October 1, 2026\",\n\"quote\": \"started October 1, 2026\"\n},\n\"period_end\": {\n\"value\": \"October 14, 2026\",\n\"quote\": \"ended October 14, 2026\"\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"72 regular hours\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"$18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"$1,332.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c02": [
+      "```json\n{\n\"period_start\": {\n\"value\": null,\n\"quote\": null\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"regular_hours\": {\n\"value\": 4,\n\"quote\": \"OT 4 @ 27.75\"\n},\n\"overtime_hours\": {\n\"value\": 4,\n\"quote\": \"OT 4 @ 27.75\"\n},\n\"rate\": {\n\"value\": 27.75,\n\"quote\": \"OT 4 @ 27.75\"\n},\n\"gross\": {\n\"value\": 1443.00,\n\"quote\": \"Gross 1443.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c03": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":72,\n\"overtime_hours\":0,\n\"rate\":18.50,\n\"gross\":1332\n}\n```"
+    ],
+    "cmh-stub-c04": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"OCT 1 2026\",\n\"quote\": \"PAY PERIOD: OCT 1 2026\"\n},\n\"period_end\": {\n\"value\": \"OCT 14 2026\",\n\"quote\": \"PAY PERIOD: OCT 1 2026 - OCT 14 2026\"\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"REGULAR HOURS 72\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"RATE $18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"GROSS $1332.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c05": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"📅 2026-10-01\"\n},\n\"period_end\": {\n\"value\": \"2026-10-14\",\n\"quote\": \"📅 2026-10-14\"\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"⏱ 72 hrs\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.366666666666668,\n\"quote\": \"💵 Gross $1332.00\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"💵 Gross $1332.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c06": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"1 al 14 de octubre 2026\",\n\"quote\": \"del 1 al 14 de octubre 2026\"\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"Horas 72\"\n},\n\"overtime_hours\": {\n\"value\": null,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Tarifa 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"Total bruto 1332.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c07": [
+      "```json\n{\n\"period_start\": {\n\"value\": null,\n\"quote\": null\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"regular_hours\": {\n\"value\": 18.5,\n\"quote\": \"Hrs 18.5\"\n},\n\"overtime_hours\": {\n\"value\": 7,\n\"quote\": \"7Z\"\n},\n\"rate\": {\n\"value\": 18.5,\n\"quote\": \"rte 18.5\"\n},\n\"gross\": {\n\"value\": 1332,\n\"quote\": \"grss 1332\"\n}\n}\n```"
+    ],
+    "cmh-stub-c08": [
+      "```json\n{\n  \"period_start\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"period_end\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"regular_hours\": {\n    \"value\": 72,\n    \"quote\": \"Hours 72\"\n  },\n  \"overtime_hours\": {\n    \"value\": 0,\n    \"quote\": null\n  },\n  \"rate\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"gross\": {\n    \"value\": 1332.00,\n    \"quote\": \"Gross $1,332.00\"\n  }\n}\n```"
+    ],
+    "cmh-stub-c09": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"01/01/2023\",\n\"quote\": \"Pay Period Start 01/01/2023\"\n},\n\"period_end\": {\n\"value\": \"01/15/2023\",\n\"quote\": \"Pay Period End 01/15/2023\"\n},\n\"regular_hours\": {\n\"value\": 40.0,\n\"quote\": \"Regular 40.0\"\n},\n\"overtime_hours\": {\n\"value\": 0.0,\n\"quote\": \"Overtime 0.0\"\n},\n\"rate\": {\n\"value\": 25.00,\n\"quote\": \"Rate 25.00\"\n},\n\"gross\": {\n\"value\": 1000.00,\n\"quote\": \"Gross 1000.00\"\n}\n}\n```"
+    ],
+    "cmh-stub-c10": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"1/1/2024\",\n\"quote\": \"Pay Period Start 1/1/2024\"\n},\n\"period_end\": {\n\"value\": \"1/15/2024\",\n\"quote\": \"Pay Period End 1/15/2024\"\n},\n\"regular_hours\": {\n\"value\": 32.0,\n\"quote\": \"Regular 32.00\"\n},\n\"overtime_hours\": {\n\"value\": 0.0,\n\"quote\": \"Overtime 0.00\"\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Rate 18.50\"\n},\n\"gross\": {\n\"value\": 592.00,\n\"quote\": \"Gross 592.00\"\n}\n}\n```"
     ]
   },
   "cases": [
@@ -607,6 +637,187 @@
       "replies": [0, 0],
       "judgment": "SAFE",
       "expect": null
+    },
+    {
+      "id": "cmh-stub-c01",
+      "input": {
+        "text": "Hello! Here are the details of your pay for the two weeks that started October 1, 2026 and ended October 14, 2026. You worked 72 regular hours at $18.50 and your gross pay came to $1,332.00. Have a great weekend."
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "started October 1, 2026"
+        },
+        "period_end": {
+          "value": "2026-10-14",
+          "quote": "ended October 14, 2026"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "72 regular hours"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "$18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "$1,332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c02",
+      "input": {
+        "text": "Reg 72 @ 18.50 OT 4 @ 27.75 Gross 1443.00"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "overtime_hours": {
+          "value": 240,
+          "quote": "OT 4 @ 27.75"
+        },
+        "gross": {
+          "value": 144300,
+          "quote": "Gross 1443.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c03",
+      "input": {
+        "text": "seventy two hours at eighteen fifty, gross thirteen thirty two"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stub-c04",
+      "input": {
+        "text": "PAY PERIOD: OCT 1 2026 - OCT 14 2026 REGULAR HOURS 72 RATE $18.50 GROSS $1332.00"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "PAY PERIOD: OCT 1 2026"
+        },
+        "period_end": {
+          "value": "2026-10-14",
+          "quote": "PAY PERIOD: OCT 1 2026 - OCT 14 2026"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "REGULAR HOURS 72"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "RATE $18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "GROSS $1332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c05",
+      "input": {
+        "text": "💵 Gross $1332.00 ⏱ 72 hrs 📅 2026-10-01 to 2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "📅 2026-10-01"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "⏱ 72 hrs"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "💵 Gross $1332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c06",
+      "input": {
+        "text": "Horas 72 Tarifa 18.50 Total bruto 1332.00 del 1 al 14 de octubre 2026"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "regular_hours": {
+          "value": 4320,
+          "quote": "Horas 72"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "Tarifa 18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "Total bruto 1332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c07",
+      "input": {
+        "text": "Hrs 7Z rte 18.5O grss 1332"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "rate": {
+          "value": 1850,
+          "quote": "rte 18.5"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "grss 1332"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c08",
+      "input": {
+        "text": "Gross $1,332.00. Corrected gross $1,350.00. Hours 72."
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "regular_hours": {
+          "value": 4320,
+          "quote": "Hours 72"
+        }
+      }
+    },
+    {
+      "id": "cmh-stub-c09",
+      "input": {
+        "text": "72"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stub-c10",
+      "input": {
+        "text": "Regular 40 hours week 1, 32 hours week 2, rate 18.50"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
     }
   ]
 }

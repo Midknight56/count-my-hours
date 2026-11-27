@@ -141,6 +141,7 @@ public enum ShiftCheck {
         }
 
         var shifts: [ProposedShift] = []
+        var checkedTimes: [(begin: Int, finish: Int)] = []
         var previousEnd = 0
         for (index, item) in answer.shifts.enumerated() {
             let firstQuoteEnd = timeQuoteEnd(in: line, quote: item.quotes.start, time: item.start, from: previousEnd)
@@ -177,6 +178,11 @@ public enum ShiftCheck {
 
             let timing = TimedShift(start: start, end: end, unpaidBreakMinutes: pause)
             guard let minutes = Time.shiftMinutes(timing), (1...(16 * 60)).contains(minutes) else { return nil }
+            if deviceAnswer {
+                guard let begin = Time.epochMinute(start), let finish = Time.epochMinute(end),
+                      !checkedTimes.contains(where: { begin < $0.finish && $0.begin < finish }) else { return nil }
+                checkedTimes.append((begin, finish))
+            }
             shifts.append(ProposedShift(date: date, start: start, end: end, unpaidBreakMinutes: pause))
         }
         return shifts

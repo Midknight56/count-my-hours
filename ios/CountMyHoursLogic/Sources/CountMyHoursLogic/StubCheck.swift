@@ -135,6 +135,40 @@ public enum StubCheck {
         options: .caseInsensitive
     )
     private static let baseRateLabel = regex(#"\b(?:rate|reg(?:ular)?|base|straight[ -]time)\b"#, options: .caseInsensitive)
+    private static let overtimeLabel = regex(
+        #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|extra)\b"#,
+        options: .caseInsensitive
+    )
+    private static let regularLabel = regex(#"\b(?:reg(?:ular)?|base|straight[ -]time|normal[ -]hours?)\b"#,
+                                            options: .caseInsensitive)
+    private static let grossLabel = #"\b(?:gross(?:[ \t]+(?:pay|earnings))?|total[ \t]+pay)\b"#
+    private static let yearToDate = #"\b(?:ytd|year[ -]to[ -]date)\b"#
+    private static let labelledGross = regex(
+        #"(?:(\#(yearToDate))[ \t:.-]*)?\#(grossLabel)[ \t]*(?:\(?(\#(yearToDate))\)?[ \t]*)?"#
+        + #"(?:(?:came[ \t]+to|is|was)[ \t]+|[:=][ \t]*)?[$€£]?[ \t]*(\#(numberInQuote.pattern))(?![a-z])"#,
+        options: .caseInsensitive
+    )
+    private static let trailingYearToDate = regex(
+        #"^[ \t]*(?:\([ \t]*\#(yearToDate)[ \t]*\)|\#(yearToDate)(?![ \t:.-]*\#(grossLabel)))"#,
+        options: .caseInsensitive
+    )
+
+    private static func conflictingGross(_ text: String) -> Bool {
+        let source = text as NSString
+        var amounts: Set<Double> = []
+        for match in labelledGross.all(in: text) {
+            guard match[1] == nil, match[2] == nil,
+                  trailingYearToDate.first(in: source.substring(from: NSMaxRange(match.range))) == nil,
+                  let amount = match[3].flatMap({ Double($0.replacingOccurrences(of: ",", with: "")) }) else { continue }
+            amounts.insert(amount)
+            if amounts.count > 1 { return true }
+        }
+        return false
+    }
+
+    private static func overtimeOnly(_ words: String, regular: NSRegularExpression) -> Bool {
+        overtimeLabel.first(in: words) != nil && regular.first(in: words) == nil
+    }
     private static let fieldSeparators = CharacterSet(charactersIn: "\r\n|;")
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
@@ -148,12 +182,21 @@ public enum StubCheck {
             start = nil
             end = nil
         }
+        let regular = checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60, device: device)
+        let overtime = checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device)
+        let rate = checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true)
+        let rejectRegular = device && (overtimeOnly(answer.regularHours?.quote ?? "", regular: regularLabel)
+                                      || overtimeOnly(regular?.quote ?? "", regular: regularLabel))
+        let rejectRate = device && (overtimeOnly(answer.rate?.quote ?? "", regular: baseRateLabel)
+                                   || overtimeOnly(rate?.quote ?? "", regular: baseRateLabel))
+        let rejectOvertime = device && overtimeLabel.first(in: overtime?.quote ?? "") == nil
+        let rejectGross = device && (sourceText.map(conflictingGross) ?? false)
         return CheckedStub(
             periodStart: start, periodEnd: end,
-            regularMinutes: checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60, device: device),
-            overtimeMinutes: checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device),
-            rateCents: checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true),
-            grossCents: checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
+            regularMinutes: rejectRegular ? nil : regular,
+            overtimeMinutes: rejectOvertime ? nil : overtime,
+            rateCents: rejectRate ? nil : rate,
+            grossCents: rejectGross ? nil : checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
         )
     }
 
@@ -204,13 +247,16 @@ public enum StubCheck {
         let after = source.substring(from: NSMaxRange(token.range)).components(separatedBy: fieldSeparators).first!
         let earlier = numberMatches(before as String)
         let label = before.substring(from: earlier.last.map { NSMaxRange($0.range) } ?? 0)
-        if premium.first(in: label) != nil || (numberMatches(after).isEmpty && premium.first(in: after) != nil) {
+        func isPremium(_ words: String) -> Bool {
+            premium.first(in: words) != nil || overtimeLabel.first(in: words) != nil
+        }
+        if isPremium(label) || (numberMatches(after).isEmpty && isPremium(after)) {
             return true
         }
         guard let previous = earlier.last, baseRateLabel.first(in: label) == nil else { return false }
         let labelStart = earlier.dropLast().last.map { NSMaxRange($0.range) } ?? 0
         let previousLabel = before.substring(with: NSRange(location: labelStart, length: previous.range.location - labelStart))
-        return premium.first(in: previousLabel) != nil
+        return isPremium(previousLabel)
     }
 
     private static func asWritten(_ quote: String, in source: String?) -> String {

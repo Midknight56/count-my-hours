@@ -49,6 +49,8 @@ private fun bounds(shift: JsonObject): Bounds? {
 
 fun shiftMinutes(shift: JsonObject): Int? = bounds(shift)?.let { it.elapsed.toInt() - it.pause }
 
+internal fun epochMinute(text: String?): Long? = stamp(text)?.minute
+
 private fun zoned(minute: Long, zone: ZoneId) = Instant.ofEpochSecond(minute * 60).atZone(zone)
 
 fun splitShiftDays(shift: JsonObject, timeZone: String? = null): Map<String, Int>? {

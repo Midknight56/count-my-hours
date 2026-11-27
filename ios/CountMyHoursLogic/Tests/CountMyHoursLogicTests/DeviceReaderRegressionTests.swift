@@ -21,11 +21,10 @@ struct DeviceReaderRegressionTests {
         #expect(stub.periodStart?.value == "2026-11-02")
         #expect(stub.periodEnd?.value == "2026-11-15")
         #expect(stub.regularMinutes?.value == 1_920)
-        #expect(stub.overtimeMinutes?.value == 0)
+        #expect(stub.overtimeMinutes == nil)
         #expect(stub.rateCents?.value == 2_000)
         #expect(stub.grossCents?.value == 64_000)
         #expect(stub.regularMinutes?.quote == "32")
-        #expect(stub.overtimeMinutes?.quote == "0")
 
         let partialJSON = #"""
         {"regular_hours":{"value":"33","quote":"Regular 33 hours"},
@@ -37,6 +36,57 @@ struct DeviceReaderRegressionTests {
         #expect(checked.regularMinutes == nil)
         #expect(checked.rateCents == nil)
         #expect(checked.grossCents?.value == 64_000)
+    }
+
+    @Test("Local stubs need overtime words for overtime hours and regular words when an overtime label is present")
+    func overtimeLabels() {
+        let quote = "Extra 4 @ 27.75"
+        let answer = StubAnswer(regularHours: .init(value: 4, quote: quote),
+                                overtimeHours: .init(value: 4, quote: quote),
+                                rate: .init(value: 27.75, quote: quote))
+        let checked = StubCheck.checkStub(answer, device: true)
+        #expect(checked.regularMinutes == nil)
+        #expect(checked.rateCents == nil)
+        #expect(checked.overtimeMinutes?.value == 240)
+        let unlabelled = StubAnswer(overtimeHours: .init(value: 7, quote: "7Z"))
+        #expect(StubCheck.checkStub(unlabelled, sourceText: "Hrs 7Z rte 18.5O grss 1332", device: true).overtimeMinutes == nil)
+        #expect(StubCheck.checkStub(answer).regularMinutes?.value == 240)
+    }
+
+    @Test("Conflicting current gross amounts are blank and year to date amounts are ignored")
+    func grossAmounts() {
+        let quote = "Gross $1,332.00"
+        let answer = StubAnswer(gross: .init(value: 1332, quote: quote))
+        let ytd = "\(quote) YTD Gross $24,100.00"
+        let revised = "\(ytd). Corrected total pay: $1,350.00."
+        #expect(StubCheck.checkStub(answer, sourceText: ytd, device: true).grossCents?.value == 133_200)
+        #expect(StubCheck.checkStub(answer, sourceText: revised, device: true).grossCents == nil)
+        #expect(StubCheck.checkStub(answer, sourceText: revised).grossCents?.value == 133_200)
+    }
+
+    @Test("An overlapping local shift rejects the whole proposal")
+    func overlappingShifts() throws {
+        let line = "9 to 5, no wait, 9 to 6"
+        let answer = ShiftAnswer(shifts: [
+            .init(dayRef: "today", start: "09:00", end: "17:00", breakMinutes: 0, quotes: .init(start: "9", end: "5")),
+            .init(dayRef: "today", start: "09:00", end: "18:00", breakMinutes: 0, quotes: .init(start: "9", end: "6"))
+        ])
+        #expect(try ShiftCheck.checkShiftLine(line, answer: answer, today: "2026-10-14", zone: "-03:00",
+                                             deviceAnswer: true) == nil)
+        #expect(try ShiftCheck.checkShiftLine(line, answer: answer, today: "2026-10-14", zone: "-03:00")?.count == 2)
+    }
+
+    @Test("A reversed span blanks only its own schedule day")
+    func reversedScheduleSpans() {
+        let days: [ScheduleAnswer.Day] = [
+            .init(day: "Mon 10/19", start: "08:00", end: "12:00"),
+            .init(day: "Wed 10/21", start: "08:00", end: "16:00"),
+            .init(day: "Mon 10/19", start: "01:00", end: "05:00")
+        ]
+        let answer = ScheduleAnswer(days: days)
+        let blank = ScheduleAnswer.Day(day: "Mon 10/19", start: "", end: "")
+        #expect(ScheduleCheck.checkSchedule(answer, device: true) == [blank, days[1], blank])
+        #expect(ScheduleCheck.checkSchedule(answer) == days)
     }
 
     @Test("The October pay period uses the year printed at the end of its range")

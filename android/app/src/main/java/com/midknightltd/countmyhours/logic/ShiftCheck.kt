@@ -113,6 +113,7 @@ fun shiftFromTimes(date: String, start: String, end: String, pause: Int, zone: S
 fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String, deviceAnswer: Boolean = false): List<JsonObject>? {
     val items = answer["shifts"] as? JsonArray ?: return null
     val offsets = if (deviceAnswer) relativeDayOffsets(line) else emptyList()
+    val checkedTimes = mutableListOf<Pair<Long, Long>>()
     var previousEnd = 0
     // The line's own date wins over what the model calls it: it answered "today" for a line that names November 2.
     val written = lineDates(line, today)
@@ -154,6 +155,12 @@ fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String
         }
         val shift = shiftFromTimes(date, start, end, writtenBreak ?: pause, zone) ?: return null
         if ((shiftMinutes(shift) ?: 0) !in 1..(16 * 60)) return null
+        if (deviceAnswer) {
+            val begin = epochMinute(shift.word("start")) ?: return null
+            val finish = epochMinute(shift.word("end")) ?: return null
+            if (checkedTimes.any { (otherBegin, otherFinish) -> begin < otherFinish && otherBegin < finish }) return null
+            checkedTimes.add(begin to finish)
+        }
         shift
     }
 }

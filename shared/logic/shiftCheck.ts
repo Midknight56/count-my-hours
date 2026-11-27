@@ -1,5 +1,5 @@
 import { lineDates, addDays, dateMillis, resolveDayRef, weekday } from './dayRef';
-import { localStamp, shiftMinutes } from './time';
+import { localStamp, shiftMinutes, type TimedShift } from './time';
 import { readWrittenBreak } from './shiftRules';
 import { containsDeviceOnly, removeNames, type DeviceOnlyText } from './ruleCheck';
 
@@ -112,7 +112,7 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     if (written.length) return named && written.some((readings) => readings.includes(named)) ? named : null;
     return ref.toLowerCase() === 'today' || lower.includes(ref.toLowerCase()) ? named : null;
   };
-  const shifts = [];
+  const shifts: Array<Pick<TimedShift, 'start' | 'end' | 'unpaid_break_min'> & { date: string }> = [];
   let previousEnd = 0;
   for (const [index, item] of answer.shifts.entries()) {
     const { day_ref, start, end, break_min, quotes } = item;
@@ -143,6 +143,8 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     const shift = { date, start: first, end: last, unpaid_break_min: writtenBreak ?? break_min };
     const minutes = shiftMinutes(shift);
     if (minutes === null || minutes <= 0 || minutes > 16 * 60) return null;
+    if (deviceAnswer && shifts.some((other) =>
+      Date.parse(first) < Date.parse(other.end) && Date.parse(other.start) < Date.parse(last))) return null;
     shifts.push(shift);
   }
   return shifts;

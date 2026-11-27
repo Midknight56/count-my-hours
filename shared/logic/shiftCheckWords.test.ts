@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { checkShiftLine } from './shiftCheck';
 
+it('a local shift can start when another ends, but cannot overlap it', () => {
+  const first = { day_ref: 'today', start: '09:00', end: '12:00', break_min: 0, quotes: { start: '9am', end: '12pm' } };
+  const second = { ...first, start: '12:00', end: '17:00', quotes: { start: '12pm', end: '5pm' } };
+  const line = '9am to 12pm then 12pm to 5pm';
+  expect(checkShiftLine(line, { shifts: [first, second] }, '2026-11-24', '-05:00', true)).toHaveLength(2);
+  const overlaps = { shifts: [first, { ...second, start: '11:00', quotes: { ...second.quotes, start: '11am' } }] };
+  const corrected = '9am to 12pm then 11am to 5pm';
+  expect(checkShiftLine(corrected, overlaps, '2026-11-24', '-05:00', true)).toBeNull();
+  expect(checkShiftLine(corrected, overlaps, '2026-11-24', '-05:00')).toHaveLength(2);
+});
+
 // A model answer for a line written in words is accepted when its times and break are provable from the user's own
 // words. On a Pixel the cloud read of such a line was rejected by this check twice: it only knew digits. A wrong time is
 // still refused. The Android check has the same cases (ShiftLineWordsTest).

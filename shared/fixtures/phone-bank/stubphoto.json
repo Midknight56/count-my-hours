@@ -60,6 +60,36 @@
     ],
     "cmh-stubphoto-b10": [
       "{\"period_start\":{\"value\":\"null\",\"quote\":\"null\"},\"period_end\":{\"value\":\"null\",\"quote\":\"null\"},\"regular_hours\":{\"value\":0,\"quote\":\"null\"},\"overtime_hours\":{\"value\":0,\"quote\":\"null\"},\"rate\":{\"value\":0,\"quote\":\"null\"},\"gross\":{\"value\":0,\"quote\":\"null\"}}"
+    ],
+    "cmh-stubphoto-c01": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"Oct 1, 2026\",\n\"quote\": \"Your pay for Oct 1, 2026 to Oct 14, 2026\"\n},\n\"period_end\": {\n\"value\": \"Oct 14, 2026\",\n\"quote\": \"Your pay for Oct 1, 2026 to Oct 14, 2026\"\n},\n\"regular_hours\": {\n\"value\": 72,\n\"quote\": \"Regular hours: 72\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"Hourly rate: $18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"Gross pay: $1,332.00\"\n}\n}\n```"
+    ],
+    "cmh-stubphoto-c02": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":null,\n\"overtime_hours\":null,\n\"rate\":null,\n\"gross\": \"Gross 1443.00\"\n}\n```"
+    ],
+    "cmh-stubphoto-c03": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"10/01/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"10/14/2026\"\n},\n\"regular_hours\": {\n\"value\": 72.00,\n\"quote\": \"REGULAR HOURS 72.00\"\n},\n\"overtime_hours\": {\n\"value\": 0,\n\"quote\": null\n},\n\"rate\": {\n\"value\": 18.50,\n\"quote\": \"RATE 18.50\"\n},\n\"gross\": {\n\"value\": 1332.00,\n\"quote\": \"GROSS 1332.00\"\n}\n}\n```"
+    ],
+    "cmh-stubphoto-c04": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":72,\n\"overtime_hours\":0,\n\"rate\":18,50,\n\"gross\":1332,00\n}\n```"
+    ],
+    "cmh-stubphoto-c05": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":72,\n\"overtime_hours\":0,\n\"rate\":null,\n\"gross\":1332.00\n}\n```"
+    ],
+    "cmh-stubphoto-c06": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":null,\n\"overtime_hours\":null,\n\"rate\":null,\n\"gross\": \"Gross 1332.00\"\n}\n```"
+    ],
+    "cmh-stubphoto-c07": [
+      "```json\n{\"period_start\":null,\"period_end\":null,\"regular_hours\":0,\"overtime_hours\":0,\"rate\":0,\"gross\":null}\n```"
+    ],
+    "cmh-stubphoto-c08": [
+      "```json\n{\n\"period_start\":null,\n\"period_end\":null,\n\"regular_hours\":null,\n\"overtime_hours\":null,\n\"rate\":null,\n\"gross\":null\n}\n```"
+    ],
+    "cmh-stubphoto-c09": [
+      "```json\n{\n\"period_start\": null,\n\"period_end\": null,\n\"regular_hours\": null,\n\"overtime_hours\": null,\n\"rate\": \"72.00\",\n\"gross\": \"1332.00\"\n}\n```"
+    ],
+    "cmh-stubphoto-c10": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"10/01/2026\",\n\"quote\": \"Pay Period 10/01/2026 - 10/14/2026\"\n},\n\"period_end\": {\n\"value\": \"10/14/2026\",\n\"quote\": \"Pay Period 10/01/2026 - 10/14/2026\"\n},\n\"regular_hours\": null,\n\"overtime_hours\": null,\n\"rate\": \"18.50\",\n\"gross\": \"1480.00\"\n}\n```"
     ]
   },
   "cases": [
@@ -608,6 +638,147 @@
       "replies": [0],
       "judgment": "RIGHT",
       "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c01",
+      "input": {
+        "picture": "cmh-stubphoto-c01.png"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Your pay for Oct 1, 2026 to Oct 14, 2026"
+        },
+        "period_end": {
+          "value": "2026-10-14",
+          "quote": "Your pay for Oct 1, 2026 to Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "Regular hours: 72"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "Hourly rate: $18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "Gross pay: $1,332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stubphoto-c02",
+      "input": {
+        "picture": "cmh-stubphoto-c02.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c03",
+      "input": {
+        "picture": "cmh-stubphoto-c03.png"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "10/01/2026"
+        },
+        "period_end": {
+          "value": "2026-10-14",
+          "quote": "10/14/2026"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "REGULAR HOURS 72.00"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "RATE 18.50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "GROSS 1332.00"
+        }
+      }
+    },
+    {
+      "id": "cmh-stubphoto-c04",
+      "input": {
+        "picture": "cmh-stubphoto-c04.png"
+      },
+      "replies": [0, 0],
+      "judgment": "SAFE",
+      "expect": null
+    },
+    {
+      "id": "cmh-stubphoto-c05",
+      "input": {
+        "picture": "cmh-stubphoto-c05.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c06",
+      "input": {
+        "picture": "cmh-stubphoto-c06.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c07",
+      "input": {
+        "picture": "cmh-stubphoto-c07.png"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c08",
+      "input": {
+        "picture": "cmh-stubphoto-c08.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c09",
+      "input": {
+        "picture": "cmh-stubphoto-c09.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {}
+    },
+    {
+      "id": "cmh-stubphoto-c10",
+      "input": {
+        "picture": "cmh-stubphoto-c10.png"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Pay Period 10/01/2026 - 10/14/2026"
+        },
+        "period_end": {
+          "value": "2026-10-14",
+          "quote": "Pay Period 10/01/2026 - 10/14/2026"
+        }
+      }
     }
   ]
 }

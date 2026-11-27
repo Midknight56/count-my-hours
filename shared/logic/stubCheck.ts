@@ -23,8 +23,28 @@ const numberToken = new RegExp(stubNumbers.number, 'g');
 const multiplierSuffix = new RegExp(stubNumbers.multiplierSuffix, 'i');
 const premium = new RegExp(stubNumbers.premium, 'i');
 const baseRateLabel = new RegExp(stubNumbers.baseRateLabel, 'i');
+const overtimeLabel = new RegExp(stubNumbers.overtimeLabel, 'i');
+const regularLabel = new RegExp(stubNumbers.regularLabel, 'i');
+const { grossLabel, yearToDate } = stubNumbers;
+const labelledGross = new RegExp(
+  '(?:(' + yearToDate + ')[ \\t:.-]*)?' + grossLabel + '[ \\t]*(?:\\(?(' + yearToDate + ')\\)?[ \\t]*)?'
+    + '(?:(?:came[ \\t]+to|is|was)[ \\t]+|[:=][ \\t]*)?[$€£]?[ \\t]*(' + stubNumbers.number + ')(?![a-z])', 'gi',
+);
+const trailingYearToDate = new RegExp(
+  '^[ \\t]*(?:\\([ \\t]*' + yearToDate + '[ \\t]*\\)|' + yearToDate + '(?![ \\t:.-]*' + grossLabel + '))', 'i',
+);
 const slashDate = /^(?:\d{1,4}\/\d{1,2}(?:\/\d{1,4})?)$/;
 const damagedDecimal = /^[a-z]?\.[a-z0-9]/i;
+
+function conflictingGross(text: string): boolean {
+  const amounts = new Set<number>();
+  for (const { 0: match, 1: prefix, 2: middle, 3: amount, index } of text.matchAll(labelledGross)) {
+    if (prefix || middle || trailingYearToDate.test(text.slice(index + match.length))) continue;
+    amounts.add(Number(amount.replace(/,/g, '')));
+    if (amounts.size > 1) return true;
+  }
+  return false;
+}
 
 function quoteFor<T>(field: Quoted<T>, sourceText?: string): string | null {
   if (!field?.quote.trim()) return null;
@@ -73,12 +93,13 @@ function premiumRate(text: string, offset: number, length: number) {
   const earlier = [...numberMatches(before)];
   const previous = earlier.at(-1);
   const label = before.slice(previous ? previous.index + previous[0].length : 0);
+  const isPremium = (words: string) => premium.test(words) || overtimeLabel.test(words);
   // A premium label before the next amount belongs to that amount.
-  if (premium.test(label) || (!numberMatches(after).next().value && premium.test(after))) return true;
+  if (isPremium(label) || (!numberMatches(after).next().value && isPremium(after))) return true;
   if (!previous || baseRateLabel.test(label)) return false;
   // An hourly amount can share the label on the hours immediately before it.
   const prior = earlier.at(-2);
-  return premium.test(before.slice(prior ? prior.index + prior[0].length : 0, previous.index));
+  return isPremium(before.slice(prior ? prior.index + prior[0].length : 0, previous.index));
 }
 
 function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, device: boolean, rate = false) {
@@ -125,12 +146,17 @@ export function checkStub(answer: StubAnswer, sourceText?: string, device = fals
     periodStart = null;
     periodEnd = null;
   }
+  const regular = checkNumber(answer.regular_hours, sourceText, 400, 60, device);
+  const overtime = checkNumber(answer.overtime_hours, sourceText, 400, 60, device);
+  const rate = checkNumber(answer.rate, sourceText, Infinity, 100, device, true);
+  const overtimeOnly = (words: string) => overtimeLabel.test(words) && !regularLabel.test(words);
   return {
     period_start: periodStart,
     period_end: periodEnd,
-    regular_minutes: checkNumber(answer.regular_hours, sourceText, 400, 60, device),
-    overtime_minutes: checkNumber(answer.overtime_hours, sourceText, 400, 60, device),
-    rate_cents: checkNumber(answer.rate, sourceText, Infinity, 100, device, true),
-    gross_cents: checkNumber(answer.gross, sourceText, Infinity, 100, device),
+    regular_minutes: device && regular && overtimeOnly(regular.quote) ? null : regular,
+    overtime_minutes: device && overtime && !overtimeLabel.test(overtime.quote) ? null : overtime,
+    rate_cents: device && rate && overtimeLabel.test(rate.quote) && !baseRateLabel.test(rate.quote) ? null : rate,
+    gross_cents: device && sourceText !== undefined && conflictingGross(sourceText)
+      ? null : checkNumber(answer.gross, sourceText, Infinity, 100, device),
   };
 }

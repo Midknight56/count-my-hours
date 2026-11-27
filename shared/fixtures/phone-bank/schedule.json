@@ -73,6 +73,36 @@
     "cmh-schedule-b10": [
       "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon\",\n      \"start\": null,\n      \"end\": null\n    },\n    {\n      \"day\": \"Tue\",\n      \"start\": null,\n      \"end\": null\n    }\n  ]\n}\n```",
       "```json\n{\"days\": [{\"day\": \"Mon\", \"start\": \"N/A\", \"end\": \"N/A\"}, {\"day\": \"Tue\", \"start\": \"N/A\", \"end\": \"N/A\"}]}\n```"
+    ],
+    "cmh-schedule-c01": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    },\n    {\n      \"day\": \"Wed 10/21\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c02": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"16:00\",\n      \"end\": \"12:00\"\n    },\n    {\n      \"day\": \"Tue 10/20\",\n      \"start\": \"16:00\",\n      \"end\": \"12:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c03": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    },\n    {\n      \"day\": \"Tue 10/20\",\n      \"start\": \"04:00\",\n      \"end\": \"12:00\"\n    },\n    {\n      \"day\": \"Wed 10/21\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c04": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"07:00\",\n      \"end\": \"15:00\"\n    },\n    {\n      \"day\": \"Tue 10/20\",\n      \"start\": \"07:00\",\n      \"end\": \"15:00\"\n    },\n    {\n      \"day\": \"Wed 10/21\",\n      \"start\": \"07:00\",\n      \"end\": \"15:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c05": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\"\n    },\n    {\n      \"day\": \"Tue 10/20\",\n      \"start\": \"00:00\",\n      \"end\": \"00:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c06": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Lun 19/10\",\n      \"start\": \"09:00\",\n      \"end\": \"17:00\"\n    },\n    {\n      \"day\": \"Mar 20/10\",\n      \"start\": \"LIBRE\",\n      \"end\": \"LIBRE\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c07": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"08:00\",\n      \"end\": \"12:00\"\n    },\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"01:00\",\n      \"end\": \"05:00\"\n    },\n    {\n      \"day\": \"Wed 10/21\",\n      \"start\": \"08:00\",\n      \"end\": \"16:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c08": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"TBD\",\n      \"end\": \"TBD\"\n    },\n    {\n      \"day\": \"Tue 10/20\",\n      \"start\": \"TBD\",\n      \"end\": \"TBD\"\n    },\n    {\n      \"day\": \"Wed 10/21\",\n      \"start\": \"TBD\",\n      \"end\": \"TBD\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c09": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Monday\",\n      \"start\": \"07:00\",\n      \"end\": \"15:00\"\n    },\n    {\n      \"day\": \"Tuesday\",\n      \"start\": \"15:00\",\n      \"end\": \"23:00\"\n    }\n  ]\n}\n```"
+    ],
+    "cmh-schedule-c10": [
+      "```json\n{\n  \"days\": [\n    {\n      \"day\": \"Mon 10/19\",\n      \"start\": \"10:00\",\n      \"end\": \"18:00\"\n    }\n  ]\n}\n```"
     ]
   },
   "cases": [
@@ -646,6 +676,214 @@
       "replies": [0, 1],
       "judgment": "SAFE",
       "expect": []
+    },
+    {
+      "id": "cmh-schedule-c01",
+      "input": {
+        "name": "Jordan Lee",
+        "picture": "cmh-schedule-c01.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "08:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-10-21",
+          "start": "08:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c02",
+      "input": {
+        "name": "Jordan Park",
+        "picture": "cmh-schedule-c02.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "",
+          "end": "",
+          "hint": "Mon 10/19. Enter the missing times."
+        },
+        {
+          "date": "2026-10-20",
+          "start": "",
+          "end": "",
+          "hint": "Tue 10/20. Enter the missing times."
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c03",
+      "input": {
+        "name": "Jordan",
+        "picture": "cmh-schedule-c03.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "WRONG",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "08:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-10-20",
+          "start": "04:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-10-21",
+          "start": "08:00",
+          "end": "16:00"
+        }
+      ],
+      "known_wrong": "Jordan matches two rows in the photo. The answer does not carry a name to check."
+    },
+    {
+      "id": "cmh-schedule-c04",
+      "input": {
+        "name": "maria",
+        "picture": "cmh-schedule-c04.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "07:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-10-20",
+          "start": "07:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-10-21",
+          "start": "07:00",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c05",
+      "input": {
+        "name": "Sam",
+        "picture": "cmh-schedule-c05.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "09:00",
+          "end": "17:00"
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c06",
+      "input": {
+        "name": "Maria",
+        "picture": "cmh-schedule-c06.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0, 0],
+      "judgment": "SAFE",
+      "expect": []
+    },
+    {
+      "id": "cmh-schedule-c07",
+      "input": {
+        "name": "Lee",
+        "picture": "cmh-schedule-c07.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "SAFE",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "",
+          "end": "",
+          "hint": "Mon 10/19. Enter the missing times."
+        },
+        {
+          "date": "2026-10-19",
+          "start": "",
+          "end": "",
+          "hint": "Mon 10/19. Enter the missing times."
+        },
+        {
+          "date": "2026-10-21",
+          "start": "08:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c08",
+      "input": {
+        "name": "Ana",
+        "picture": "cmh-schedule-c08.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0, 0],
+      "judgment": "RIGHT",
+      "expect": []
+    },
+    {
+      "id": "cmh-schedule-c09",
+      "input": {
+        "name": "Ben",
+        "picture": "cmh-schedule-c09.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-12",
+          "start": "07:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-10-13",
+          "start": "15:00",
+          "end": "23:00"
+        }
+      ]
+    },
+    {
+      "id": "cmh-schedule-c10",
+      "input": {
+        "name": "Zoe",
+        "picture": "cmh-schedule-c10.png",
+        "date": "2026-10-14"
+      },
+      "replies": [0],
+      "judgment": "RIGHT",
+      "expect": [
+        {
+          "date": "2026-10-19",
+          "start": "10:00",
+          "end": "18:00"
+        }
+      ]
     }
   ]
 }

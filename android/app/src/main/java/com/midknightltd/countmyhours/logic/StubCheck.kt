@@ -12,10 +12,29 @@ private val numberToken by lazy { Regex(stubNumbers.word("number")!!) }
 private val multiplierSuffix by lazy { Regex(stubNumbers.word("multiplierSuffix")!!, RegexOption.IGNORE_CASE) }
 private val premium by lazy { Regex(stubNumbers.word("premium")!!, RegexOption.IGNORE_CASE) }
 private val baseRateLabel by lazy { Regex(stubNumbers.word("baseRateLabel")!!, RegexOption.IGNORE_CASE) }
+private val overtimeLabel by lazy { Regex(stubNumbers.word("overtimeLabel")!!, RegexOption.IGNORE_CASE) }
+private val regularLabel by lazy { Regex(stubNumbers.word("regularLabel")!!, RegexOption.IGNORE_CASE) }
+private val grossLabel by lazy { stubNumbers.word("grossLabel")!! }
+private val yearToDate by lazy { stubNumbers.word("yearToDate")!! }
+private val labelledGross by lazy {
+    val number = numberToken.pattern
+    Regex("""(?:($yearToDate)[ \t:.-]*)?$grossLabel[ \t]*(?:\(?($yearToDate)\)?[ \t]*)?""" +
+        """(?:(?:came[ \t]+to|is|was)[ \t]+|[:=][ \t]*)?[\x24€£]?[ \t]*($number)(?![a-z])""",
+        RegexOption.IGNORE_CASE)
+}
+private val trailingYearToDate by lazy {
+    Regex("""^[ \t]*(?:\([ \t]*$yearToDate[ \t]*\)|$yearToDate(?![ \t:.-]*$grossLabel))""", RegexOption.IGNORE_CASE)
+}
 private val slashDate = Regex("""\d{1,4}/\d{1,2}(?:/\d{1,4})?""")
 private val damagedDecimal = Regex("""^[a-z]?\.[a-z0-9]""", RegexOption.IGNORE_CASE)
 val stubFields = linkedMapOf("period_start" to "period_start", "period_end" to "period_end",
     "regular_hours" to "regular_minutes", "overtime_hours" to "overtime_minutes", "rate" to "rate_cents", "gross" to "gross_cents")
+
+private fun conflictingGross(text: String): Boolean = labelledGross.findAll(text)
+    .filter { it.groups[1] == null && it.groups[2] == null &&
+        !trailingYearToDate.containsMatchIn(text.substring(it.range.last + 1)) }
+    .map { it.groupValues[3].replace(",", "").toBigDecimal().stripTrailingZeros() }
+    .distinct().take(2).count() > 1
 
 fun units(value: String?, scale: Int, max: Int? = null): Int? {
     val number = value?.trim()?.toBigDecimalOrNull() ?: return null
@@ -55,12 +74,13 @@ private fun premiumRate(text: String, token: MatchResult): Boolean {
     val earlier = numberMatches(before).toList()
     val previous = earlier.lastOrNull()
     val label = before.substring(previous?.let { it.range.last + 1 } ?: 0)
+    fun isPremium(words: String) = premium.containsMatchIn(words) || overtimeLabel.containsMatchIn(words)
     // A premium label before the next amount belongs to that amount.
-    if (premium.containsMatchIn(label) || numberMatches(after).none() && premium.containsMatchIn(after)) return true
+    if (isPremium(label) || numberMatches(after).none() && isPremium(after)) return true
     if (previous == null || baseRateLabel.containsMatchIn(label)) return false
     // An hourly amount can share the label on the hours immediately before it.
     val prior = earlier.getOrNull(earlier.lastIndex - 1)
-    return premium.containsMatchIn(before.substring(prior?.let { it.range.last + 1 } ?: 0, previous.range.first))
+    return isPremium(before.substring(prior?.let { it.range.last + 1 } ?: 0, previous.range.first))
 }
 
 private fun numberWords(quote: String, source: String?, value: java.math.BigDecimal, rate: Boolean, device: Boolean): String? {
@@ -119,6 +139,13 @@ fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = fals
         }
         val number = value.toBigDecimalOrNull() ?: return@mapValues JsonNull
         val words = numberWords(quote, source, number, key == "rate", device) ?: return@mapValues JsonNull
+        if (device) {
+            val hasOvertime = overtimeLabel.containsMatchIn(words)
+            if (key == "overtime_hours" && !hasOvertime) return@mapValues JsonNull
+            if (key == "regular_hours" && hasOvertime && !regularLabel.containsMatchIn(words)) return@mapValues JsonNull
+            if (key == "rate" && hasOvertime && !baseRateLabel.containsMatchIn(words)) return@mapValues JsonNull
+            if (key == "gross" && source != null && conflictingGross(source)) return@mapValues JsonNull
+        }
         val hours = key.endsWith("_hours")
         val whole = units(value, if (hours) 60 else 100, if (hours) 400 else null) ?: return@mapValues JsonNull
         quoted(JsonPrimitive(whole), words)
