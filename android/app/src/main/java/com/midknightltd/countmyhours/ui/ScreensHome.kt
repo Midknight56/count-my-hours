@@ -51,11 +51,13 @@ fun HomeScreen(core: Core, nav: NavState) {
             val settings = core.hoursSettings()
             if (settings != null) {
                 val today = core.today()
-                val first = addDays(weekOf(today, settings.weekStart), offset * 7)
+                val shifts = core.shiftRecords().map { it.shift }.filterNot { it.flag("struck") }
+                val opening = openingWeek(today, shifts.flatMap { splitShiftDays(it).orEmpty().keys }) { weekOf(it, settings.weekStart) }
+                val first = addDays(opening, offset * 7)
                 val last = addDays(first, 6)
                 val days = (0..6).map { addDays(first, it) }
-                val period = settings.period(today)
-                val shifts = core.shiftRecords().map { it.shift }.filterNot { it.flag("struck") }
+                // The pay period of the week shown, as the hours on the card are the week shown.
+                val period = settings.period(first)
                 val worked = shifts.filterNot { it.flag("planned") }.flatMap { splitShiftDays(it).orEmpty().entries }
                 val minutesOn = worked.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
                 fun logged(start: String, end: String) = hours(worked.filter { it.key in start..end }.sumOf { it.value })
@@ -114,4 +116,15 @@ fun HomeScreen(core: Core, nav: NavState) {
             } else HoursText(S("s03.empty"))
         }
     }
+}
+
+/**
+ * The week Week opens on: this week when it holds a shift, else the week of the latest shift up to today, as on web.
+ * A future planned shift never moves it forward.
+ */
+internal fun openingWeek(today: String, shiftDates: Collection<String>, weekOf: (String) -> String): String {
+    val thisWeek = weekOf(today)
+    val past = shiftDates.filter { it <= today }.sorted()
+    if (past.isEmpty() || past.any { it >= thisWeek }) return thisWeek
+    return weekOf(past.last())
 }

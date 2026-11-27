@@ -202,5 +202,5 @@
   "app.tour.2.title": "Check your pay stub.",
   "app.tour.2.line": "On payday, compare the stub with your hours and see any hours you were not paid for.",
   "app.tour.3.title": "Works with no signal.",
-  "app.tour.3.line": "Your record stays on this device. You choose whether to sync or send anything."
+  "app.tour.3.line": "Saved here and synced to your own account (turn sync off in More). Nothing goes to a cloud model unless you say so."
 }

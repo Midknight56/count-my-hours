@@ -12,6 +12,7 @@ import { Icon, ListCard, ListRow } from '../ui/frame';
 import { hours, stubVerdict } from '../logic/verdict';
 import { shiftTimeLabel } from '../logic/hoursDates';
 import { weekdayKeys } from '../logic/addShift';
+import { openingWeek } from '../logic/openingWeek';
 
 /**
  * Week: the punch card. One card holds the week line, seven holes (a worked day is punched, a day in a short paid
@@ -23,16 +24,18 @@ export function Week() {
   const [offset, setOffset] = useState(0);
   const today = todayIso();
   const weekStart = workspace?.week_start ?? 1;
-  const current = resolveDayRef(weekdayKeys[weekStart], today) ?? today;
+  const records = data?.records ?? [];
+  const shifts = records.map(({ shift }) => shift).filter((shift) => !shift.struck);
+  const weekOf = (date: string) => resolveDayRef(weekdayKeys[weekStart], date) ?? date;
+  const current = openingWeek(today, shifts.flatMap((shift) => splitShiftDays(shift)?.map(({ date }) => date) ?? []), weekOf);
   const first = addDays(current, offset * 7);
   const last = addDays(first, 6);
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
-  const records = data?.records ?? [];
-  const shifts = records.map(({ shift }) => shift).filter((shift) => !shift.struck);
   // The week's shifts, the oldest first, as on the iPhone and the board.
   const active = shifts.filter((shift) => splitShiftDays(shift)?.some(({ date }) => date >= first && date <= last))
     .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
-  const period = workspace && periodFor(today, workspace.period_kind, workspace.period_anchor);
+  // The pay period of the week shown, as the hours on the card are the week shown.
+  const period = workspace && periodFor(first, workspace.period_kind, workspace.period_anchor);
   const logged = (start: string, end: string) => hours(payTotals(shifts, weekStart, { kind: 'none' }, 0, undefined, { start, end }).logged_minutes);
 
   // A day is punched when worked minutes were logged on it (a planned shift is not worked yet).

@@ -25,6 +25,15 @@ test('the hours on the card are the hours of the week you browse', async ({ page
   await expect(big).toHaveText('17.5');
 });
 
+test('opened in December, Week shows the November shifts and their pay period', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
+  await week(page);
+  await expect(page.locator('.punch-week')).toHaveText('Week of Nov 9');
+  await expect(page.locator('.punch-big')).toHaveText('17.5');
+  await expect(page.locator('.punch-line', { hasText: 'Hours this pay period' }).locator('.mono')).toHaveText('35.5 h');
+  await expect(page.locator('.list-row .row-name')).toHaveText(['Nov 9', 'Nov 10']);
+});
+
 test('the week list shows the oldest shift first', async ({ page }) => {
   await week(page);
   await expect(page.locator('.list-row .row-name')).toHaveText(['Nov 9', 'Nov 10']);
