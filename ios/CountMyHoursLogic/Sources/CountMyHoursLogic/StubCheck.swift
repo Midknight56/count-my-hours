@@ -125,8 +125,12 @@ public enum StubCheck {
         #"(?<![A-Za-z0-9_])(?:[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}|[0-9]{1,2}[-/][0-9]{1,2}[-/][0-9]{4}|\#(month)\#(jsSpace)+\#(day),?\#(jsSpace)+[0-9]{4}|\#(day)\#(jsSpace)+\#(month),?\#(jsSpace)+[0-9]{4})(?![A-Za-z0-9_])"#,
         options: .caseInsensitive
     )
-    private static let numberInQuote = regex(
-        #"(?<![A-Za-z0-9_.,+-])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?(?![A-Za-z0-9_.,][0-9]|[0-9])"#
+    private static let numberToken = #"(?<![A-Za-z0-9_.,+-])(?:[0-9]+,[0-9]{2}|(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)(?![A-Za-z0-9_.,][0-9]|[0-9])"#
+    private static let numberInQuote = regex(numberToken)
+    private static let decimalComma = regex(#"\A[0-9]+,[0-9]{2}\z"#)
+    private static let quoteParts = regex(
+        #"(\p{L}):?[ \t]+(?=(?:[$€£][ \t]*)?[0-9]|\#(month)[ \t]+[0-9])|[ \t]+|[.*+?^\x24{}()|\[\]\\]"#,
+        options: .caseInsensitive
     )
     private static let multiplierSuffix = regex(#"\A[ \t]*[x×]"#, options: .caseInsensitive)
     private static let slashDate = regex(#"\A[0-9]{1,4}/[0-9]{1,2}(?:/[0-9]{1,4})?\z"#)
@@ -136,43 +140,83 @@ public enum StubCheck {
         options: .caseInsensitive
     )
     private static let baseRateLabel = regex(#"\b(?:rate|reg(?:ular)?|base|straight[ -]time)\b"#, options: .caseInsensitive)
+    private static let overtimeLabel = regex(
+        #"\b(?:over[ -]?time|o\.?t\.?|double[ -]?time|d\.?t\.?|time[ -]and[ -a-z]*half|extra)\b"#,
+        options: .caseInsensitive
+    )
+    private static let regularLabel = regex(#"\b(?:reg(?:ular)?|base|straight[ -]time|normal[ -]hours?)\b"#, options: .caseInsensitive)
+    private static let grossLabel = #"\b(?:gross(?:[ \t]+(?:pay|earnings))?|total[ \t]+pay)\b"#
+    private static let yearToDate = #"\b(?:ytd|year[ -]to[ -]date)\b"#
+    private static let labelledGross = regex(
+        #"(?:(\#(yearToDate))[ \t:.-]*)?\#(grossLabel)[ \t]*(?:\(?(\#(yearToDate))\)?[ \t]*)?"#
+        + #"(?:(?:came[ \t]+to|is|was)[ \t]+|[:=][ \t]*)?[$€£]?[ \t]*(\#(numberToken))(?![a-z])"#,
+        options: .caseInsensitive
+    )
+    private static let trailingYearToDate = regex(
+        #"\A[ \t]*(?:\([ \t]*\#(yearToDate)[ \t]*\)|\#(yearToDate)(?![ \t:.-]*\#(grossLabel)))"#,
+        options: .caseInsensitive
+    )
     private static let fieldSeparators = CharacterSet(charactersIn: "\r\n|;")
 
     /// When reading a picture, show the source words beside each proposal for confirmation.
     public static func checkStub(_ answer: StubAnswer, sourceText: String? = nil, device: Bool = false) -> CheckedStub {
-        checkStub(answer, sourceText: sourceText, device: device, readSlashDate: nil)
+        checkStub(answer, sourceText: sourceText, device: device, model: false, readSlashDate: nil)
     }
 
     /// Model facts must still name their evidence after shape repair. Numeric date order comes from the source.
     public static func checkModelStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
                                       readSlashDate: @escaping (String, String) -> String?) -> CheckedStub {
         func quoted<Value>(_ field: Quoted<Value>?) -> Quoted<Value>? {
-            guard let field, !field.quote.jsTrimmed.isEmpty,
-                  sourceText.map({ folded($0).literallyContains(folded(field.quote)) }) ?? true else { return nil }
-            return field
+            guard let field, let quote = sourceQuote(field.quote, in: sourceText) else { return nil }
+            return Quoted(value: field.value, quote: quote)
         }
         let quotedAnswer = StubAnswer(
             periodStart: quoted(answer.periodStart), periodEnd: quoted(answer.periodEnd),
             regularHours: quoted(answer.regularHours), overtimeHours: quoted(answer.overtimeHours),
             rate: quoted(answer.rate), gross: quoted(answer.gross)
         )
-        return checkStub(quotedAnswer, sourceText: sourceText, device: device,
+        return checkStub(quotedAnswer, sourceText: sourceText, device: device, model: true,
                          readSlashDate: device ? readSlashDate : nil)
     }
 
-    private static let labelColon = regex(#"(?<=\p{L}):(?="# + jsSpace + #"|\z)"#)
-    private static let spaceRun = regex(jsSpace + "+")
+    private static func sourceQuote(_ quote: String, in source: String?) -> String? {
+        guard !quote.jsTrimmed.isEmpty else { return nil }
+        guard let source, !source.literallyContains(quote) else { return quote }
+        // Only a colon joining a label to an amount or a date is optional.
+        let pattern = quoteParts.substituting(in: quote) { part in
+            if let labelEnd = part[1] { return labelEnd + #":?[ \t]+"# }
+            let words = part[0]!
+            if words.first == " " || words.first == "\t" { return #"[ \t]+"# }
+            return NSRegularExpression.escapedPattern(for: words)
+        }
+        guard let matcher = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
 
-    /// A quote may differ from the stub only in letter case, runs of spaces, and a colon after a label word.
-    static func folded(_ text: String) -> String {
-        let lower = text.lowercased() as NSString
-        let noColon = labelColon.stringByReplacingMatches(in: lower as String, range: NSRange(location: 0, length: lower.length),
-                                                          withTemplate: "") as NSString
-        return spaceRun.stringByReplacingMatches(in: noColon as String, range: NSRange(location: 0, length: noColon.length),
-                                                 withTemplate: " ").jsTrimmed
+        // Compare one scalar at a time so a case fold cannot turn one letter into several.
+        func comparisonScalars(_ text: String) -> String.UnicodeScalarView {
+            quoteParts.substituting(in: text) { part in
+                if let labelEnd = part[1] { return labelEnd }
+                let words = part[0]!
+                return words.first == " " || words.first == "\t" ? "" : words
+            }.unicodeScalars
+        }
+        let expected = comparisonScalars(quote)
+        let words = source as NSString
+        var search = NSRange(location: 0, length: words.length)
+        while let match = matcher.firstMatch(in: source, range: search) {
+            let candidate = words.substring(with: match.range)
+            let actual = comparisonScalars(candidate)
+            if actual.count == expected.count && zip(actual, expected).allSatisfy({
+                String($0).compare(String($1), options: [.literal, .caseInsensitive]) == .orderedSame
+            }) {
+                return candidate
+            }
+            let next = match.range.location + 1
+            search = NSRange(location: next, length: words.length - next)
+        }
+        return nil
     }
 
-    private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool,
+    private static func checkStub(_ answer: StubAnswer, sourceText: String?, device: Bool, model: Bool,
                                   readSlashDate: ((String, String) -> String?)?) -> CheckedStub {
         let period = device ? PayPeriodRange.slashPeriod(start: answer.periodStart, end: answer.periodEnd, source: sourceText) : nil
         var (start, end) = period ?? (
@@ -183,13 +227,38 @@ public enum StubCheck {
             start = nil
             end = nil
         }
-        return CheckedStub(
-            periodStart: start, periodEnd: end,
-            regularMinutes: checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60, device: device),
-            overtimeMinutes: checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device),
-            rateCents: checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true),
-            grossCents: checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
-        )
+        var regular = checkNumber(answer.regularHours, sourceText: sourceText, max: 400, units: 60, device: device)
+        var overtime = checkNumber(answer.overtimeHours, sourceText: sourceText, max: 400, units: 60, device: device)
+        var rate = checkNumber(answer.rate, sourceText: sourceText, max: .infinity, units: 100, device: device, rate: true)
+        var gross = checkNumber(answer.gross, sourceText: sourceText, max: .infinity, units: 100, device: device)
+        if model && device {
+            if let words = regular?.quote, overtimeLabel.first(in: words) != nil, regularLabel.first(in: words) == nil {
+                regular = nil
+            }
+            if let words = overtime?.quote, overtimeLabel.first(in: words) == nil { overtime = nil }
+            if let words = rate?.quote, overtimeLabel.first(in: words) != nil, baseRateLabel.first(in: words) == nil {
+                rate = nil
+            }
+            if let sourceText, conflictingGross(sourceText) { gross = nil }
+        }
+        return CheckedStub(periodStart: start, periodEnd: end, regularMinutes: regular, overtimeMinutes: overtime,
+                           rateCents: rate, grossCents: gross)
+    }
+
+    private static func stubNumber(_ token: String) -> Double? {
+        Double(token.replacingOccurrences(of: ",", with: decimalComma.first(in: token) == nil ? "" : "."))
+    }
+
+    private static func conflictingGross(_ text: String) -> Bool {
+        let source = text as NSString
+        var amounts: Set<Double> = []
+        for match in labelledGross.all(in: text) where match[1] == nil && match[2] == nil {
+            let tail = source.substring(from: NSMaxRange(match.range))
+            guard trailingYearToDate.first(in: tail) == nil, let amount = stubNumber(match[3]!) else { continue }
+            amounts.insert(amount)
+            if amounts.count > 1 { return true }
+        }
+        return false
     }
 
     /// A label alone can ground a value only on a single pasted line with one token of that kind.
@@ -242,18 +311,21 @@ public enum StubCheck {
     }
 
     private static func premiumRate(in text: String, token: TextMatch) -> Bool {
+        func isPremium(_ text: String) -> Bool {
+            premium.first(in: text) != nil || overtimeLabel.first(in: text) != nil
+        }
         let source = text as NSString
         let before = source.substring(to: token.range.location).components(separatedBy: fieldSeparators).last! as NSString
         let after = source.substring(from: NSMaxRange(token.range)).components(separatedBy: fieldSeparators).first!
         let earlier = numberMatches(before as String)
         let label = before.substring(from: earlier.last.map { NSMaxRange($0.range) } ?? 0)
-        if premium.first(in: label) != nil || (numberMatches(after).isEmpty && premium.first(in: after) != nil) {
+        if isPremium(label) || (numberMatches(after).isEmpty && isPremium(after)) {
             return true
         }
         guard let previous = earlier.last, baseRateLabel.first(in: label) == nil else { return false }
         let labelStart = earlier.dropLast().last.map { NSMaxRange($0.range) } ?? 0
         let previousLabel = before.substring(with: NSRange(location: labelStart, length: previous.range.location - labelStart))
-        return premium.first(in: previousLabel) != nil
+        return isPremium(previousLabel)
     }
 
     private static func asWritten(_ quote: String, in source: String?) -> String {
@@ -264,7 +336,7 @@ public enum StubCheck {
 
     private static func numberWords(_ quote: String, source: String?, value: Double, device: Bool, rate: Bool) -> String? {
         func matches(_ token: TextMatch) -> Bool {
-            Double(token[0]!.replacingOccurrences(of: ",", with: "")) == value
+            stubNumber(token[0]!) == value
         }
         func allowed(_ token: TextMatch, in text: String) -> Bool {
             guard rate else { return true }
@@ -280,7 +352,7 @@ public enum StubCheck {
         guard let source else { return quoted.isEmpty ? nil : quote }
         if source.literallyContains(quote), !quote.jsTrimmed.isEmpty {
             if quoted.isEmpty {
-                guard !numberMatches(quote).contains(where: matches) else { return nil }
+                guard !numberInQuote.all(in: quote).contains(where: matches) else { return nil }
                 return wordsFor(quote, sourceText: source, tokens: { numbers($0, device: device) }, matches: {
                     matches($0) && allowed($0, in: $0.text as String)
                 })

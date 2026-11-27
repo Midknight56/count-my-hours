@@ -111,6 +111,47 @@ struct HoursDeviceRepairTests {
     .array(result.map { .array([.string($0.day), .string($0.start), .string($0.end)]) })
   }
 
+  private func stubFields(_ result: CheckedStub?) throws -> JSONValue {
+    guard let result else { return .null }
+    var fields = try #require(JSONValue(data: JSONEncoder().encode(result)).objectValue).filter { $0.value != .null }
+    for (stored, shown) in [("regular_minutes", "regular_hours"), ("overtime_minutes", "overtime_hours"),
+                            ("rate_cents", "rate"), ("gross_cents", "gross")] {
+      fields[shown] = fields.removeValue(forKey: stored)
+    }
+    return .object(fields)
+  }
+
+  @Test(arguments: ["stub", "stubphoto"])
+  func sharedPhoneStubBank(_ file: String) async throws {
+    let url = AppInfo.sharedURL.appending(path: "fixtures/phone-bank/\(file).json")
+    // The bank was added on the PC branch.
+    guard FileManager.default.fileExists(atPath: url.path) else { return }
+    let bank = try JSONValue(data: Data(contentsOf: url))
+    let answers = try #require(bank["answers"]?.objectValue)
+    let rows = try #require(bank["cases"]?.arrayValue)
+    for row in rows {
+      let id = try #require(row["id"]?.stringValue)
+      let catalog = try #require(answers[id]?.arrayValue)
+      let indices = try #require(row["replies"]?.arrayValue)
+      let steps = try indices.map { index in
+        let number = try #require(index.numberValue.flatMap { Int(exactly: $0) })
+        try #require(catalog.indices.contains(number))
+        let raw = try #require(catalog[number].stringValue)
+        return FakeBackend.Step.answer(Self.stubReply(raw), source: .onDevice)
+      }
+      let fixture = WorkspaceFixture()
+      defer { fixture.cleanUp() }
+      let app = fixture.makeApp(steps: steps)
+      let actual = try stubFields(await app.runStubRead(row["input"]?["text"]?.stringValue)?.stub)
+      #expect(actual == row["expect"], Comment(rawValue: "\(id) \(indices)"))
+    }
+  }
+
+  private static func stubReply(_ raw: String) -> String {
+    let fenced = raw.firstMatch(of: #/```json\s*([\s\S]*?)```/#)
+    return fenced.map { String($0.1) } ?? raw
+  }
+
   @Test func sharedDeviceAnswers() async throws {
     let cases = try Self.shared("device-read-sweep") + Self.shared("phone-recount")
     for row in cases {
@@ -119,8 +160,7 @@ struct HoursDeviceRepairTests {
         defer { fixture.cleanUp() }
         // The historical stub replies used Markdown fences. Replay the same fields as generated content.
         let isStub = row.read == "stub" || row.read == "stubphoto"
-        let fencedStub = isStub ? raw.firstMatch(of: #/```json\s*([\s\S]*?)```/#) : nil
-        let reply = fencedStub.map { String($0.1) } ?? raw
+        let reply = isStub ? Self.stubReply(raw) : raw
         let app = fixture.makeApp(steps: Array(repeating: .answer(reply, source: .onDevice), count: 2))
         let actual: JSONValue
         switch row.read {
@@ -141,7 +181,12 @@ struct HoursDeviceRepairTests {
         default:
           actual = stubValues(await app.runStubRead(row.args["text"])?.stub)
         }
-        #expect(actual == row.expected, Comment(rawValue: row.id))
+        // The older recount predates quote folding and leaves regular hours and gross blank for stub-05.
+        let beforeFolding: JSONValue = .array([.string("2026-10-01"), .string("2026-10-14"), .null, .null, .null, .null])
+        let expected: JSONValue = row.id == "cmh-stub-05" && row.expected == beforeFolding
+          ? .array([.string("2026-10-01"), .string("2026-10-14"), .number(4320), .null, .null, .number(144300)])
+          : row.expected
+        #expect(actual == expected, Comment(rawValue: row.id))
       }
     }
   }

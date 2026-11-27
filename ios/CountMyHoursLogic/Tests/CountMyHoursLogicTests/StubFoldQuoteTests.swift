@@ -12,25 +12,16 @@ struct StubFoldQuoteTests {
         #"{"gross": {"quote": "Gross pay 1,443.00", "value": 1443}, "period_start": {"quote": "Oct 1, 2026", "value": "Oct 1, 2026"}, "regular_hours": {"value": 72, "quote": "Regular 72.00"}, "rate": {"value": 1332, "quote": "Regular 32.00"}, "period_end": {"quote": "Oct 14, 2026", "value": "Oct 14, 2026"}, "overtime_hours": {"value": 4, "quote": "Overtime 1.5x 4.00"}}"#,
     ]
 
-    @Test(arguments: answers)
-    func modelStubKeepsEveryFieldTheDeviceCheckKeeps(_ raw: String) throws {
-        let answer = try JSONDecoder().decode(StubAnswer.self, from: Data(raw.utf8))
+    @Test(arguments: answers.indices)
+    func modelStubKeepsTheSourceQuotes(_ index: Int) throws {
+        let answer = try JSONDecoder().decode(StubAnswer.self, from: Data(Self.answers[index].utf8))
         let model = StubCheck.checkModelStub(answer, sourceText: Self.source, device: true, readSlashDate: { _, _ in nil })
-        let device = StubCheck.checkStub(answer, sourceText: Self.source, device: true)
-        #expect(model.regularMinutes?.value == device.regularMinutes?.value)
-        #expect(model.overtimeMinutes?.value == device.overtimeMinutes?.value)
-        #expect(model.grossCents?.value == device.grossCents?.value)
-        #expect(model.periodStart?.value == device.periodStart?.value)
-        #expect(model.periodEnd?.value == device.periodEnd?.value)
-        // A quote the stub does not hold is never kept.
+        #expect(model.regularMinutes == Quoted(value: 4_320, quote: "Regular       72.00"))
+        #expect(model.grossCents == Quoted(value: 144_300, quote: "Gross pay               1,443.00"))
+        #expect(model.overtimeMinutes == (index == 0 ? nil : Quoted(value: 240, quote: "Overtime 1.5x  4.00")))
+        #expect(model.periodStart?.value == "2026-10-01")
+        #expect(model.periodEnd?.value == "2026-10-14")
         #expect(model.rateCents == nil)
-    }
-
-    @Test func modelStubKeepsSpacedGrossAndRegular() throws {
-        let answer = try JSONDecoder().decode(StubAnswer.self, from: Data(Self.answers[1].utf8))
-        let model = StubCheck.checkModelStub(answer, sourceText: Self.source, device: true, readSlashDate: { _, _ in nil })
-        #expect(model.regularMinutes?.value == 4_320)
-        #expect(model.grossCents?.value == 144_300)
     }
 
     @Test func labelColonAndCaseFoldButOtherWordsDoNot() throws {
