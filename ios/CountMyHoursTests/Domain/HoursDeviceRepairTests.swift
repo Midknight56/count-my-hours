@@ -278,6 +278,26 @@ struct HoursDeviceRepairTests {
     #expect(await rig.app.runStubRead("Total earnings $740.00") == nil)
   }
 
+  @Test func deviceShiftExampleQuotesTheBreak() async throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let backend = FakeBackend([.fail(.deviceBusy)])
+    let app = fixture.makeApp(online: false, backend: backend)
+    let input = CloudLine(line: "From 7 AM to 3 PM", date: "2026-10-14", weekday: "Wednesday")
+    _ = await app.runShift(input, spec: app.hoursSpec(.shift))
+
+    let request = try #require(backend.requests.first)
+    #expect(request.route == .device)
+    let marker = try #require(request.prompt.range(of: "\nExample answer: "))
+    let answer = try JSONDecoder().decode(ShiftAnswer.self, from: Data(request.prompt[marker.upperBound...].utf8))
+    let shift = try #require(answer.shifts.first)
+    let breakQuote = try #require(shift.quotes.breakMinutes)
+    #expect(!breakQuote.isEmpty)
+    #expect(shift.breakMinutes > 0)
+    let exampleLine = try #require(request.prompt.firstMatch(of: /(?m)^Example line: (.+)$/))
+    #expect(exampleLine.1.contains(breakQuote))
+  }
+
   @Test func repairDoesNotBypassShiftQuotesOrPermitDroppingAShift() async {
     let input = CloudLine(line: "From 7 AM to 3 PM", date: "2026-10-14", weekday: "Wednesday")
     let good = #"{"day_ref":"today","start":"7 AM","end":"1500","break_min":0,"quotes":{"start":"7 AM","end":"3 PM"}}"#

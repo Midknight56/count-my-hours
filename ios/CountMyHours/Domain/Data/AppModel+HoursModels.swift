@@ -292,8 +292,9 @@ extension AppModel {
     return instructions + """
 
     Return one JSON object with a shifts list. In quotes, use start, end and, when present, break_min.
-    Example answer: {"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":0,
-    "quotes":{"start":"9 AM","end":"5 PM"}}]}
+    Example line: 9 AM to 5 PM with a 30 minute break
+    Example answer: {"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":30,
+    "quotes":{"start":"9 AM","end":"5 PM","break_min":"30 minute break"}}]}
     """
   }
 
