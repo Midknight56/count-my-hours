@@ -15,7 +15,7 @@ export interface ShiftAnswer {
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const time24 = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const writtenTime = /\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])/gi;
+const writtenTime = /\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:]|m\b)/gi;
 const timePart = /[\p{L}\p{N}:]/u;
 // Keep the names in longest-first order when one contains another. The morning phrases have no day offset.
 const relativeDay = new RegExp([
@@ -88,14 +88,15 @@ function timeQuoteEnd(line: string, quote: string, time: string, from: number): 
   return -1;
 }
 
-function breakAppears(quote: string, minutes: number): boolean {
+function breakAppears(quote: string, minutes: number, hasBreakQuote: boolean): boolean {
   if (/\b(?:half(?:[ -]an?)?|a half)[ -]hour\b/i.test(quote)) return minutes === 30;
   if (/\b(?:a|one)[ -]hour\b/i.test(quote)) return minutes === 60;
   if (/\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b/i.test(quote)) return minutes === 15;
   for (const [, value, unit] of spokenNumbers(quote).matchAll(/\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b/gi)) {
     if (Number(value) * (/^h/i.test(unit) ? 60 : 1) === minutes) return true;
   }
-  return false;
+  return hasBreakQuote && Array.from(quote.matchAll(/\b(\d+(?:\.\d+)?)m\b/gi))
+    .some(([, value]) => Number(value) === minutes);
 }
 
 /** A rejected proposal leaves the original line available for the pickers. */
@@ -127,7 +128,7 @@ export function checkShiftLine(line: string, answer: ShiftAnswer, today: string,
     previousEnd = breakRegionEnd;
     if (writtenBreak === null && break_min > 0) {
       const evidence = quotes.break_min ?? line;
-      if (!line.includes(evidence) || !breakAppears(evidence, break_min)) return null;
+      if (!line.includes(evidence) || !breakAppears(evidence, break_min, quotes.break_min !== undefined)) return null;
     }
     const date = dated(day_ref);
     if (!date) return null;

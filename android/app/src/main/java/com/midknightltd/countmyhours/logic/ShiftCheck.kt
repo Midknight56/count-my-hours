@@ -3,7 +3,7 @@ package com.midknightltd.countmyhours.logic
 import java.text.Normalizer
 import kotlinx.serialization.json.*
 
-private val writtenTime = Regex("""\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:])""", RegexOption.IGNORE_CASE)
+private val writtenTime = Regex("""\b(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?(?![\d:]|m\b)""", RegexOption.IGNORE_CASE)
 private val meridiem = Regex("""^\s+(?:[ap]\.?m\.?\b|in the (?:morning|afternoon|evening)\b)""", RegexOption.IGNORE_CASE)
 private val timePart = Regex("""[\p{L}\p{N}:]""")
 // Keep the names in longest-first order when one contains another. The morning phrases have no day offset.
@@ -22,6 +22,7 @@ private val halfHour = Regex("""\b(?:half(?:[ -]an?)?|a half)[ -]hour\b""", Rege
 private val oneHour = Regex("""\b(?:a|one)[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val quarterHour = Regex("""\b(?:a[ -])?quarter(?:[ -]of)?(?:[ -]an?)?[ -]hour\b""", RegexOption.IGNORE_CASE)
 private val numberedBreak = Regex("""\b(\d+(?:\.\d+)?)[ -]*(minutes?|mins?|hours?|hrs?)\b""", RegexOption.IGNORE_CASE)
+private val shortMinutes = Regex("""\b(\d+(?:\.\d+)?)m\b""", RegexOption.IGNORE_CASE)
 
 // A quote may say a time or a break in words ("eight in the morning", "quarter to five", "forty five minute lunch").
 // The checks below read a copy of the quote with the words written as digits; nothing else changes.
@@ -92,14 +93,14 @@ private fun timeQuoteEnd(line: String, quote: String, time: String, from: Int): 
     return -1
 }
 
-private fun breakAppears(quote: String, minutes: Int): Boolean = when {
+private fun breakAppears(quote: String, minutes: Int, hasBreakQuote: Boolean): Boolean = when {
     halfHour.containsMatchIn(quote) -> minutes == 30
     oneHour.containsMatchIn(quote) -> minutes == 60
     quarterHour.containsMatchIn(quote) -> minutes == 15
     else -> numberedBreak.findAll(spokenNumbers(quote)).any {
         val (value, unit) = it.destructured
         value.toDouble() * (if (unit.startsWith("h", true)) 60 else 1) == minutes.toDouble()
-    }
+    } || (hasBreakQuote && shortMinutes.findAll(quote).any { it.groupValues[1].toDouble() == minutes.toDouble() })
 }
 
 fun shiftFromTimes(date: String, start: String, end: String, pause: Int, zone: String): JsonObject? {
@@ -143,8 +144,9 @@ fun checkShiftLine(line: String, answer: JsonObject, today: String, zone: String
         val writtenBreak = readWrittenBreak(line.substring(previousEnd, breakRegionEnd))
         previousEnd = breakRegionEnd
         if (writtenBreak == null && pause > 0) {
-            val evidence = quotes.word("break_min") ?: line
-            if (!line.contains(evidence) || !breakAppears(evidence, pause)) return null
+            val breakQuote = quotes.word("break_min")
+            val evidence = breakQuote ?: line
+            if (!line.contains(evidence) || !breakAppears(evidence, pause, breakQuote != null)) return null
         }
         val date = dated(ref) ?: return null
         // Relative words can veto a proposal. They never supply its date.
