@@ -178,6 +178,13 @@ fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = fals
         fields["period_start"] = JsonNull
         fields["period_end"] = JsonNull
     }
+    fun keptUnits(key: String) = (fields[key] as? JsonObject)?.word("value")?.toLongOrNull()
+    val rate = keptUnits("rate")
+    val regularMinutes = keptUnits("regular_hours")
+    val gross = keptUnits("gross")
+    if (rate != null && regularMinutes != null && gross != null && rate * regularMinutes > gross * 60) {
+        fields["rate"] = JsonNull
+    }
     return JsonObject(fields.mapKeys { stubFields.getValue(it.key) })
 }
 

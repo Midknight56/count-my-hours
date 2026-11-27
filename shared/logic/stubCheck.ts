@@ -172,13 +172,18 @@ export function checkStub(answer: StubAnswer, sourceText?: string, device = fals
   const overtime = checkNumber(answer.overtime_hours, sourceText, 400, 60, device);
   const rate = checkNumber(answer.rate, sourceText, Infinity, 100, device, true);
   const overtimeOnly = (words: string) => overtimeLabel.test(words) && !regularLabel.test(words);
+  const regularMinutes = device && regular && overtimeOnly(regular.quote) ? null : regular;
+  const gross = device && sourceText !== undefined && conflictingGross(sourceText)
+    ? null : checkNumber(answer.gross, sourceText, Infinity, 100, device);
+  const rateExceedsGross = rate && regularMinutes && gross
+    && BigInt(rate.value) * BigInt(regularMinutes.value) > BigInt(gross.value) * 60n;
   return {
     period_start: periodStart,
     period_end: periodEnd,
-    regular_minutes: device && regular && overtimeOnly(regular.quote) ? null : regular,
+    regular_minutes: regularMinutes,
     overtime_minutes: device && overtime && !overtimeLabel.test(overtime.quote) ? null : overtime,
-    rate_cents: device && rate && overtimeLabel.test(rate.quote) && !baseRateLabel.test(rate.quote) ? null : rate,
-    gross_cents: device && sourceText !== undefined && conflictingGross(sourceText)
-      ? null : checkNumber(answer.gross, sourceText, Infinity, 100, device),
+    rate_cents: rateExceedsGross || (device && rate && overtimeLabel.test(rate.quote) && !baseRateLabel.test(rate.quote))
+      ? null : rate,
+    gross_cents: gross,
   };
 }
