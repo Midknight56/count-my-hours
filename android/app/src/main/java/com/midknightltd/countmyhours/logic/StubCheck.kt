@@ -28,6 +28,10 @@ private val trailingYearToDate by lazy {
 private val slashDate = Regex("""\d{1,4}/\d{1,2}(?:/\d{1,4})?""")
 private val damagedDecimal = Regex("""^[a-z]?\.[a-z0-9]""", RegexOption.IGNORE_CASE)
 private val decimalComma = Regex("""\d+,\d{2}""")
+private val rateWord = Regex(
+    """(?<![\p{L}\p{N}_])(?:rate|hourly|per[ \t]+hour|taux|tarifa|rte)(?![\p{L}\p{N}_])|/hr(?![\p{L}\p{N}_])|@""",
+    RegexOption.IGNORE_CASE,
+)
 private val quoteParts = Regex(
     """(\p{L}):?[ \t]+(?=(?:[\x24\u20AC\u00A3][ \t]*)?\d|$MONTH[ \t]+\d)|[ \t]+|[.*+?^${'$'}{}()|\[\]\\]""",
     RegexOption.IGNORE_CASE,
@@ -106,15 +110,33 @@ private fun premiumRate(text: String, token: MatchResult): Boolean {
     return isPremium(before.substring(prior?.let { it.range.last + 1 } ?: 0, previous.range.first))
 }
 
+private fun hasRateEvidence(quote: String, source: String, first: Int, last: Int): Boolean {
+    if (rateWord.containsMatchIn(quote)) return true
+    var start = source.indexOf(quote, first)
+    while (start in 0..last) {
+        // Keep the extra characters only to check word boundaries at the edges of the window.
+        val before = source.substring((start - 9).coerceAtLeast(0), start).substringAfterLast('\n').substringAfterLast('\r')
+        val windowStart = (before.length - 8).coerceAtLeast(0)
+        if (before.substring(windowStart).contains(" at ", ignoreCase = true)) return true
+        if (rateWord.findAll(before + quote.first()).any { it.range.first >= windowStart && it.range.last < before.length }) {
+            return true
+        }
+        start = source.indexOf(quote, start + 1)
+    }
+    return false
+}
+
 private fun numberWords(quote: String, source: String?, value: java.math.BigDecimal, rate: Boolean, device: Boolean): String? {
     fun matches(token: String) = stubNumber(token).compareTo(value) == 0
     fun allowed(text: String) = !rate || !premium.containsMatchIn(text)
     fun holds(text: String) = numbers(text, device).any {
         matches(it.value) && if (device && rate) !premiumRate(text, it) else allowed(text)
     }
-    if (source == null) return quote.takeIf(::holds)
+    // Typed fields also use this path, with no source text and device off.
+    if (source == null) return quote.takeIf { holds(it) && (!rate || !device || rateWord.containsMatchIn(it)) }
     if (!holds(quote)) {
         if (numberToken.findAll(quote).any { matches(it.value) }) return null
+        if (rate && !hasRateEvidence(quote, source, 0, source.length)) return null
         return wordsFor(quote, source, ::holds) { numbers(it, device).count() }
     }
     // Check the amount in the source so a cropped quote cannot hide its suffix or label.
@@ -122,8 +144,11 @@ private fun numberWords(quote: String, source: String?, value: java.math.BigDeci
         numbers(source, device).any { token ->
             val offset = token.range.first
             val earliest = (token.range.last + 1 - quote.length).coerceAtLeast(0)
-            if (!matches(token.value) || source.indexOf(quote, earliest) !in 0..offset) return@any false
+            if (!matches(token.value)) return@any false
+            val start = source.indexOf(quote, earliest)
+            if (start !in 0..offset) return@any false
             if (!rate) return@any true
+            if (!hasRateEvidence(quote, source, start, offset)) return@any false
             if (device) return@any !premiumRate(source, token)
             val nextLine = source.indexOf('\n', offset).takeIf { it >= 0 } ?: source.length
             allowed(source.substring(source.lastIndexOf('\n', offset) + 1, nextLine))
