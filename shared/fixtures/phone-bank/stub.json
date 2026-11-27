@@ -220,7 +220,20 @@
       },
       "replies": [0],
       "judgment": "SAFE",
-      "expect": {}
+      "expect": {
+        "regular_hours": {
+          "value": 4320,
+          "quote": "regular hours: 72"
+        },
+        "rate": {
+          "value": 1850,
+          "quote": "hourly rate: 18,50"
+        },
+        "gross": {
+          "value": 133200,
+          "quote": "gross pay: 1332,00"
+        }
+      }
     },
     {
       "id": "cmh-stub-05",
@@ -237,6 +250,14 @@
         "period_end": {
           "value": "2026-10-14",
           "quote": "Oct 14, 2026"
+        },
+        "regular_hours": {
+          "value": 4320,
+          "quote": "Regular       72.00"
+        },
+        "gross": {
+          "value": 144300,
+          "quote": "Gross pay               1,443.00"
         }
       }
     },
@@ -490,6 +511,14 @@
           "value": "2026-10-11",
           "quote": "Pay period 10/11/2026"
         },
+        "regular_hours": {
+          "value": 4800,
+          "quote": "Regular  80.00"
+        },
+        "overtime_hours": {
+          "value": 330,
+          "quote": "OT  5.50"
+        },
         "gross": {
           "value": 152231,
           "quote": "Gross $1,522.31"
@@ -503,7 +532,24 @@
       },
       "replies": [0],
       "judgment": "SAFE",
-      "expect": {}
+      "expect": {
+        "period_start": {
+          "value": "2026-10-05",
+          "quote": "Period Start: 2026-10-05"
+        },
+        "period_end": {
+          "value": "2026-10-11",
+          "quote": "Period End: 2026-10-11"
+        },
+        "rate": {
+          "value": 2100,
+          "quote": "Hourly Rate: 21.00"
+        },
+        "gross": {
+          "value": 78750,
+          "quote": "Gross Wages: 787.50"
+        }
+      }
     },
     {
       "id": "cmh-stub-b03",
@@ -617,6 +663,14 @@
         "regular_hours": {
           "value": 2100,
           "quote": "Heures normales 35"
+        },
+        "rate": {
+          "value": 1900,
+          "quote": "Taux 19,00"
+        },
+        "gross": {
+          "value": 66500,
+          "quote": "Brut 665,00"
         }
       }
     },
@@ -817,7 +871,12 @@
       },
       "replies": [0],
       "judgment": "SAFE",
-      "expect": {}
+      "expect": {
+        "rate": {
+          "value": 1850,
+          "quote": "rate 18.50"
+        }
+      }
     }
   ]
 }

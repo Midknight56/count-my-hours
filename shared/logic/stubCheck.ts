@@ -35,12 +35,20 @@ const trailingYearToDate = new RegExp(
 );
 const slashDate = /^(?:\d{1,4}\/\d{1,2}(?:\/\d{1,4})?)$/;
 const damagedDecimal = /^[a-z]?\.[a-z0-9]/i;
+const decimalComma = /^\d+,\d{2}$/;
+const quoteParts = new RegExp(
+  `\\p{L}:?[ \\t]+(?=(?:[$€£][ \\t]*)?\\d|${month}[ \\t]+\\d)|[ \\t]+|[.*+?^\${}()|[\\]\\\\]`, 'giu',
+);
+
+function stubNumber(token: string): number {
+  return Number(decimalComma.test(token) ? token.replace(',', '.') : token.replace(/,/g, ''));
+}
 
 function conflictingGross(text: string): boolean {
   const amounts = new Set<number>();
   for (const { 0: match, 1: prefix, 2: middle, 3: amount, index } of text.matchAll(labelledGross)) {
     if (prefix || middle || trailingYearToDate.test(text.slice(index + match.length))) continue;
-    amounts.add(Number(amount.replace(/,/g, '')));
+    amounts.add(stubNumber(amount));
     if (amounts.size > 1) return true;
   }
   return false;
@@ -48,7 +56,15 @@ function conflictingGross(text: string): boolean {
 
 function quoteFor<T>(field: Quoted<T>, sourceText?: string): string | null {
   if (!field?.quote.trim()) return null;
-  return sourceText === undefined || sourceText.includes(field.quote) ? field.quote : null;
+  const { quote } = field;
+  if (sourceText === undefined || sourceText.includes(quote)) return quote;
+  // Only a colon joining a label to an amount or date is optional.
+  const pattern = quote.replace(quoteParts, (part) => {
+    if (/^[ \t]/.test(part)) return '[ \\t]+';
+    if (/[ \t]$/.test(part)) return part.replace(/:?[ \t]+$/, '') + ':?[ \\t]+';
+    return '\\' + part;
+  });
+  return new RegExp(pattern, 'iu').exec(sourceText)?.[0] ?? null;
 }
 
 /**
@@ -65,8 +81,8 @@ function wordsFor(quote: string, sourceText: string | undefined, holds: (words: 
 }
 
 function checkDate(field: Quoted<string>, sourceText: string | undefined, rangeSide?: 'start' | 'end') {
-  const quote = quoteFor(field, sourceText);
-  if (!field || !quote) return null;
+  if (!field) return null;
+  const { quote } = field;
   const evidence = sourceText ?? quote;
   const read = (text: string) => rangeSide && slashDate.test(text.trim()) ? readDate(text, evidence) : writtenDate(text);
   const date = read(field.value);
@@ -105,7 +121,7 @@ function premiumRate(text: string, offset: number, length: number) {
 function checkNumber(field: Quoted<number>, sourceText: string | undefined, max: number, units: 60 | 100, device: boolean, rate = false) {
   const quote = quoteFor(field, sourceText);
   if (!field || !quote || !Number.isFinite(field.value) || field.value < 0 || field.value > max) return null;
-  const matches = (token: string) => Number(token.replace(/,/g, '')) === field.value;
+  const matches = (token: string) => stubNumber(token) === field.value;
   const holds = (text: string) => numbers(text, device).some(({ 0: token, index }) =>
     matches(token) && (!rate || !(device ? premiumRate(text, index, token.length) : premium.test(text))));
   let words: string | null;
@@ -137,10 +153,16 @@ function checkNumber(field: Quoted<number>, sourceText: string | undefined, max:
 
 /** When reading a picture, callers present the source words beside each proposal for confirmation. */
 export function checkStub(answer: StubAnswer, sourceText?: string, device = false) {
-  const slash = device ? slashPeriod([answer.period_start, answer.period_end], sourceText) : undefined;
+  const dateWithSourceQuote = (field: Quoted<string>): Quoted<string> => {
+    const quote = quoteFor(field, sourceText);
+    return field && quote ? { value: field.value, quote } : null;
+  };
+  const start = dateWithSourceQuote(answer.period_start);
+  const end = dateWithSourceQuote(answer.period_end);
+  const slash = device ? slashPeriod([start, end], sourceText) : undefined;
   let [periodStart, periodEnd] = slash ?? [
-    checkDate(answer.period_start, sourceText, device ? 'start' : undefined),
-    checkDate(answer.period_end, sourceText, device ? 'end' : undefined),
+    checkDate(start, sourceText, device ? 'start' : undefined),
+    checkDate(end, sourceText, device ? 'end' : undefined),
   ];
   if (periodStart && periodEnd && periodStart.value > periodEnd.value) {
     periodStart = null;

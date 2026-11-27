@@ -27,13 +27,21 @@ private val trailingYearToDate by lazy {
 }
 private val slashDate = Regex("""\d{1,4}/\d{1,2}(?:/\d{1,4})?""")
 private val damagedDecimal = Regex("""^[a-z]?\.[a-z0-9]""", RegexOption.IGNORE_CASE)
+private val decimalComma = Regex("""\d+,\d{2}""")
+private val quoteParts = Regex(
+    """(\p{L}):?[ \t]+(?=(?:[\x24\u20AC\u00A3][ \t]*)?\d|$MONTH[ \t]+\d)|[ \t]+|[.*+?^${'$'}{}()|\[\]\\]""",
+    RegexOption.IGNORE_CASE,
+)
 val stubFields = linkedMapOf("period_start" to "period_start", "period_end" to "period_end",
     "regular_hours" to "regular_minutes", "overtime_hours" to "overtime_minutes", "rate" to "rate_cents", "gross" to "gross_cents")
+
+private fun stubNumber(token: String) =
+    (if (decimalComma.matches(token)) token.replace(',', '.') else token.replace(",", "")).toBigDecimal()
 
 private fun conflictingGross(text: String): Boolean = labelledGross.findAll(text)
     .filter { it.groups[1] == null && it.groups[2] == null &&
         !trailingYearToDate.containsMatchIn(text.substring(it.range.last + 1)) }
-    .map { it.groupValues[3].replace(",", "").toBigDecimal().stripTrailingZeros() }
+    .map { stubNumber(it.groupValues[3]).stripTrailingZeros() }
     .distinct().take(2).count() > 1
 
 fun units(value: String?, scale: Int, max: Int? = null): Int? {
@@ -43,6 +51,21 @@ fun units(value: String?, scale: Int, max: Int? = null): Int? {
 }
 
 private fun quoted(value: JsonPrimitive, quote: String) = buildJsonObject { put("value", value); put("quote", quote) }
+
+private fun quoteFor(quote: String?, source: String?): String? {
+    if (quote.isNullOrBlank()) return null
+    if (source == null || quote in source) return quote
+    // Only a colon joining a label to an amount or date is optional.
+    val pattern = quoteParts.replace(quote) { part ->
+        val labelEnd = part.groups[1]?.value
+        when {
+            labelEnd != null -> labelEnd + """:?[ \t]+"""
+            part.value.first() in " \t" -> """[ \t]+"""
+            else -> "\\" + part.value
+        }
+    }
+    return Regex(pattern, RegexOption.IGNORE_CASE).find(source)?.value
+}
 
 private val lineBreak = Regex("""\r?\n""")
 
@@ -84,7 +107,7 @@ private fun premiumRate(text: String, token: MatchResult): Boolean {
 }
 
 private fun numberWords(quote: String, source: String?, value: java.math.BigDecimal, rate: Boolean, device: Boolean): String? {
-    fun matches(token: String) = token.replace(",", "").toBigDecimal().compareTo(value) == 0
+    fun matches(token: String) = stubNumber(token).compareTo(value) == 0
     fun allowed(text: String) = !rate || !premium.containsMatchIn(text)
     fun holds(text: String) = numbers(text, device).any {
         matches(it.value) && if (device && rate) !premiumRate(text, it) else allowed(text)
@@ -112,7 +135,7 @@ fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = fals
     val slash = if (device) slashPeriod(listOf("period_start", "period_end").map { key ->
         val field = answer.shape(key)
         val date = field?.word("value")
-        val quote = field?.word("quote")
+        val quote = quoteFor(field?.word("quote"), source)
         if (date == null || quote == null) null else PeriodEndpoint(date, quote)
     }, source) else null
     val fields = stubFields.mapValues { (key, _) ->
@@ -121,8 +144,7 @@ fun checkStub(answer: JsonObject, source: String? = null, device: Boolean = fals
             return@mapValues slash[index]?.let { quoted(JsonPrimitive(it.value), it.quote) } ?: JsonNull
         }
         val field = answer.shape(key) ?: return@mapValues JsonNull
-        val quote = field.word("quote")?.takeIf { it.isNotBlank() && (source == null || source.contains(it)) }
-            ?: return@mapValues JsonNull
+        val quote = quoteFor(field.word("quote"), source) ?: return@mapValues JsonNull
         val value = field.word("value") ?: return@mapValues JsonNull
         if (key.startsWith("period_")) {
             val evidence = source ?: quote
