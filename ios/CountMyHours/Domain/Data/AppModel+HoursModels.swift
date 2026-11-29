@@ -290,13 +290,17 @@ extension AppModel {
   private func shiftPrompt(_ input: CloudLine) -> String? {
     guard let instructions = prompt(.shift, values: ["line": input.line, "date": input.date, "weekday": input.weekday])
     else { return nil }
-    return instructions + """
+    // The line goes last: with the example after it, Apple's model on an iPad answered the example (29 Nov).
+    let lineAtEnd = "Line: " + input.line
+    let head = instructions.hasSuffix(lineAtEnd) ? String(instructions.dropLast(lineAtEnd.count)) : instructions + "\n"
+    return head + """
 
     Return one JSON object with a shifts list. In quotes, use start, end and, when present, break_min.
     Example line: 9 AM to 5 PM with a 30 minute break
     Example answer: {"shifts":[{"day_ref":"today","start":"09:00","end":"17:00","break_min":30,
     "quotes":{"start":"9 AM","end":"5 PM","break_min":"30 minute break"}}]}
-    """
+
+    """ + lineAtEnd
   }
 
   func runShift(_ input: CloudLine, spec: FeatureSpec, approved: Bool = false,

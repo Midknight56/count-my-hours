@@ -289,13 +289,31 @@ struct HoursDeviceRepairTests {
     let request = try #require(backend.requests.first)
     #expect(request.route == .device)
     let marker = try #require(request.prompt.range(of: "\nExample answer: "))
-    let answer = try JSONDecoder().decode(ShiftAnswer.self, from: Data(request.prompt[marker.upperBound...].utf8))
+    let example = request.prompt[marker.upperBound...]
+    let end = example.range(of: "\nLine: ")?.lowerBound ?? example.endIndex
+    let answer = try JSONDecoder().decode(ShiftAnswer.self, from: Data(example[..<end].utf8))
     let shift = try #require(answer.shifts.first)
     let breakQuote = try #require(shift.quotes.breakMinutes)
     #expect(!breakQuote.isEmpty)
     #expect(shift.breakMinutes > 0)
     let exampleLine = try #require(request.prompt.firstMatch(of: /(?m)^Example line: (.+)$/))
     #expect(exampleLine.1.contains(breakQuote))
+  }
+
+  // iPad, 29 Nov: with the example after the line, Apple's model answered the example ("9 AM", "5 PM") every time.
+  @Test func deviceShiftPromptEndsWithTheLine() async throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let backend = FakeBackend([.fail(.deviceBusy)])
+    let app = fixture.makeApp(online: false, backend: backend)
+    let input = CloudLine(line: "2026-11-02: Started at 09:00 and finished at 17:30", date: "2026-11-29", weekday: "Sunday")
+    _ = await app.runShift(input, spec: app.hoursSpec(.shift))
+
+    let prompt = try #require(backend.requests.first).prompt
+    #expect(prompt.hasSuffix("Line: " + input.line))
+    let example = try #require(prompt.range(of: "Example answer: ", options: .backwards))
+    let line = try #require(prompt.range(of: "Line: " + input.line, options: .backwards))
+    #expect(example.lowerBound < line.lowerBound)
   }
 
   @Test func repairDoesNotBypassShiftQuotesOrPermitDroppingAShift() async {
